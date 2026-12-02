@@ -15,27 +15,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       font-family: 'Noto Sans KR', sans-serif; background: #0f172a;
-      -webkit-touch-callout: none;
-    }
-    img, canvas, svg {
-      -webkit-user-drag: none;
-      user-drag: none;
-      -webkit-touch-callout: none;
-    }
-    input, textarea, [contenteditable="true"] {
-      user-select: text !important;
-      -webkit-user-select: text !important;
-      -webkit-touch-callout: default !important;
     }
     .font-jua { font-family: 'Jua', sans-serif; }
 
@@ -761,7 +744,7 @@
     }
 
     /* ================================================================
-       [에피소드 4 인터페이스] 가죽 책 모양 탐험수첩 버튼 (2줄 배치 + 아래 n/37 수치)
+       [에피소드 4 인터페이스] 가죽 책 모양 탐험수첩 버튼 (2줄 배치 + 아래 수치)
        ================================================================ */
     .miracle-book-btn {
       position: relative;
@@ -1225,249 +1208,6 @@
       .miracle-mini-nav .nav-arrow { width: 11px; height: 11px; }
     }
 
-    /* [에피소드 4 낮/밤 30분 순환 2단계 확장형 원형→캡슐 시간 게이지 UI] 메뉴 버튼 우측 배치 */
-    #miracle-time-anchor {
-      --tc-size: 36px;
-      --tc-expanded-w: 248px;
-      position: relative;
-      width: var(--tc-size);
-      height: var(--tc-size);
-      flex-shrink: 0;
-    }
-    #miracle-time-anchor.hidden { display: none !important; }
-    .miracle-time-ctrl {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: var(--tc-size);
-      height: var(--tc-size);
-      border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.86);
-      border: 1.5px solid rgba(251, 191, 36, 0.82);
-      box-shadow: 0 2px 0 rgba(120, 53, 15, 0.38), 0 4px 10px rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
-      display: flex;
-      align-items: center;
-      overflow: visible;
-      z-index: 32;
-      transition: width 0.28s cubic-bezier(0.22, 1.15, 0.36, 1), background 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-    }
-    .miracle-time-ctrl.is-night {
-      border-color: rgba(147, 197, 253, 0.85);
-      box-shadow: 0 2px 0 rgba(30, 58, 138, 0.42), 0 4px 12px rgba(15, 23, 42, 0.38);
-    }
-    .miracle-time-ctrl.is-expanded {
-      width: var(--tc-expanded-w);
-      z-index: 46;
-      background: rgba(15, 23, 42, 0.94);
-      border-color: rgba(251, 191, 36, 0.92);
-      box-shadow: 0 3px 0 rgba(120, 53, 15, 0.42), 0 8px 20px rgba(0, 0, 0, 0.45);
-    }
-    .miracle-time-ctrl.is-night.is-expanded {
-      border-color: rgba(147, 197, 253, 0.92);
-    }
-    .miracle-time-ctrl.is-mp-locked,
-    .miracle-time-ctrl.is-mp-locked .miracle-time-toggle {
-      cursor: default;
-    }
-    .miracle-time-ctrl.is-mp-locked .miracle-time-tray {
-      display: none !important;
-    }
-    .miracle-time-toggle {
-      position: relative;
-      width: calc(var(--tc-size) - 3px);
-      height: calc(var(--tc-size) - 3px);
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 9999px;
-      background: transparent;
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .tc-ring-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-      pointer-events: none;
-    }
-    .tc-ring-bg {
-      fill: none;
-      stroke: rgba(148, 163, 184, 0.24);
-      stroke-width: 3.1;
-    }
-    .tc-ring-arc {
-      fill: none;
-      stroke: url(#tc-grad-day);
-      stroke-width: 3.1;
-      stroke-linecap: round;
-      transition: stroke-dashoffset 0.14s linear;
-    }
-    .miracle-time-ctrl.is-dragging .tc-ring-arc {
-      transition: none;
-    }
-    .miracle-time-ctrl.is-night .tc-ring-arc {
-      stroke: url(#tc-grad-night);
-    }
-    .tc-icon-sun,
-    .tc-icon-moon {
-      position: absolute;
-      width: 54%;
-      height: 54%;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.25s ease;
-    }
-    .tc-icon-sun {
-      opacity: 1;
-      transform: scale(1) rotate(0deg);
-    }
-    .tc-icon-moon {
-      opacity: 0;
-      transform: scale(0.55) rotate(-25deg);
-    }
-    .miracle-time-ctrl.is-night .tc-icon-sun {
-      opacity: 0;
-      transform: scale(0.55) rotate(25deg);
-    }
-    .miracle-time-ctrl.is-night .tc-icon-moon {
-      opacity: 1;
-      transform: scale(1) rotate(0deg);
-    }
-    .tc-mini-speed {
-      position: absolute;
-      right: -4px;
-      bottom: -3px;
-      padding: 0.5px 4px;
-      border-radius: 9999px;
-      background: linear-gradient(180deg, #60a5fa, #2563eb);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      color: #ffffff;
-      font-family: 'Jua', sans-serif;
-      font-size: 8.5px;
-      line-height: 1.15;
-      pointer-events: none;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-      transition: opacity 0.16s ease;
-    }
-    .tc-mini-speed.hidden { display: none !important; }
-    .miracle-time-ctrl.is-expanded .tc-mini-speed { opacity: 0; }
-    .miracle-time-tray {
-      flex: 1 1 auto;
-      min-width: 0;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0 4px 0 3px;
-      overflow: hidden;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateX(-8px);
-      transition: opacity 0.20s ease, transform 0.24s cubic-bezier(0.22, 1.15, 0.36, 1);
-    }
-    .miracle-time-ctrl.is-expanded .miracle-time-tray {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(0);
-      transition-delay: 0.05s;
-    }
-    .miracle-time-track-wrap {
-      position: relative;
-      flex: 1 1 auto;
-      min-width: 56px;
-      height: 26px;
-      display: flex;
-      align-items: center;
-      cursor: pointer;
-      touch-action: none;
-    }
-    .miracle-time-rail {
-      position: relative;
-      width: 100%;
-      height: 7px;
-      border-radius: 9999px;
-      background: linear-gradient(90deg, #fbbf24 0%, #fde047 56%, #f97316 69%, #312e81 76%, #4338ca 90%, #fb923c 97%, #fbbf24 100%);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
-    }
-    .miracle-time-thumb {
-      position: absolute;
-      top: 50%;
-      left: 28%;
-      width: 13px;
-      height: 13px;
-      transform: translate(-50%, -50%);
-      border-radius: 9999px;
-      background: radial-gradient(circle at 38% 35%, #ffffff 0%, #fef08a 55%, #f59e0b 100%);
-      border: 1.5px solid #ffffff;
-      box-shadow: 0 0 8px rgba(254, 240, 138, 0.9), 0 1px 3px rgba(0, 0, 0, 0.5);
-      pointer-events: none;
-    }
-    .miracle-time-ctrl.is-night .miracle-time-thumb {
-      background: radial-gradient(circle at 38% 35%, #ffffff 0%, #bae6fd 55%, #6366f1 100%);
-      box-shadow: 0 0 8px rgba(147, 197, 253, 0.95), 0 1px 3px rgba(0, 0, 0, 0.5);
-    }
-    .miracle-time-speed-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      height: calc(var(--tc-size) - 9px);
-      padding: 0 8px;
-      border-radius: 9999px;
-      background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 54%, #2563eb 100%);
-      border: 1px solid rgba(219, 234, 254, 0.72);
-      color: #ffffff;
-      font-family: 'Jua', sans-serif;
-      font-size: 11px;
-      line-height: 1;
-      white-space: nowrap;
-      flex-shrink: 0;
-      cursor: pointer;
-      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.38);
-      transition: transform 0.08s ease, filter 0.12s ease;
-    }
-    .miracle-time-speed-btn:hover { filter: brightness(1.08); }
-    .miracle-time-speed-btn:active { transform: scale(0.95); }
-    @media (max-width: 640px) {
-      #miracle-time-anchor {
-        --tc-size: 32px;
-        --tc-expanded-w: 206px;
-      }
-      .miracle-time-speed-btn {
-        font-size: 10px;
-        padding: 0 6.5px;
-      }
-      .miracle-time-thumb {
-        width: 12px;
-        height: 12px;
-      }
-    }
-    @media (max-width: 380px) {
-      #miracle-time-anchor {
-        --tc-size: 30px;
-        --tc-expanded-w: 192px;
-      }
-    }
-    @media (orientation: landscape) and (max-height: 500px) {
-      #miracle-time-anchor {
-        --tc-size: 30px;
-        --tc-expanded-w: 214px;
-      }
-      .miracle-time-speed-btn {
-        font-size: 10px;
-        padding: 0 6.5px;
-      }
-      .miracle-time-rail { height: 6px; }
-      .miracle-time-thumb { width: 11px; height: 11px; }
-    }
-
     /* ================================================================
        [최상위 레이어 보장] 탐험수첩·모든 퀴즈·인증서·모험의 증표가
        조이스틱·점프·카메라 전환 버튼에 절대 가려지지 않도록 강제
@@ -1486,11 +1226,9 @@
     #adventure-badges-modal { z-index: 155 !important; }
     #ui-tutorial-overlay { z-index: 165 !important; }
     #toast-box { z-index: 170 !important; }
-    #action-zone button { pointer-events: auto; }
     body.overlay-modal-open #joystick-zone,
     body.overlay-modal-open #cam-bottom-bar,
-    body.overlay-modal-open #action-zone,
-    body.overlay-modal-open #action-zone * {
+    body.overlay-modal-open #action-zone {
       visibility: hidden !important;
       pointer-events: none !important;
     }
@@ -1518,6 +1256,40 @@
     @keyframes certQuestionPulse {
       0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.45)); }
       50%      { transform: scale(1.08); filter: drop-shadow(0 0 22px rgba(253, 224, 71, 0.9)); }
+    }
+
+    .cert-reveal-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cert-reveal-rays {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(76vw, 44dvh, 330px);
+      height: min(76vw, 44dvh, 330px);
+      border-radius: 9999px;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(253, 224, 71, 0.42) 0deg 12deg,
+        rgba(253, 224, 71, 0.0) 12deg 24deg
+      );
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0) 72%);
+      mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0) 72%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.65s ease;
+      animation: certSunburstSpin 14s linear infinite;
+    }
+    .cert-reveal-rays.active {
+      opacity: 1;
+    }
+
+    #ending-modal,
+    #adventure-badges-modal {
+      overflow: hidden !important;
     }
 
     .cert-reveal-stage {
@@ -2001,18 +1773,13 @@
       position: relative;
       display: flex;
       align-items: center;
-      flex: 1 1 0%;
       min-height: 0;
-      overflow: hidden;
     }
     .mp-char-scroll-track {
-      --mp-card-w: clamp(68px, min(44vw, 34dvh), 204px);
-      --mp-card-scale: 1;
+      --mp-card-w: clamp(162px, 44vw, 204px);
       position: relative;
       display: flex;
       align-items: center;
-      height: 100%;
-      max-height: 100%;
       gap: 0.85rem;
       width: 100%;
       overflow-x: auto;
@@ -2021,7 +1788,7 @@
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
       -ms-overflow-style: none;
-      padding: 0.3rem calc(50% - var(--mp-card-w) / 2);
+      padding: 0.45rem calc(50% - var(--mp-card-w) / 2);
       cursor: grab;
       touch-action: pan-y;
       user-select: none;
@@ -2151,1164 +1918,76 @@
     .mp-char-nav-prev { left: 0.25rem; }
     .mp-char-nav-next { right: 0.25rem; }
 
-    /* 높이 기반 반응형 (모바일 가로모드 · 분할 창모드 · 팝업 창모드 공통) */
-    @media (max-height: 600px) {
+    @media (orientation: landscape) and (max-height: 540px) {
       #mp-entry-modal .mp-entry-card {
         padding: 0.5rem 0.75rem !important;
         max-height: 96dvh !important;
         max-width: 720px !important;
       }
-      #mp-entry-modal .mp-mission-banner {
-        display: none !important;
-      }
-      #mp-entry-modal .mp-char-swipe-hint {
-        display: none !important;
-      }
       #mp-entry-modal .mp-entry-header {
         padding-bottom: 0.28rem !important;
-        margin-bottom: 0.28rem !important;
-      }
-      #mp-entry-modal .mp-room-row {
-        margin-bottom: 0.28rem !important;
-      }
-      #mp-entry-modal .mp-char-section {
-        margin-bottom: 0.25rem !important;
-      }
-    }
-    @media (max-height: 470px) {
-      #mp-entry-modal .mp-entry-card {
-        padding: 0.4rem 0.65rem !important;
-        border-radius: 1.15rem !important;
-      }
-      #mp-entry-modal .mp-entry-header {
-        padding-bottom: 0.22rem !important;
-        margin-bottom: 0.22rem !important;
-      }
-      #mp-entry-modal .mp-entry-header > div > span:first-child {
-        display: none !important;
+        margin-bottom: 0.3rem !important;
       }
       #mp-entry-modal .mp-entry-header h2 {
-        margin-top: 0 !important;
-        font-size: 0.92rem !important;
+        font-size: 0.98rem !important;
         line-height: 1.15 !important;
       }
       #mp-entry-modal .mp-room-row {
         display: flex !important;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0.22rem 0.45rem !important;
-        margin-bottom: 0.22rem !important;
-        border-radius: 0.85rem !important;
+        gap: 0.5rem;
+        padding: 0.26rem 0.5rem !important;
+        margin-bottom: 0.28rem !important;
       }
       #mp-entry-modal .mp-room-label {
         margin-bottom: 0 !important;
         white-space: nowrap;
-        font-size: 0.7rem !important;
-      }
-      #mp-entry-modal .mp-room-label-extra {
-        display: none !important;
+        font-size: 0.72rem !important;
       }
       #mp-entry-modal #mp-room-input {
-        padding: 0.16rem 0.45rem !important;
-        font-size: 0.75rem !important;
-      }
-      #mp-entry-modal .mp-char-scroll-track {
-        gap: 0.55rem !important;
-        padding-top: 0.12rem !important;
-        padding-bottom: 0.12rem !important;
-      }
-      #mp-entry-modal .mp-char-dots-row {
-        margin-top: 0.15rem !important;
-      }
-      #mp-entry-modal .mp-enter-btn {
-        padding: 0.32rem 0.7rem !important;
-        font-size: 0.84rem !important;
-        border-radius: 0.85rem !important;
-      }
-    }
-    @media (orientation: landscape) and (max-height: 410px) and (min-width: 460px) {
-      #mp-entry-modal .mp-entry-card {
-        display: grid !important;
-        grid-template-columns: minmax(175px, 0.95fr) minmax(170px, 1.05fr);
-        grid-template-rows: auto minmax(0, 1fr) auto;
-        column-gap: 0.55rem;
-        row-gap: 0.24rem;
-        align-items: stretch;
-        max-width: 740px !important;
-      }
-      #mp-entry-modal .mp-entry-header {
-        grid-column: 1 / -1;
-        grid-row: 1;
-        margin-bottom: 0 !important;
+        padding: 0.2rem 0.5rem !important;
+        font-size: 0.78rem !important;
       }
       #mp-entry-modal .mp-char-section {
-        grid-column: 1 / -1;
-        grid-row: 2;
-        margin-bottom: 0 !important;
-        min-height: 0;
-        height: 100%;
+        margin-bottom: 0.25rem !important;
       }
-      #mp-entry-modal .mp-room-row {
-        grid-column: 1;
-        grid-row: 3;
-        margin-bottom: 0 !important;
+      #mp-entry-modal .mp-char-scroll-track {
+        --mp-card-w: clamp(114px, 28dvh, 148px);
+        gap: 0.65rem !important;
+        padding-top: 0.2rem !important;
+        padding-bottom: 0.2rem !important;
       }
-      #mp-entry-modal .mp-enter-btn {
-        grid-column: 2;
-        grid-row: 3;
-        height: 100%;
-        padding: 0.28rem 0.6rem !important;
-        font-size: 0.82rem !important;
+      #mp-entry-modal .mp-char-meta {
+        padding: 0.22rem 0.35rem 0.26rem !important;
       }
-    }
-    @media (max-height: 360px) {
-      #mp-entry-modal .mp-char-section > div:first-child {
-        margin-bottom: 0.1rem !important;
-      }
-      #mp-entry-modal .mp-char-dots-row {
+      #mp-entry-modal .mp-char-swipe-hint {
         display: none !important;
       }
-    }
-    /* JS가 계산한 카드 너비에 비례해 내부 카드 크롬·버튼·배지·폰트 축소 */
-    #mp-entry-modal.mp-entry-compact .mp-char-scroll-track {
-      gap: 0.52rem !important;
-    }
-    #mp-entry-modal.mp-entry-compact .mp-char-card {
-      border-radius: 0.82rem;
-      border-width: 2px;
-    }
-    #mp-entry-modal.mp-entry-compact .mp-char-meta {
-      padding: 0.16rem 0.24rem 0.2rem !important;
-    }
-    #mp-entry-modal.mp-entry-compact .mp-char-name {
-      font-size: 11px !important;
-      line-height: 1.15 !important;
-    }
-    #mp-entry-modal.mp-entry-compact .mp-char-desc {
-      display: none !important;
-    }
-    #mp-entry-modal.mp-entry-compact .mp-char-selected-badge {
-      top: 0.24rem;
-      left: 0.24rem;
-      font-size: 8.5px;
-      padding: 0.08rem 0.34rem;
-    }
-    #mp-entry-modal.mp-entry-compact .mp-char-flip-btn {
-      bottom: 0.24rem;
-      right: 0.24rem;
-      font-size: 8.5px;
-      padding: 0.1rem 0.36rem;
-    }
-    #mp-entry-modal.mp-entry-compact .mp-char-nav-btn {
-      width: 1.65rem;
-      height: 1.65rem;
-      font-size: 1.1rem;
-    }
-    #mp-entry-modal.mp-entry-mini .mp-char-scroll-track {
-      gap: 0.42rem !important;
-    }
-    #mp-entry-modal.mp-entry-mini .mp-char-card {
-      border-radius: 0.65rem;
-      border-width: 1.5px;
-    }
-    #mp-entry-modal.mp-entry-mini .mp-char-card.is-selected {
-      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 6px 14px rgba(15, 23, 42, 0.3);
-    }
-    #mp-entry-modal.mp-entry-mini .mp-char-meta {
-      padding: 0.12rem 0.18rem 0.14rem !important;
-    }
-    #mp-entry-modal.mp-entry-mini .mp-char-name {
-      font-size: 10px !important;
-      line-height: 1.1 !important;
-    }
-    #mp-entry-modal.mp-entry-mini .mp-char-selected-badge {
-      top: 0.18rem;
-      left: 0.18rem;
-      font-size: 7.5px;
-      padding: 0.06rem 0.26rem;
-    }
-    #mp-entry-modal.mp-entry-mini .mp-char-flip-btn {
-      bottom: 0.18rem;
-      right: 0.18rem;
-      font-size: 7.5px;
-      padding: 0.08rem 0.28rem;
-    }
-    #mp-entry-modal.mp-entry-mini .mp-char-nav-btn {
-      width: 1.45rem;
-      height: 1.45rem;
-      font-size: 0.95rem;
-    }
-
-    /* ===================================================================== */
-    /* 온라인 마을 일지: 전체화면 반투명 유리 + 4탭 수첩/노트 인터페이스       */
-    /* ===================================================================== */
-    #mp-village-journal-modal {
-      --jn-s: 1;
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      padding: clamp(6px, 1.3vh, 18px) clamp(8px, 2vw, 24px);
-      background: radial-gradient(circle at 50% 24%, rgba(51, 35, 22, 0.34) 0%, rgba(15, 23, 42, 0.62) 100%);
-      backdrop-filter: blur(14px) saturate(1.25);
-      -webkit-backdrop-filter: blur(14px) saturate(1.25);
-      display: flex;
-      align-items: stretch;
-      justify-content: center;
-      overflow: hidden;
-    }
-    #mp-village-journal-modal.hidden {
-      display: none !important;
-    }
-    .mp-jn-shell {
-      width: 100%;
-      max-width: min(96vw, 1460px);
-      height: 100%;
-      min-height: 0;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-    }
-    .mp-jn-topbar {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas: "title status close";
-      align-items: center;
-      gap: 0.5rem 0.75rem;
-      flex-shrink: 0;
-      margin-bottom: clamp(4px, 0.9vh, 10px);
-    }
-    .mp-jn-title-wrap {
-      grid-area: title;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.1rem;
-    }
-    .mp-jn-title-row {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-    .mp-jn-title-text {
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(1.15rem, 2.3vw, 1.72rem);
-      line-height: 1.08;
-      color: #fffbeb;
-      text-shadow: 0 2px 8px rgba(15, 23, 42, 0.55);
-      letter-spacing: 0.01em;
-    }
-    .mp-jn-title-sub {
-      font-size: clamp(10.5px, 1.25vw, 12.5px);
-      color: rgba(254, 243, 199, 0.92);
-      text-shadow: 0 1px 4px rgba(15, 23, 42, 0.55);
-      line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .mp-jn-status-wrap {
-      grid-area: status;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      flex-wrap: wrap;
-      gap: 0.32rem;
-      min-width: 0;
-    }
-    .mp-jn-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.2rem;
-      padding: 0.22rem 0.62rem;
-      border-radius: 9999px;
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(10px, 1.15vw, 11.5px);
-      line-height: 1.15;
-      border: 1.5px solid rgba(255, 255, 255, 0.65);
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
-      white-space: nowrap;
-    }
-    .mp-jn-pill-room { background: rgba(209, 250, 229, 0.94); color: #064e3b; border-color: #6ee7b7; }
-    .mp-jn-pill-rate { background: rgba(237, 233, 254, 0.94); color: #3b0764; border-color: #c4b5fd; }
-    .mp-jn-pill-prog { background: rgba(254, 243, 199, 0.96); color: #78350f; border-color: #fbbf24; }
-    .mp-jn-pill-talents { background: rgba(254, 240, 138, 0.96); color: #713f12; border-color: #f59e0b; }
-    .mp-jn-pill-save { background: rgba(224, 242, 254, 0.94); color: #0c4a6e; border-color: #7dd3fc; }
-    .mp-jn-close-btn {
-      grid-area: close;
-      justify-self: end;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.28rem 0.82rem;
-      border-radius: 9999px;
-      background: linear-gradient(180deg, #fffdf7 0%, #f5e6c8 100%);
-      color: #451a03;
-      border: 2px solid #d6b482;
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(11px, 1.25vw, 13px);
-      line-height: 1.15;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.3);
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: transform 0.14s ease, filter 0.14s ease;
-    }
-    .mp-jn-close-btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
-    .mp-jn-close-btn:active { transform: translateY(1px); }
-
-    /* 수첩 상단 인덱스 탭 영역 */
-    .mp-jn-tabs-row {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0 clamp(14px, 2.2vw, 30px);
-      margin-bottom: -3px;
-      position: relative;
-      z-index: 6;
-      flex-shrink: 0;
-    }
-    #mp-journal-tabs.mp-jn-tabs {
-      display: flex;
-      align-items: flex-end;
-      gap: clamp(4px, 0.7vw, 8px);
-      min-width: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    #mp-journal-tabs.mp-jn-tabs::-webkit-scrollbar { display: none; }
-    .mp-jn-tab {
-      position: relative;
-      display: inline-flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 0.38rem clamp(0.62rem, 1.4vw, 1.05rem) 0.42rem;
-      border-radius: 13px 13px 0 0;
-      border: 2px solid #c59b6d;
-      border-bottom: none;
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(11px, 1.3vw, 13.5px);
-      line-height: 1.15;
-      white-space: nowrap;
-      cursor: pointer;
-      transform: translateY(4px);
-      opacity: 0.92;
-      box-shadow: inset 0 -4px 6px rgba(92, 54, 24, 0.12), 0 -2px 6px rgba(15, 23, 42, 0.18);
-      transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
-    }
-    .mp-jn-tab:hover {
-      opacity: 1;
-      transform: translateY(1px);
-    }
-    .mp-jn-tab[data-vtab="coop"] {
-      background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
-      border-color: #ca8a04;
-      color: #451a03;
-    }
-    .mp-jn-tab[data-vtab="footprints"] {
-      background: linear-gradient(180deg, #fed7aa 0%, #fb923c 100%);
-      border-color: #c2410c;
-      color: #431407;
-    }
-    .mp-jn-tab[data-vtab="service"] {
-      background: linear-gradient(180deg, #fecdd3 0%, #fb7185 100%);
-      border-color: #be123c;
-      color: #4c0519;
-    }
-    .mp-jn-tab[data-vtab="news"] {
-      background: linear-gradient(180deg, #ddd6fe 0%, #a78bfa 100%);
-      border-color: #6d28d9;
-      color: #2e1065;
-    }
-    .mp-jn-tab.is-active {
-      transform: translateY(0);
-      opacity: 1;
-      z-index: 8;
-      padding-bottom: 0.56rem;
-      box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.24), inset 0 2px 0 rgba(255, 255, 255, 0.65);
-    }
-    .mp-jn-tab.is-active::after {
-      content: '✦';
-      position: absolute;
-      top: -6px;
-      right: -5px;
-      font-size: 13px;
-      color: #fde047;
-      text-shadow: 0 1px 3px rgba(120, 53, 15, 0.7);
-      pointer-events: none;
-    }
-    .mp-jn-deco-flags {
-      display: flex;
-      align-items: flex-end;
-      gap: 6px;
-      padding-right: 4px;
-      pointer-events: none;
-    }
-    .mp-jn-flag {
-      width: 18px;
-      height: 18px;
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 68%, 0 100%);
-      opacity: 0.92;
-      transform: translateY(3px);
-    }
-    .mp-jn-flag-orange { background: linear-gradient(180deg, #fb923c, #ea580c); }
-    .mp-jn-flag-purple { background: linear-gradient(180deg, #a78bfa, #7c3aed); }
-
-    /* 가죽 표지 & 펼친 수첩 본체 */
-    .mp-jn-book {
-      position: relative;
-      flex: 1 1 0%;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      border-radius: 1.25rem;
-      padding: 10px 13px 10px;
-      background: linear-gradient(180deg, #b8733c 0%, #8e5225 52%, #6d3c18 100%);
-      border: 2.5px solid #532c0f;
-      box-shadow: 0 22px 46px rgba(15, 23, 42, 0.56), inset 0 2px 3px rgba(255, 238, 200, 0.34);
-      overflow: hidden;
-    }
-    .mp-jn-book-corner {
-      position: absolute;
-      width: 22px;
-      height: 22px;
-      border: 2.5px solid #e6b44c;
-      pointer-events: none;
-      z-index: 3;
-      opacity: 0.72;
-    }
-    .mp-jn-corner-tl { top: 4px; left: 4px; border-right: none; border-bottom: none; border-radius: 14px 0 0 0; }
-    .mp-jn-corner-tr { top: 4px; right: 4px; border-left: none; border-bottom: none; border-radius: 0 14px 0 0; }
-    .mp-jn-corner-bl { bottom: 4px; left: 4px; border-right: none; border-top: none; border-radius: 0 0 0 14px; }
-    .mp-jn-corner-br { bottom: 4px; right: 4px; border-left: none; border-top: none; border-radius: 0 0 14px 0; }
-
-    .mp-jn-paper-frame {
-      position: relative;
-      flex: 1 1 0%;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      border-radius: 0.85rem;
-      background: linear-gradient(90deg, #d7c097 0px, #efe1c2 6px, #fbf3de 12px, #fbf3de calc(100% - 12px), #efe1c2 calc(100% - 6px), #d7c097 100%);
-      padding: 3px 9px 5px;
-      box-shadow: inset 0 0 0 1px rgba(133, 86, 40, 0.35), 0 4px 0 #d5bf94;
-      overflow: hidden;
-    }
-    #mp-journal-body.mp-jn-body {
-      position: relative;
-      flex: 1 1 0%;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      border-radius: 0.65rem;
-      background: #fdf6e3;
-      border: 1px solid rgba(154, 108, 56, 0.34);
-    }
-    .mp-jn-spread {
-      position: relative;
-      flex: 1 1 0%;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      overflow: hidden;
-    }
-    .mp-jn-spread::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 34px;
-      transform: translateX(-50%);
-      background: linear-gradient(90deg, rgba(120, 72, 28, 0) 0%, rgba(120, 72, 28, 0.14) 42%, rgba(78, 43, 14, 0.28) 50%, rgba(120, 72, 28, 0.14) 58%, rgba(120, 72, 28, 0) 100%);
-      pointer-events: none;
-      z-index: 4;
-    }
-    .mp-jn-ribbon {
-      position: absolute;
-      top: -2px;
-      left: 50%;
-      transform: translateX(-54%);
-      width: 22px;
-      height: 112px;
-      background: linear-gradient(180deg, #ef4444 0%, #dc2626 48%, #991b1b 100%);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
-      box-shadow: 2px 3px 6px rgba(69, 10, 10, 0.35);
-      pointer-events: none;
-      z-index: 5;
-      opacity: 0.94;
-    }
-    .mp-jn-page {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-      padding: clamp(8px, 1.3vh, 16px) clamp(10px, 1.6vw, 22px);
-      background-color: #fffaf0;
-      background-image:
-        repeating-linear-gradient(180deg, rgba(180, 140, 88, 0) 0px, rgba(180, 140, 88, 0) 27px, rgba(180, 140, 88, 0.085) 28px),
-        linear-gradient(180deg, #fffcf3 0%, #faf0d8 100%);
-    }
-    .mp-jn-page-left {
-      border-right: 1px solid rgba(146, 98, 48, 0.22);
-      padding-left: clamp(16px, 2.1vw, 28px);
-      padding-right: clamp(14px, 1.9vw, 26px);
-    }
-    .mp-jn-page-right {
-      padding-left: clamp(14px, 1.9vw, 26px);
-      padding-right: clamp(16px, 2.1vw, 28px);
-    }
-    .mp-jn-page-right.has-next-page::after {
-      content: '';
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 22px;
-      height: 22px;
-      background: linear-gradient(135deg, rgba(212, 166, 86, 0.38) 48%, rgba(161, 98, 7, 0.55) 50%, rgba(255, 250, 240, 0) 52%);
-      pointer-events: none;
-    }
-    .mp-jn-page-hdr {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.4rem;
-      padding-bottom: 0.32rem;
-      margin-bottom: 0.42rem;
-      border-bottom: 1.5px dashed rgba(180, 130, 72, 0.42);
-      flex-shrink: 0;
-    }
-    .mp-jn-page-title {
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(12px, calc(15.5px * var(--jn-s, 1)), 22px);
-      color: #451a03;
-      line-height: 1.2;
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    .mp-jn-page-sub {
-      font-size: clamp(10px, calc(11.5px * var(--jn-s, 1)), 15px);
-      color: #78350f;
-      opacity: 0.85;
-      line-height: 1.25;
-      margin-top: 1px;
-    }
-    .mp-jn-page-scroll {
-      flex: 1 1 0%;
-      min-height: 0;
-      overflow-y: auto;
-      padding-right: 3px;
-      display: flex;
-      flex-direction: column;
-      gap: calc(0.5rem * var(--jn-s, 1));
-    }
-    .mp-jn-page-scroll::-webkit-scrollbar { width: 5px; }
-    .mp-jn-page-scroll::-webkit-scrollbar-thumb { background: rgba(180, 130, 72, 0.4); border-radius: 9999px; }
-
-    /* 화면 밖 실측용 숨김 페이지 컨테이너 (--jn-s / 반응형 클래스 상속) */
-    .mp-jn-measure-host {
-      position: absolute;
-      left: -9999px;
-      top: 0;
-      visibility: hidden;
-      pointer-events: none;
-      z-index: -1;
-    }
-    .mp-jn-measure-host .mp-jn-page-scroll {
-      flex: none !important;
-      height: auto !important;
-      max-height: none !important;
-      overflow: visible !important;
-      padding-right: 3px;
-    }
-
-    /* 책 좌·우 가장자리 반투명 넘김 화살표 */
-    .mp-jn-edge-btn {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 12;
-      width: 34px;
-      height: 54px;
-      border-radius: 9999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255, 250, 236, 0.88);
-      color: #78350f;
-      border: 2px solid rgba(212, 166, 86, 0.92);
-      font-family: 'Jua', sans-serif;
-      font-size: 24px;
-      line-height: 1;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.34);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      cursor: pointer;
-      transition: opacity 0.16s ease, transform 0.14s ease, background 0.14s ease;
-    }
-    .mp-jn-edge-prev { left: 2px; }
-    .mp-jn-edge-next { right: 2px; }
-    .mp-jn-edge-btn:hover:not(:disabled) {
-      background: #fffbeb;
-      transform: translateY(-50%) scale(1.06);
-    }
-    .mp-jn-edge-btn:active:not(:disabled) {
-      transform: translateY(-50%) scale(0.95);
-    }
-    .mp-jn-edge-btn:disabled,
-    .mp-jn-edge-btn.is-hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    /* 책 내부 발자취 성경 말씀 상세 팝오버 */
-    .mp-jn-fp-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      background: rgba(28, 19, 10, 0.62);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      border-radius: inherit;
-    }
-    .mp-jn-fp-overlay.hidden {
-      display: none !important;
-    }
-    .mp-jn-fp-dialog {
-      width: min(94%, 470px);
-      max-height: 92%;
-      overflow-y: auto;
-      border-radius: 1.15rem;
-      background: linear-gradient(180deg, #fffdf6 0%, #fef3c7 100%);
-      border: 2.5px solid #d97706;
-      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.45);
-      padding: 14px 16px;
-      color: #451a03;
-      animation: mpJnFlipNext 0.18s ease-out;
-    }
-
-    /* 하단 페이지 넘김 바 & 페이지 점 */
-    .mp-jn-pager {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 6px 8px 1px;
-      flex-shrink: 0;
-      color: #fef3c7;
-    }
-    .mp-jn-pager-center {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.45rem;
-      min-width: 0;
-      flex-wrap: nowrap;
-    }
-    .mp-jn-page-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .mp-jn-page-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 9999px;
-      background: rgba(254, 243, 199, 0.38);
-      border: 1px solid rgba(251, 191, 36, 0.48);
-      padding: 0;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease, width 0.15s ease;
-    }
-    .mp-jn-page-dot.is-active {
-      width: 18px;
-      background: #fde047;
-      border-color: #fffbeb;
-    }
-    .mp-jn-page-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      padding: 0.28rem 0.85rem;
-      border-radius: 9999px;
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(11px, 1.2vw, 12.5px);
-      background: linear-gradient(180deg, #fffdf7 0%, #f3dfba 100%);
-      color: #451a03;
-      border: 1.5px solid #d4a656;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.26);
-      cursor: pointer;
-      transition: transform 0.14s ease, opacity 0.14s ease;
-      white-space: nowrap;
-    }
-    .mp-jn-page-btn:hover:not(:disabled) { transform: translateY(-1px); }
-    .mp-jn-page-btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .mp-jn-page-ind {
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(11px, 1.25vw, 13px);
-      color: #fef3c7;
-      padding: 0.18rem 0.8rem;
-      border-radius: 9999px;
-      background: rgba(66, 32, 6, 0.55);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      white-space: nowrap;
-    }
-
-    /* 페이지 전환 애니메이션 */
-    @keyframes mpJnFlipNext {
-      0% { opacity: 0.45; transform: translateX(14px) scale(0.992); }
-      100% { opacity: 1; transform: translateX(0) scale(1); }
-    }
-    @keyframes mpJnFlipPrev {
-      0% { opacity: 0.45; transform: translateX(-14px) scale(0.992); }
-      100% { opacity: 1; transform: translateX(0) scale(1); }
-    }
-    .mp-jn-spread.is-flip-next { animation: mpJnFlipNext 0.22s ease-out; }
-    .mp-jn-spread.is-flip-prev { animation: mpJnFlipPrev 0.22s ease-out; }
-
-    /* 수첩 내부 일러스트 & 카드 스타일 (--jn-s 배율 비례 연동) */
-    .mp-jn-card {
-      background: rgba(255, 255, 255, 0.88);
-      border: 1.5px solid rgba(196, 154, 98, 0.42);
-      border-radius: calc(0.88rem * var(--jn-s, 1));
-      padding: calc(0.5rem * var(--jn-s, 1)) calc(0.65rem * var(--jn-s, 1));
-      box-shadow: 0 2px 6px rgba(120, 72, 28, 0.08);
-    }
-    .mp-jn-card-title {
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(11px, calc(13.5px * var(--jn-s, 1)), 19px);
-      line-height: 1.2;
-    }
-    .mp-jn-card-sub {
-      font-size: clamp(9.5px, calc(11.2px * var(--jn-s, 1)), 14.5px);
-      line-height: 1.3;
-    }
-    .mp-jn-card-meta {
-      font-size: clamp(9px, calc(10px * var(--jn-s, 1)), 13px);
-      line-height: 1.25;
-    }
-    .mp-jn-btn {
-      font-family: 'Jua', sans-serif;
-      font-size: clamp(9.5px, calc(11px * var(--jn-s, 1)), 14px);
-      padding: calc(0.24rem * var(--jn-s, 1)) calc(0.55rem * var(--jn-s, 1));
-      border-radius: calc(0.65rem * var(--jn-s, 1));
-      line-height: 1.15;
-    }
-    .mp-jn-illus-temple {
-      width: clamp(86px, calc(138px * var(--jn-s, 1)), 195px);
-      height: clamp(54px, calc(84px * var(--jn-s, 1)), 118px);
-      flex-shrink: 0;
-    }
-    .mp-jn-illus-dorcas {
-      width: clamp(58px, calc(86px * var(--jn-s, 1)), 120px);
-      height: clamp(46px, calc(66px * var(--jn-s, 1)), 92px);
-      flex-shrink: 0;
-    }
-    .mp-jn-illus-banner {
-      width: 100%;
-      height: clamp(72px, calc(106px * var(--jn-s, 1)), 148px);
-    }
-    .mp-jn-illus-build {
-      width: clamp(42px, calc(58px * var(--jn-s, 1)), 78px);
-      height: clamp(36px, calc(50px * var(--jn-s, 1)), 66px);
-      flex-shrink: 0;
-    }
-    .mp-jn-illus-decor {
-      width: clamp(34px, calc(48px * var(--jn-s, 1)), 66px);
-      height: clamp(28px, calc(40px * var(--jn-s, 1)), 54px);
-      flex-shrink: 0;
-    }
-    .mp-jn-illus-gather {
-      width: clamp(38px, calc(54px * var(--jn-s, 1)), 74px);
-      height: clamp(32px, calc(44px * var(--jn-s, 1)), 60px);
-      flex-shrink: 0;
-    }
-    .mp-jn-illus-bag {
-      width: clamp(32px, calc(48px * var(--jn-s, 1)), 68px);
-      height: clamp(26px, calc(38px * var(--jn-s, 1)), 54px);
-      flex-shrink: 0;
-    }
-    .mp-jn-illus-rate {
-      width: clamp(30px, calc(42px * var(--jn-s, 1)), 58px);
-      height: clamp(24px, calc(34px * var(--jn-s, 1)), 46px);
-      flex-shrink: 0;
-    }
-    .mp-jn-illus-news {
-      width: clamp(28px, calc(40px * var(--jn-s, 1)), 52px);
-      height: clamp(24px, calc(34px * var(--jn-s, 1)), 44px);
-      flex-shrink: 0;
-    }
-    .mp-jn-illus-fp {
-      width: clamp(34px, calc(48px * var(--jn-s, 1)), 64px);
-      height: clamp(28px, calc(40px * var(--jn-s, 1)), 52px);
-      flex-shrink: 0;
-    }
-    .mp-jn-rate-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: calc(0.38rem * var(--jn-s, 1));
-    }
-    .mp-jn-rate-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 3px;
-    }
-    .mp-jn-rate-info {
-      min-width: 0;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    #mp-village-journal-modal.mp-jn-large .mp-jn-rate-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    #mp-village-journal-modal.mp-jn-large .mp-jn-tab {
-      font-size: clamp(13px, calc(13.5px * var(--jn-s, 1)), 16.5px);
-      padding: 0.45rem 1.15rem 0.5rem;
-    }
-    #mp-village-journal-modal.mp-jn-xl .mp-jn-book {
-      padding: 13px 16px 12px;
-    }
-    #mp-village-journal-modal.mp-jn-xl .mp-jn-page {
-      padding: 18px 26px;
-    }
-    .mp-jn-illus {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .mp-jn-illus svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .mp-jn-decor-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 0.35rem;
-    }
-    .mp-jn-gather-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.4rem;
-    }
-    .mp-jn-bag-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0.4rem;
-    }
-    .mp-jn-badges-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.4rem;
-    }
-    .mp-jn-news-list {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 0.42rem;
-      padding-left: 1rem;
-    }
-    .mp-jn-news-list::before {
-      content: '';
-      position: absolute;
-      left: 5px;
-      top: 14px;
-      bottom: 14px;
-      width: 2px;
-      background: rgba(180, 130, 72, 0.36);
-    }
-    .mp-jn-news-item {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.45rem;
-      padding: 0.4rem 0.55rem;
-      border-radius: 0.78rem;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1.5px solid rgba(196, 154, 98, 0.38);
-      box-shadow: 0 2px 5px rgba(120, 72, 28, 0.06);
-    }
-    .mp-jn-news-item.is-latest {
-      background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%);
-      border-color: #f59e0b;
-    }
-    .mp-jn-news-dot {
-      position: absolute;
-      left: -0.94rem;
-      top: 50%;
-      width: 9px;
-      height: 9px;
-      border-radius: 9999px;
-      transform: translateY(-50%);
-      background: #cbd5e1;
-      border: 2px solid #fffaf0;
-    }
-    .mp-jn-news-item.is-latest .mp-jn-news-dot {
-      background: #f59e0b;
-      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
-    }
-
-    /* 단면 수첩 모드 (모바일 세로·좁은 창) */
-    #mp-village-journal-modal.mp-jn-single .mp-jn-topbar {
-      grid-template-columns: 1fr auto;
-      grid-template-areas:
-        "title close"
-        "status status";
-      gap: 0.28rem 0.45rem;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-status-wrap {
-      justify-content: flex-start;
-      gap: 0.24rem;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-pill {
-      padding: 0.16rem 0.48rem;
-      font-size: 9.5px;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-tabs-row {
-      padding: 0 8px;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-deco-flags {
-      display: none;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-tab {
-      font-size: 11px;
-      padding: 0.3rem 0.55rem 0.36rem;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-book {
-      padding: 7px 8px 8px;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-paper-frame {
-      padding: 3px 5px 4px;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-spread {
-      grid-template-columns: 1fr;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-spread::before {
-      left: 0;
-      width: 18px;
-      transform: none;
-      background: linear-gradient(90deg, rgba(101, 61, 24, 0.22) 0%, rgba(101, 61, 24, 0) 100%);
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-ribbon {
-      left: 16px;
-      transform: none;
-      width: 16px;
-      height: 76px;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-page-left {
-      border-right: none;
-      padding: 10px 12px 10px 18px;
-    }
-    #mp-village-journal-modal.mp-jn-single .mp-jn-decor-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    /* 컴팩트 · 초소형 창모드/모바일 가로모드 대응 */
-    #mp-village-journal-modal.mp-jn-compact .mp-jn-title-sub {
-      display: none !important;
-    }
-    #mp-village-journal-modal.mp-jn-compact .mp-jn-decor-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    /* 모바일 가로모드 전용 슬림 레이아웃 (vh <= 480: 갤럭시 S25 울트라 412px 포함) */
-    #mp-village-journal-modal.mp-jn-mobile-land {
-      padding: 4px 8px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-topbar {
-      margin-bottom: 2px !important;
-      align-items: center;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-title-text {
-      font-size: 0.98rem !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-title-sub,
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-pill-save {
-      display: none !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-pill {
-      padding: 0.12rem 0.44rem !important;
-      font-size: 9.5px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-close-btn {
-      padding: 0.16rem 0.56rem !important;
-      font-size: 11px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-tabs-row {
-      padding: 0 12px;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-tab {
-      padding: 0.2rem 0.55rem 0.24rem !important;
-      font-size: 10.5px !important;
-      border-radius: 10px 10px 0 0;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-tab.is-active {
-      padding-bottom: 0.3rem !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-deco-flags,
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-ribbon {
-      display: none !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-book {
-      padding: 4px 6px !important;
-      border-radius: 0.9rem !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-paper-frame {
-      padding: 2px 4px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-page {
-      padding: 5px 16px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-page-hdr {
-      padding-bottom: 2px !important;
-      margin-bottom: 4px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-page-title {
-      font-size: 11.5px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-page-sub {
-      display: none !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-page-scroll {
-      gap: 4px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-pager {
-      padding: 3px 4px 0 !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-page-btn,
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-page-ind {
-      padding: 0.14rem 0.52rem !important;
-      font-size: 10px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-edge-btn,
-    #mp-village-journal-modal.mp-jn-single .mp-jn-edge-btn {
-      width: 28px;
-      height: 44px;
-      font-size: 20px;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-card {
-      padding: 0.34rem 0.48rem !important;
-      border-radius: 0.65rem !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-rate-item {
-      flex-direction: row !important;
-      text-align: left !important;
-      align-items: center !important;
-      gap: 6px !important;
-      padding: 4px 6px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-rate-item .mp-jn-illus-rate {
-      width: 28px !important;
-      height: 24px !important;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-temple { width: 72px; height: 48px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-dorcas { width: 52px; height: 42px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-banner { height: 54px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-build { width: 38px; height: 32px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-decor { width: 28px; height: 24px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-gather { width: 32px; height: 26px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-bag { width: 26px; height: 22px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-fp { width: 30px; height: 26px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-illus-news { width: 24px; height: 20px; }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-decor-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.28rem;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-bag-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0.28rem;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-badges-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.28rem;
-    }
-    #mp-village-journal-modal.mp-jn-mobile-land .mp-jn-news-item {
-      padding: 0.28rem 0.42rem;
-    }
-
-    #mp-village-journal-modal.mp-jn-ultra-compact {
-      padding: 4px 6px !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-topbar {
-      margin-bottom: 3px !important;
-      align-items: center;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-title-text {
-      font-size: 1rem !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-pill {
-      padding: 0.14rem 0.45rem !important;
-      font-size: 9.5px !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-pill-save {
-      display: none !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-close-btn {
-      padding: 0.18rem 0.58rem !important;
-      font-size: 11px !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-tab {
-      padding: 0.22rem 0.52rem 0.26rem !important;
-      font-size: 10.5px !important;
-      border-radius: 10px 10px 0 0;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-tab.is-active {
-      padding-bottom: 0.34rem !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-deco-flags,
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-ribbon {
-      display: none !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-book {
-      padding: 5px 6px 5px !important;
-      border-radius: 0.9rem !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-paper-frame {
-      padding: 2px 4px 3px !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-page {
-      padding: 6px 9px !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-page-hdr {
-      padding-bottom: 0.18rem !important;
-      margin-bottom: 0.24rem !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-page-title {
-      font-size: 12px !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-page-sub {
-      display: none !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-pager {
-      padding: 3px 4px 0 !important;
-    }
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-page-btn,
-    #mp-village-journal-modal.mp-jn-ultra-compact .mp-jn-page-ind {
-      padding: 0.16rem 0.55rem !important;
-      font-size: 10px !important;
-    }
-
-    /* 중앙 게시판 모바일 가로모드 슬림화 유지 */
-    @media (orientation: landscape) and (max-height: 540px) {
-      #mp-bulletin-modal .mc-card {
-        padding: 0.55rem 0.85rem !important;
-        max-height: 94dvh !important;
+      #mp-entry-modal .mp-mission-banner {
+        display: none !important;
+      }
+      #mp-entry-modal .mp-enter-btn {
+        padding: 0.36rem 0.75rem !important;
+        font-size: 0.88rem !important;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 430px) {
+      #mp-entry-modal .mp-char-scroll-track {
+        --mp-card-w: clamp(118px, 30dvh, 138px);
+      }
+      #mp-entry-modal .mp-char-portrait-wrap {
+        aspect-ratio: 1 / 1;
+      }
+      #mp-entry-modal .mp-char-meta {
+        padding: 0.2rem 0.25rem 0.24rem !important;
+      }
+      #mp-entry-modal .mp-char-meta .font-jua {
+        font-size: 11px !important;
+      }
+      #mp-entry-modal .mp-char-flip-btn,
+      #mp-entry-modal .mp-char-selected-badge {
+        font-size: 8.5px !important;
+        padding: 0.1rem 0.35rem !important;
       }
     }
   </style>
@@ -3342,141 +2021,81 @@
     </div>
   </div>
 
-  <!-- 상단 HUD (좌측: ☰ 플레이어 이름 ▾ 메뉴 + 2단계 원형/캡슐 시간 컨트롤러 · 우측: 진행 정보창 · 발광 미션안내 버튼 · 아래 내비게이터) -->
+  <!-- 상단 HUD (좌측: ☰ 플레이어 이름 ▾ 펼침/접힘 메뉴 + 우측: 진행 정보창 · 구석 발광 미션안내 버튼 · 아래 내비게이터) -->
   <div id="hud-top" class="hidden fixed top-1.5 left-2 right-2 z-[25] flex items-start justify-between gap-1.5 pointer-events-none">
-    <!-- 좌측 상단: 메뉴 버튼(☰ 플레이어 이름 ▾) + 우측 인접 원형/확장 캡슐 시간 게이지 -->
-    <div id="hud-top-left" class="flex items-center gap-1.5 sm:gap-2 shrink-0 pointer-events-none z-30">
-      <div id="hud-menu-wrap" class="relative flex flex-col items-start pointer-events-auto z-40 shrink-0">
-        <button id="hud-menu-btn" type="button" onclick="toggleHudMenu()" aria-expanded="false" aria-controls="hud-menu-dropdown"
-                class="mc-panel px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl flex items-center gap-1 sm:gap-1.5 text-amber-100 hover:brightness-110 active:translate-y-[1px] transition-all cursor-pointer shrink-0 overflow-hidden">
-          <span class="text-xs sm:text-sm leading-none shrink-0">☰</span>
-          <span id="hud-avatar-icon" class="hidden" aria-hidden="true">🧔🏻</span>
-          <span id="hud-player-tag" class="font-jua text-xs sm:text-sm text-white leading-none truncate min-w-0 flex-1 text-left">대원</span>
-          <span id="hud-menu-chevron" class="text-[10px] text-amber-300 leading-none transition-transform duration-200 shrink-0">▾</span>
+    <!-- 좌측 상단: 메뉴 버튼(☰ 플레이어 이름 ▾) & 아래로 탐험수첩 위로 펼쳐지는 메뉴 패널 -->
+    <div id="hud-menu-wrap" class="relative flex flex-col items-start pointer-events-auto z-30 shrink-0">
+      <button id="hud-menu-btn" type="button" onclick="toggleHudMenu()" aria-expanded="false" aria-controls="hud-menu-dropdown"
+              class="mc-panel px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl flex items-center gap-1 sm:gap-1.5 text-amber-100 hover:brightness-110 active:translate-y-[1px] transition-all cursor-pointer shrink-0 overflow-hidden">
+        <span class="text-xs sm:text-sm leading-none shrink-0">☰</span>
+        <span id="hud-avatar-icon" class="hidden" aria-hidden="true">🧔🏻</span>
+        <span id="hud-player-tag" class="font-jua text-xs sm:text-sm text-white leading-none truncate min-w-0 flex-1 text-left">대원</span>
+        <span id="hud-menu-chevron" class="text-[10px] text-amber-300 leading-none transition-transform duration-200 shrink-0">▾</span>
+      </button>
+
+      <!-- 메뉴 버튼을 누르면 탐험수첩 버튼 위로 펼쳐지고, 다시 누르면 접히는 메뉴 목록 -->
+      <div id="hud-menu-dropdown" class="hud-menu-dropdown menu-closed hidden absolute left-0 top-full mt-1.5 w-[212px] sm:w-[232px] p-1.5 rounded-2xl bg-slate-900/95 border-2 border-amber-400/90 shadow-2xl backdrop-blur-md flex flex-col gap-1 z-40">
+        <!-- 1. 현재 맵(스테이지 1-3) 이름 -->
+        <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-800/85 border border-slate-700/80">
+          <span class="text-sm leading-none shrink-0">📍</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[9px] text-amber-300/85 font-bold leading-none mb-0.5">현재 맵</div>
+            <div id="hud-stage-badge" class="font-jua text-amber-300 text-xs sm:text-sm truncate leading-tight">스테이지 1</div>
+          </div>
+        </div>
+
+        <!-- 2. 월드 맵 -->
+        <button id="hud-mode-btn" type="button" onclick="openWorldMapFromGame()"
+                class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-amber-500/95 hover:bg-amber-400 text-slate-950 font-jua text-xs sm:text-sm flex items-center justify-between">
+          <span>🗺️ 월드 맵</span>
+          <span class="text-[10px] opacity-80">이동 ▶</span>
         </button>
 
-        <!-- 메뉴 버튼을 누르면 탐험수첩 버튼 위로 펼쳐지고, 다시 누르면 접히는 메뉴 목록 -->
-        <div id="hud-menu-dropdown" class="hud-menu-dropdown menu-closed hidden absolute left-0 top-full mt-1.5 w-[212px] sm:w-[232px] p-1.5 rounded-2xl bg-slate-900/95 border-2 border-amber-400/90 shadow-2xl backdrop-blur-md flex flex-col gap-1 z-50">
-          <!-- 1. 현재 맵(스테이지 1-3) 이름 -->
-          <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-800/85 border border-slate-700/80">
-            <span class="text-sm leading-none shrink-0">📍</span>
-            <div class="min-w-0 flex-1">
-              <div class="text-[9px] text-amber-300/85 font-bold leading-none mb-0.5">현재 맵</div>
-              <div id="hud-stage-badge" class="font-jua text-amber-300 text-xs sm:text-sm truncate leading-tight">스테이지 1</div>
-            </div>
-          </div>
+        <!-- 3. 유치반, 유년반, 소년반 등 레벨 정보 -->
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl bg-slate-800/85 border border-slate-700/80">
+          <span class="text-[10px] text-slate-300 font-bold shrink-0">🎖️ 레벨</span>
+          <span id="hud-level-badge" class="font-jua text-emerald-300 text-xs truncate">🌱 유년반</span>
+        </div>
 
-          <!-- 2. 월드 맵 -->
-          <button id="hud-mode-btn" type="button" onclick="openWorldMapFromGame()"
-                  class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-amber-500/95 hover:bg-amber-400 text-slate-950 font-jua text-xs sm:text-sm flex items-center justify-between">
-            <span>🗺️ 월드 맵</span>
-            <span class="text-[10px] opacity-80">이동 ▶</span>
+        <!-- 4. 모험의 증표 (에피소드별 수집한 인증 카드 횡스크롤 컬렉션) -->
+        <button id="hud-badges-btn" type="button" onclick="openAdventureBadgesModal()"
+                class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 hover:brightness-105 text-amber-950 font-jua text-xs sm:text-sm flex items-center justify-between">
+          <span>🏅 모험의 증표</span>
+          <span id="hud-badges-count" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-950/15">0 / 9</span>
+        </button>
+
+        <!-- 5. 화면 안내 (현재 스테이지 인터페이스 튜토리얼 다시 보기) -->
+        <button id="hud-tutorial-btn" type="button" onclick="openInterfaceTutorialFromMenu()"
+                class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-sky-500/90 hover:bg-sky-400 text-slate-950 font-jua text-xs sm:text-sm flex items-center justify-between">
+          <span>❓ 화면 안내</span>
+          <span class="text-[10px] opacity-85">보기 ▶</span>
+        </button>
+
+        <!-- 6. 음악끄기, 전체화면 -->
+        <div class="grid grid-cols-2 gap-1 pt-0.5">
+          <button id="bgm-btn" type="button" onclick="toggleBgm()"
+                  class="mc-btn-slim px-2 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 font-jua text-[11px] flex items-center justify-center gap-1 whitespace-nowrap" title="배경음악 켜기/끄기">
+            🎵 음악 끄기
           </button>
-
-          <!-- 3. 유치반, 유년반, 소년반 등 레벨 정보 -->
-          <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl bg-slate-800/85 border border-slate-700/80">
-            <span class="text-[10px] text-slate-300 font-bold shrink-0">🎖️ 레벨</span>
-            <span id="hud-level-badge" class="font-jua text-emerald-300 text-xs truncate">🌱 유년반</span>
-          </div>
-
-          <!-- 4. 모험의 증표 (에피소드별 수집한 인증 카드 횡스크롤 컬렉션) -->
-          <button id="hud-badges-btn" type="button" onclick="openAdventureBadgesModal()"
-                  class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 hover:brightness-105 text-amber-950 font-jua text-xs sm:text-sm flex items-center justify-between">
-            <span>🏅 모험의 증표</span>
-            <span id="hud-badges-count" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-950/15">0 / 9</span>
-          </button>
-
-          <!-- 5. 화면 안내 (현재 스테이지 인터페이스 튜토리얼 다시 보기) -->
-          <button id="hud-tutorial-btn" type="button" onclick="openInterfaceTutorialFromMenu()"
-                  class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-sky-500/90 hover:bg-sky-400 text-slate-950 font-jua text-xs sm:text-sm flex items-center justify-between">
-            <span>❓ 화면 안내</span>
-            <span class="text-[10px] opacity-85">보기 ▶</span>
-          </button>
-
-          <!-- 6. 음악끄기, 전체화면 -->
-          <div class="grid grid-cols-2 gap-1 pt-0.5">
-            <button id="bgm-btn" type="button" onclick="toggleBgm()"
-                    class="mc-btn-slim px-2 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 font-jua text-[11px] flex items-center justify-center gap-1 whitespace-nowrap" title="배경음악 켜기/끄기">
-              🎵 음악 끄기
-            </button>
-            <button id="fullscreen-btn" type="button" onclick="toggleGameFullscreen()"
-                    class="mc-btn-slim px-2 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 font-jua text-[11px] flex items-center justify-center gap-1 whitespace-nowrap" title="전체화면 전환">
-              ⛶ 전체화면
-            </button>
-          </div>
-
-          <!-- 6-B. 그래픽·발열/절전 설정 -->
-          <button id="hud-perf-btn" type="button" onclick="openGraphicsPerfModal()"
-                  class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-slate-800/95 hover:bg-slate-700 text-amber-100 border border-amber-400/40 font-jua text-xs sm:text-sm flex items-center justify-between">
-            <span>⚡ 그래픽·절전</span>
-            <span id="hud-perf-summary" class="text-[10px] text-amber-300 font-bold">자동 · 60fps</span>
-          </button>
-
-          <!-- 7. 게임 종료 -->
-          <button id="hud-exit-game-btn" type="button" onclick="openGameExitConfirmModal()"
-                  class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-rose-600/95 hover:bg-rose-500 text-white font-jua text-xs sm:text-sm flex items-center justify-between">
-            <span>🚪 게임 종료</span>
-            <span class="text-[10px] opacity-90">닫기 ✕</span>
+          <button id="fullscreen-btn" type="button" onclick="toggleGameFullscreen()"
+                  class="mc-btn-slim px-2 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 font-jua text-[11px] flex items-center justify-center gap-1 whitespace-nowrap" title="전체화면 전환">
+            ⛶ 전체화면
           </button>
         </div>
-      </div>
 
-      <!-- 메뉴 버튼 바로 우측: 1단계 원형 게이지 -> 2단계 우측 캡슐 확장형 시간 컨트롤러 (에피소드 4 전용) -->
-      <div id="miracle-time-anchor" class="hidden pointer-events-auto">
-        <div id="miracle-time-ctrl" class="miracle-time-ctrl" role="region" aria-label="낮과 밤 시간 조절">
-          <button id="miracle-time-toggle-btn" type="button" class="miracle-time-toggle" aria-expanded="false" title="하루 시간 조절 열기/접기">
-            <svg class="tc-ring-svg" viewBox="0 0 40 40" aria-hidden="true">
-              <defs>
-                <linearGradient id="tc-grad-day" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#fef08a" />
-                  <stop offset="55%" stop-color="#fbbf24" />
-                  <stop offset="100%" stop-color="#f59e0b" />
-                </linearGradient>
-                <linearGradient id="tc-grad-night" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#e0f2fe" />
-                  <stop offset="55%" stop-color="#93c5fd" />
-                  <stop offset="100%" stop-color="#6366f1" />
-                </linearGradient>
-              </defs>
-              <circle class="tc-ring-bg" cx="20" cy="20" r="17.5" />
-              <circle id="miracle-time-ring-arc" class="tc-ring-arc" cx="20" cy="20" r="17.5" stroke-dasharray="109.96" stroke-dashoffset="79.17" />
-            </svg>
-            <!-- 낮 아이콘 (해) -->
-            <svg id="miracle-time-icon-sun" class="tc-icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="5" fill="#fde047" stroke="#f59e0b" stroke-width="1.2" />
-              <circle cx="11.2" cy="11.2" r="2.2" fill="#fef9c3" opacity="0.85" />
-              <g stroke="#fde047" stroke-width="2" stroke-linecap="round">
-                <line x1="12" y1="2.2" x2="12" y2="4.4" />
-                <line x1="12" y1="19.6" x2="12" y2="21.8" />
-                <line x1="2.2" y1="12" x2="4.4" y2="12" />
-                <line x1="19.6" y1="12" x2="21.8" y2="12" />
-                <line x1="5.07" y1="5.07" x2="6.63" y2="6.63" />
-                <line x1="17.37" y1="17.37" x2="18.93" y2="18.93" />
-                <line x1="18.93" y1="5.07" x2="17.37" y2="6.63" />
-                <line x1="6.63" y1="17.37" x2="5.07" y2="18.93" />
-              </g>
-            </svg>
-            <!-- 밤 아이콘 (초승달 + 별빛) -->
-            <svg id="miracle-time-icon-moon" class="tc-icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M19.8 14.3A7.8 7.8 0 0 1 9.7 4.2a7.8 7.8 0 1 0 10.1 10.1Z" fill="#fef08a" stroke="#fde047" stroke-width="1.1" stroke-linejoin="round" />
-              <path d="M17.2 5.2l.65 1.45 1.45.65-1.45.65-.65 1.45-.65-1.45-1.45-.65 1.45-.65.65-1.45Z" fill="#e0f2fe" />
-              <circle cx="14.5" cy="9.2" r="0.8" fill="#fef9c3" />
-            </svg>
-            <span id="miracle-time-mini-speed" class="tc-mini-speed hidden">2x</span>
-          </button>
+        <!-- 6-B. 그래픽·발열/절전 설정 -->
+        <button id="hud-perf-btn" type="button" onclick="openGraphicsPerfModal()"
+                class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-slate-800/95 hover:bg-slate-700 text-amber-100 border border-amber-400/40 font-jua text-xs sm:text-sm flex items-center justify-between">
+          <span>⚡ 그래픽·절전</span>
+          <span id="hud-perf-summary" class="text-[10px] text-amber-300 font-bold">자동 · 60fps</span>
+        </button>
 
-          <div id="miracle-time-tray" class="miracle-time-tray">
-            <div id="miracle-time-track" class="miracle-time-track-wrap" title="드래그 또는 탭하여 시간대 이동">
-              <div class="miracle-time-rail">
-                <div id="miracle-time-thumb" class="miracle-time-thumb" style="left: 28%;"></div>
-              </div>
-            </div>
-            <button id="miracle-time-speed-btn" type="button" class="miracle-time-speed-btn" title="배속 전환 (1x → 2x → 4x)">
-              <span class="text-[9px] leading-none tracking-tighter opacity-95" aria-hidden="true">▶▶</span>
-              <span id="miracle-time-speed-val">1x</span>
-            </button>
-          </div>
-        </div>
+        <!-- 7. 게임 종료 -->
+        <button id="hud-exit-game-btn" type="button" onclick="openGameExitConfirmModal()"
+                class="mc-btn-slim w-full px-2.5 py-1 rounded-xl bg-rose-600/95 hover:bg-rose-500 text-white font-jua text-xs sm:text-sm flex items-center justify-between">
+          <span>🚪 게임 종료</span>
+          <span class="text-[10px] opacity-90">닫기 ✕</span>
+        </button>
       </div>
     </div>
 
@@ -3614,18 +2233,18 @@
     </button>
   </div>
 
-  <!-- 우측 하단 액션 & 점프 버튼 (조이스틱 조작 중 동시 터치 즉시 작동 · 점프 버튼 반투명 · 여백은 시점 드래그 통과) -->
-  <div id="action-zone" style="display:none;" class="ingame-touch pointer-events-none fixed bottom-4 right-4 z-20 flex flex-col items-end gap-1.5">
-    <button id="cert-open-btn" type="button" onpointerdown="event.preventDefault(); event.stopPropagation(); showEndingCertificate();" class="ingame-touch pointer-events-auto hidden mc-btn px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-jua text-xs sm:text-sm animate-bounce">
+  <!-- 우측 하단 액션 & 점프 버튼 (조이스틱 조작 중 동시 터치 즉시 작동 · 점프 버튼 반투명) -->
+  <div id="action-zone" style="display:none;" class="ingame-touch fixed bottom-4 right-4 z-20 flex flex-col items-end gap-1.5">
+    <button id="cert-open-btn" type="button" onpointerdown="event.preventDefault(); event.stopPropagation(); showEndingCertificate();" class="ingame-touch hidden mc-btn px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-jua text-xs sm:text-sm animate-bounce">
       🏆 인증서 보기
     </button>
-    <button id="puzzle-build-btn" type="button" onpointerdown="event.preventDefault(); event.stopPropagation(); triggerPuzzleBuildOrSwitch();" class="ingame-touch pointer-events-auto hidden mc-btn px-3.5 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-jua text-xs animate-pulse">
+    <button id="puzzle-build-btn" type="button" onpointerdown="event.preventDefault(); event.stopPropagation(); triggerPuzzleBuildOrSwitch();" class="ingame-touch hidden mc-btn px-3.5 py-1.5 rounded-xl bg-sky-400 text-slate-950 font-jua text-xs animate-pulse">
       🔨 다리 통나무 놓기!
     </button>
-    <button id="context-action-btn" type="button" onpointerdown="event.preventDefault(); event.stopPropagation(); triggerContextAction();" class="ingame-touch pointer-events-auto hidden mc-btn px-3.5 py-2 rounded-xl bg-emerald-400 text-slate-950 font-jua text-xs sm:text-sm animate-bounce">
+    <button id="context-action-btn" type="button" onpointerdown="event.preventDefault(); event.stopPropagation(); triggerContextAction();" class="ingame-touch hidden mc-btn px-3.5 py-2 rounded-xl bg-emerald-400 text-slate-950 font-jua text-xs sm:text-sm animate-bounce">
       ✨ 액션 실행!
     </button>
-    <button id="jump-action-btn" type="button" onpointerdown="event.preventDefault(); event.stopPropagation(); playerJump();" class="jump-action-btn translucent-control-btn ingame-touch pointer-events-auto mc-btn w-20 h-20 rounded-full bg-amber-500/50 hover:bg-amber-400/65 text-slate-950/90 font-jua text-base flex flex-col items-center justify-center">
+    <button id="jump-action-btn" type="button" onpointerdown="event.preventDefault(); event.stopPropagation(); playerJump();" class="jump-action-btn translucent-control-btn ingame-touch mc-btn w-20 h-20 rounded-full bg-amber-500/50 hover:bg-amber-400/65 text-slate-950/90 font-jua text-base flex flex-col items-center justify-center">
       <span class="text-xl leading-none pointer-events-none">🦘</span>
       <span class="pointer-events-none">점프</span>
     </button>
@@ -3725,7 +2344,7 @@
                   onclick="if(typeof openGameChangelogModal==='function') openGameChangelogModal();"
                   title="업데이트 기록 보기"
                   class="absolute left-0 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-amber-900/10 hover:bg-amber-900/20 text-amber-900/80 hover:text-amber-950 font-jua text-[10px] sm:text-[11px] leading-none transition-colors cursor-pointer">
-            v3.21.0
+            v4.7.0
           </button>
           <p class="opening-footer font-jua text-amber-900/75 tracking-wide">
             광릉내 재림교회 어린이부
@@ -3826,7 +2445,7 @@
           <div class="flex items-center gap-1.5">
             <span class="text-base sm:text-lg leading-none">🌊</span>
             <div>
-              <span id="map-badge-exodus" class="inline-block px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-jua text-[8px] sm:text-[9px] leading-tight">EP 2 · 🔒오픈예정</span>
+              <span id="map-badge-exodus" class="inline-block px-1.5 py-0.2 rounded bg-amber-600 text-white font-jua text-[8px] sm:text-[9px] leading-tight">EP 2 · 🔒이전단계필요</span>
               <h3 class="font-jua text-sky-950 text-[11px] sm:text-xs leading-tight">출애굽과 시내산</h3>
             </div>
           </div>
@@ -4211,17 +2830,16 @@
   </div>
 
   <!-- =================================================================== -->
-  <!-- [공통] 게임 버전 정보 & 전체 업데이트 기록 모달 (v3.21.0) -->
+  <!-- [공통] 게임 버전 정보 & 업데이트 기록 모달 (v4.7.0) -->
   <!-- =================================================================== -->
   <div id="changelog-modal"
        onclick="if(event.target===this && typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
        class="hidden fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
     <div class="mc-card w-full max-w-2xl max-h-[86dvh] rounded-3xl overflow-hidden flex flex-col bg-amber-50/95 border-4 border-amber-700/80 text-slate-800 shadow-2xl">
-      <!-- 상단 고정 헤더 -->
       <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-amber-100 to-amber-50 border-b border-amber-300/80 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="font-jua text-lg sm:text-xl text-amber-950 leading-tight">📜 업데이트 기록</h2>
-          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v3.26.0</span>
+          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v4.9.0</span>
         </div>
         <button type="button" onclick="if(typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
                 class="mc-btn-slim px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-xs sm:text-sm">
@@ -4229,305 +2847,81 @@
         </button>
       </div>
 
-      <!-- 본문 스크롤 영역 -->
       <div class="overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-left text-xs sm:text-[13px] leading-relaxed">
-        <!-- 🚀 최신 업데이트 (v3.9.0 ~ v3.26.0) -->
         <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-rose-700 border-b border-amber-200 pb-1">🚀 최신 업데이트 (v3.9.0 ~ v3.26.0)</h3>
+          <h3 class="font-jua text-sm sm:text-base text-rose-700 border-b border-amber-200 pb-1">🚀 최신 업데이트 (v4.3.0 ~ v4.9.0)</h3>
 
           <div class="rounded-2xl bg-amber-100/75 border-2 border-amber-400 p-3 space-y-1.5">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.26.0]</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">최신</span>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-sm">[v4.9.0]</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">최신</span>
+              </div>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-02</span>
             </div>
-            <p class="font-bold text-slate-800">EP4 온라인 「마을 일지」 모바일 가로모드 최적화 · 실측 기반 자동 쪽 나누기 · 말씀 팝업 &amp; 책장 넘김 UX 고도화</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-800">
-              <li><b>모바일 가로모드 가변 레이아웃(<code>mp-jn-mobile-land</code>) 도입</b>: 갤럭시 S25 울트라 등 대화면 스마트폰 가로모드(<code>vh &lt;= 480</code>)에서도 슬림 상단바·단일 줄 탭·가로형 2×2 마을 평가 카드가 자동 적용되어 세로 공간을 최대한 확보합니다.</li>
-              <li><b>실측 높이 기반 자동 페이지 분할 엔진(<code>_paginateJournalUnits</code>)</b>: 현재 화면 크기에 맞춰 한 쪽에 담기지 않는 카드·건물·소식·배지 항목을 자동으로 다음 쪽으로 이월해 모바일·태블릿·PC 어디서든 세로 스크롤 없이 책장을 넘기듯 열람할 수 있습니다.</li>
-              <li><b>마을 발자취 성경 말씀 팝업 &amp; 직관적 넘김 UI</b>: 발자취 완료 카드를 터치하면 책 중앙 말씀 기념 팝업(<code>#mp-journal-fp-overlay</code>)으로 깔끔하게 말씀을 읽을 수 있으며, 책 좌·우 가장자리 화살표(<code>‹</code> / <code>›</code>)와 하단 클릭형 페이지 점(<code>● ○ ○</code>)으로 원하는 쪽에 바로 이동할 수 있습니다.</li>
+            <p class="font-bold text-slate-800">헤롯 성전·1세기 상점 건물 고도화, 나팔형 청동 헌금함, 그래픽/절전 성능 설정 &amp; 가나 혼인잔치 NPC 이식</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800">
+              <li><b>예루살렘 헤롯 성전 고증 리뉴얼</b>: 돋을새김 하부 옹벽·마름돌 성벽·코너 망대·니카노르 문루·문 없는 3단 계단식 순백색 대리석 성소 포털과 4대 코린트 기둥으로 예루살렘 성전을 전면 고도화했습니다.</li>
+              <li><b>1세기 석조 상점 건물 4종 이식 &amp; 가버나움 골목 간격 확장</b>: 길가 노점을 1세기 다듬은 석조·마름돌 2층 상점 건물(사다리 등반 지원)로 교체하고, 생선 가게(<code>shop_fish</code>)와 중풍병자 좌측 가옥 사이 골목 간격을 넓혀 쾌적하게 이동할 수 있습니다.</li>
+              <li><b>나팔형 청동 헌금함(Shofar Treasury Box) 적용</b>: 두 렙돈 과부 이벤트의 헌금함을 반사광 청동 나팔(쇼파르) 투입구·받침대·자물쇠 장식을 갖춘 1세기 성전 헌금함으로 고도화했습니다.</li>
+              <li><b>그래픽 &amp; 절전 성능 설정 모달 추가</b>: 상단 HUD(<code>⚙️ 성능</code>)에서 4단계 프리셋(고화질·균형·절전·초절전)과 프레임·해상도·그림자를 즉시 조절해 저사양 기기 발열·배터리를 절약할 수 있습니다.</li>
+              <li><b>가나 혼인잔치 NPC 프리셋 변경</b>: 가나 혼인잔치 하인 NPC 외형을 남성 캐릭터(<code>disciple</code>)로 변경했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.25.1]</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-jua text-amber-950 text-sm">[v4.8.0]</span>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-02</span>
             </div>
-            <p class="font-bold text-slate-800">EP4 싱글 중풍병자 집 옆 가옥·생선 가게 간격 확장 &amp; 싱글 상점 2층 사다리 등반 활성화</p>
+            <p class="font-bold text-slate-800">EP4 스테이지 3 전신 모션 복원, 싱글·온라인 미션 성우 음성 코드 이식 &amp; 월드맵 순차 해금 개방</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800">
+              <li><b>EP4 스테이지 3 십자가 운반·넘어짐 모션 복원</b>: 십자가를 메고 허리를 숙여 오르는 자세와 넘어질 때 앞으로 숙이며 양무릎을 꿇는 모션이 기본 걷기 애니메이션에 덮어쓰이지 않도록 전신 제어 보호(<code>skipFullPose</code>)를 적용했습니다.</li>
+              <li><b>싱글·온라인 미션 성우 음성 코드 통합</b>: 오픈월드 진입, 사건·비유·부활 미션(시작/완료/인사/실패), 소문·말씀 NPC, 컷신 및 온라인 마을 입장·반석 위의 집 완공까지 통합 음성 엔진(<code>playEp4Voice</code> · MP3 우선 재생 및 TTS 자동 폴백)을 이식했습니다.</li>
+              <li><b>월드맵 순차 해금 &amp; 숨겨진 스테이지 연동</b>: 이전 에피소드(EP1→EP2→EP3→EP4)를 클리어하면 다음 에피소드가 자동으로 열리고, EP4 완주 시 각 에피소드 스테이지 선택창 하단에 <code>✨ 숨겨진 스테이지</code> 버튼이 표시되도록 통일했습니다.</li>
+              <li><b>중풍병자 미션 지붕 표기 통일</b>: 옥상 망치질 버튼 및 3D 지점 안내 문구를 <code>지붕</code>으로 통일하고 중복 UI 요소를 정리했습니다.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-jua text-amber-950 text-sm">[v4.7.0]</span>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-01</span>
+            </div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>중풍병자 왼쪽 가옥 ↔ 생선 가게 이격 확대</b>: 가버나움 중풍병자 집 왼쪽 가옥을 북측(<code>11.0, -56.5</code>)으로 물리고 생선 가게를(<code>14.2, -44.2</code>) 정렬해 두 건물 사이 보행 통로를 <code>6.2m</code> 이상 넓혔습니다.</li>
-              <li><b>싱글 상점 2층 다락 사다리 등반 지원</b>: <code>core.js</code>의 사다리 등반 판정(<code>isEp4OnlineOpenWorldWithLadders</code>)을 싱글 오픈월드에서도 동작하도록 확장해 상점 2층 다락 옥상까지 올라갈 수 있습니다.</li>
+              <li><b>EP4 스테이지 3(십자가의 길) 리깅·지형 접지 및 연출 고도화</b>: 가시면류관 모델, 골고다 지형 샘플러·발/무릎 지면 밀착 보정(stanceRoot), 십자가 운반·넘어짐 자세 보간 및 시인성을 개선했습니다.</li>
+              <li><b>가버나움 중풍병자 미션 개편 &amp; 성우 음성 연동</b>: 전용 중풍병자 캐릭터와 갈대 직조 들것, 옥상 2지점 수동 망치질 버튼·단축키(Space/E/F), 4단계 실내 치유 컷신 및 음성(ev_paralytic_cut01.mp3), 미션 완료 후 뚫린 지붕 영구 유지를 적용했습니다.</li>
+              <li><b>에피소드별 버전 이력 정비</b>: 에피소드 1 노아의 방주(v1.0.0) → 에피소드 2 출애굽(v2.0.0) → 에피소드 3 다윗(v3.0.0) → 에피소드 4 예수님(v4.0.0 ~ v4.7.0) 순으로 개발 이력을 정돈했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.25.0]</span>
+              <span class="font-jua text-amber-950 text-sm">[v4.6.0]</span>
             </div>
-            <p class="font-bold text-slate-800">EP4 야간 노란 식물 발광 버그 수정 · 싱글 1세기 석조 상점 건물 4종 이식 · 가나 혼인잔치 하인 NPC 남성 변경</p>
+            <p class="font-bold text-slate-800">EP4 온라인 3D 캐릭터 스와이프 선택창 · 베드로/야고보/요한 추가 · 전신 다관절/소프트 운동화 고도화 &amp; 스테이지 3 정비</p>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>밤에 식물의 노란색 부분이 밝게 빛나던 현상 수정</b>: 등불 불꽃(<code>decor_feast_courtyard</code> · <code>decor_house_interior</code>) 및 삭개오 동전 연출이 <code>matLowPoly</code> 전역 공유 재질의 <code>emissive</code>를 직접 수정해 야생화·겨자꽃 등 노란 식물까지 밤에 발광하던 문제를 전용 비캐시 재질 분리로 해결해 밤에 자연스럽게 어두워집니다.</li>
-              <li><b>싱글 맵 상점 노점 → 온라인 1세기 석조 상점 건물 4종 이식</b>: <code>MiracleMpVillage.buildStandaloneCompletedShop()</code> 공용 빌더로 4면 석회암 돌벽돌·2층 다락방·사다리·황마 천막·나무 보관함·진열 상품·상인 NPC가 완비된 양젖·생선·곡물·옷가게를 싱글 가옥 열과 조화롭게 배치했습니다.</li>
-              <li><b>싱글 가나의 혼인잔치 NPC 남성 변경</b>: <code>ev_cana</code>(혼인잔치 하인)의 프리셋을 <code>woman</code>에서 1세기 남성 캐릭터(<code>disciple</code>)로 변경했습니다.</li>
+              <li><b>3D 캐릭터 스와이프 선택창 &amp; 13종 확장</b>: 인게임 3D 모델을 카드 안에서 좌우 스와이프와 <code>↻ 뒷모습</code> 회전으로 확인하고, 베드로·야고보·요한을 포함한 13종(의상 색상명 일치) 중 선택해 입장할 수 있습니다.</li>
+              <li><b>전신 다관절 · 비정형 로우폴리 발 &amp; 모션 고도화</b>: 패스파인더·어드벤처러 대원의 운동화를 부드러운 5단 로우폴리 스타일로 바꾸고, 무릎·발목·팔꿈치·손목·허리·망토 관절과 24채널 걷기·점프·도끼질·이모트 애니메이션을 적용했습니다.</li>
+              <li><b>EP4 스테이지 3 마커 평지 이동 &amp; 운반 중 점프 잠금</b>: 오픈월드 여인 표시 원을 골고다 앞 평지(<code>-20, 68</code>)로 옮겨 바닥 들뜸을 없애고, 십자가를 멘 동안 점프 제한과 예수님 머리 위 이름표 높이 상향을 적용했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.24.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 양떼 모으기 「언덕 위 목자」 인계 · 내 가방 클라우드 저장 · 잔치집 계단 옆 외벽 밀폐</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>길 잃은 양 모으기 → 낮 언덕 위 목자에게 데려다 주기</b>: 낮 랜덤 소동 시 흩어진 양을 몰아 밤 돌담 우리가 아닌 <b>언덕 위 목자(<code>hillPos</code>)</b>에게 데려다 주도록 반납 위치·자동 판정·초록 안내 링·구출 양 복귀 자리(<code>hillHome</code>)·안내 문구를 전면 개편했습니다.</li>
-              <li><b>내 가방(미납품 자원) Firebase 클라우드 저장 &amp; 초기화 보강</b>: <code>mp_rooms/{roomKey}/bags/{playerKey}.json</code> 실시간 클라우드 동기화(<code>_pushBagToCloud</code>)를 추가해 다른 기기에서도 같은 방·닉네임 접속 시 소지한 자원(나무·돌·씨앗·물·생선·밀·우유·양털)이 이어지며, 방 초기화 시 <code>randomEvent</code>와 <code>bags</code> 클라우드 정리도 함께 수행합니다.</li>
-              <li><b>반석 위의 집 잔치 시설 계단 옆 외벽 연결</b>: 잔치집 2단계 동측 벽을 2층 외부 계단 바깥선(<code>x = 71.30</code>)까지 북쪽으로 연장(<code>z = 19.6 ~ 33.1</code>)하고 남측 돌담과 연결해 계단·벽 사이 <code>2.7m</code> 틈새를 완전히 막았습니다(계단 통행 100% 유지).</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.23.1]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 헤롯성전 문·포털 사진 고증 개편 — 나무문 제거 · 개방형 석조 성문 · 문 없는 3단 음각 대리석 성소 입구 (온라인 &amp; 싱글)</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>나무 스타일 아치문 &amp; 돌출 문짝 제거</b>: 싱글 성전(<code>ep4_miracle_world.js</code>)에서 갈릴리 목재 아치문(<code>createOrganicArchedEntranceGroup</code>) 호출을 제거하고, 온라인·싱글 측면 소문의 돌출 노란 문짝 판을 깔끔한 <b>개방형 석조 아치 출입구</b>(<code>addHerodOpenStoneGateway</code>)로 교체했습니다.</li>
-              <li><b>고전 열주 니카노르 문루 &amp; 문 없는 3단 음각 성소 입구</b>: 중앙 니카노르 문루를 고전 4열주·평지붕 코니스·내부 접힌 청동 문짝(<code>addHerodNicanorGatehouse</code>)으로 재구성하고, 성소 본관 정면을 사진과 같은 <b>문·휘장 없는 3단 계단식 음각 사각 대리석 포털</b>(<code>addHerodSteppedSanctuaryPortal</code>) + 4대 코린트 기둥으로 개편했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.23.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 목자 캐릭터 양 충돌 떨림 수정 · 헤롯성전 석회암 마름돌(Ashlar) 벽돌·성가퀴·망대 고도화 (온라인 30공정 &amp; 싱글 동시 적용)</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>목자 NPC 순찰 떨림 해소 (온라인 목초지·양 우리)</b>: 낮 순찰 중 목적지 도착 후 대기 위치 반전으로 양옆으로 떨던 현상을 명시적 순찰 상태 머신(<code>patrolState</code>)으로 제거하고, 양과 겹치지 않는 순찰 좌표 샘플링(<code>_pickShepherdPatrolTarget</code>) 및 방향 잠금 접선 우회(<code>avoidSide</code>)·일출/일몰 비례 이동 보간을 적용했습니다.</li>
-              <li><b>헤롯성전 공용 석재 텍스처 &amp; 건축 툴킷 (<code>ep4_miracle_assets.js</code>)</b>: 절차적 <code>512×512</code> <code>CanvasTexture</code>+<code>bumpMap</code> 3종(안뜰 성벽용 <b>정밀 석회암 마름돌</b> · 하단 옹벽용 <b>헤롯식 돋을새김 마름돌</b> · 성소 본관용 <b>백색 대리석 줄눈</b>)과 성벽·모서리 간 벽돌 층고가 일직선으로 맞물리는 정렬 UV 병합기(<code>mergeTexturedHerodStoneGroup</code>)를 구축했습니다(<code>_cached</code> 보호 적용).</li>
-              <li><b>헤롯성전 벽·망대 입체 조형 (온라인 30공정 &amp; 싱글 맵 동시 적용)</b>: 모든 안뜰 성벽·외곽 여장에 수평 돌림띠(Cornice)와 연속 사각 성가퀴(Merlons)를, 사방 옹벽에 수직 벽기둥(필라스터)을, 모서리 방형 망대에 3D 입체 코너 마름돌(Quoins)·이중 코니스·쌍창 개구부·8성가퀴 왕관을 적용했습니다(기존 보행 발판 및 충돌 영역 100% 유지).</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.22.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 랜덤 이벤트(길 잃은 양 흩어짐 소동) · 1세기 원형 석재 양 우리 &amp; 낮·밤 시세/활동 · 도르가 사랑의 헌금(5일 주기) · 음성 엔진 · 조작/시각 개선</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>확장형 랜덤 이벤트 &amp; 「길 잃은 양 흩어짐 소동」</b>: 낮 시간 기준 <code>3~4일</code> 랜덤 주기(첫 방문 빠른 체험 포함)로 양들이 마을 외곽·광장 <code>16</code>곳으로 흩어지며, 양을 불러 최대 <code>4</code>마리까지 뒤로 따라오게 몰아 양 우리(<code>(-50, 38)</code>)로 안전하게 인도하면 전원 <code>+150</code> 달란트 보상과 누가복음 15:5~6 축하 연출이 재생됩니다(일몰 시 미복귀 양 안전 회수 + 구조 마리당 <code>+5</code> 달란트, 마을일지 이벤트 카드·<code>🔭 위치 확인</code> 빛기둥·타 유저 몰기 <code>leadingSheepIds</code> 및 Firebase CRDT 동기화 지원).</li>
-              <li><b>1세기 원형 석재 양 우리 &amp; 낮·밤 활동/시세 차별화</b>: 양 우리가 목초지 언덕(<code>(-68, 12)</code>)과 분리된 원형 석재 우리(<code>(-50, 38)</code>)로 정돈되고 낮 방목↔밤 우리 취침이 전환되며, 낮·밤 상점 시세(<code>우유 12/18</code> · <code>양털 14/24</code> · <code>생선 22/11</code> · <code>밀 45/45</code>) 및 밤 대어 낚시·밤 조심스러운 양털 깎기(<code>3타</code> · <code>28초</code> 쿨타임)를 도입했습니다.</li>
-              <li><b>도르가 사랑의 헌금(<code>5일</code> 주기) · 청동 뿔나팔 헌금함 · 목각 푯말</b>: 여리고 여관 도르가 치유 모금(목표 <code>900</code> 달란트, <code>DORCAS_RESPAWN_DAYS = 5</code>일 주기 재방문)과 청동 뿔나팔 헌금함 뒷면 컬링 수정(투명해 보임 해결)·목각 푯말·수확 멜빵 가방 착용/동기화·외곽 손님 유입 AI를 반영했습니다.</li>
-              <li><b>EP4 음성 엔진 &amp; 터치/문구 UX 개선</b>: 싱글·온라인 미션 음성 자동 재생/폴백(<code>EP4_VOICE_CONFIG</code>)을 적용하고, 우측 <code>#action-zone</code> 빈 여백 시선 드래그 투과(버튼만 터치 수신) 및 중풍병자 미션의 지붕 표기를 <code>지붕</code>으로 통일했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.21.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 공방 자동 입장 · 2층 옥상 등반 · 야간 게시판 음영 &amp; 손등잔 · 잔치 이웃 초청 · 마을 평가제 · 밭 씨앗/2분 성장 · 하늘 빛기둥 위치 확인</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>마을살림 공방 자동 열기 &amp; 씨앗 판매</b>: 공방 반경 <code>2.2m</code> 진입 시 창이 자동 열리고 닫은 뒤 재열림을 방지하며, <code>🌱 씨앗 구매</code> 탭(<code>1개 🪙3</code> · <code>3개 묶음 🪙8</code> · 무자본 무료 지원)이 추가되었습니다.</li>
-              <li><b>2층 옥상 보행 &amp; 연결 다리</b>: 상점 거리 2층 다락방 옥상, 인접 옥상 연결 목재 다리, 6단 사다리 계단 및 <code>반석 위의 집</code> 2층 다락방 옥상 계단을 밟고 자유롭게 오갈 수 있습니다.</li>
-              <li><b>야간 게시판 음영 &amp; 개인 등잔 휴대</b>: 벽면 게시판·성전 터 안내판이 밤에는 자연스럽게 어두워지며, 밤(<code>nightFactor &gt; 0.12</code>)에는 모든 플레이어가 오른손에 빛나는 고대 등잔을 들고 이동합니다.</li>
-              <li><b>잔치집 이웃 초청(<code>🪙20</code> · 낮 전용 · 추가 초청) &amp; 우리 마을 평가(<code>0~100점</code>)</b>: 잔치집 9단계 완공 후 낮 동안 이웃들을 초청할 수 있고(밤 자동 귀가), <code>잔치 이웃 초청</code> · <code>주기적 성전 헌금</code> · <code>상점 재고 유지</code> 기반 5등급 마을 평가를 실시간 공유합니다.</li>
-              <li><b>우물 연동 밭 2분 자연 성장 &amp; <code>🔭 위치 확인</code> 빛기둥</b>: 공방 씨앗 심기 → 우물 물주기 후 <code>2분</code> 동안 24그루 밀이 노랗게 익어 수확하며, 텔레포트 버튼 대신 카메라 회전 + <code>55m</code> 수직 빛기둥으로 건물 방향을 안내합니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.20.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 상점 판매 마을일지 기록 복구 · 상점 건물 반투명 투과 · 멀티플레이어 낮·밤 시간 동기화(7:1:6:1)</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>NPC 상점 구매 및 마을일지 기록 교정</b>: 다른 대원이 납품한 재고도 정상 판매·달란트 적립 및 마을 일지 실시간 소식(최대 40건)과 벽면 게시판에 즉시 기록되며, 손님 NPC 8명 이름표(가시거리 <code>4.5m</code> 유지)를 점검했습니다.</li>
-              <li><b>마을일지 문구 정리</b>: 「나의 섬김」 탭 상단 기록 제목에서 불필요한 부가 수식 문구를 삭제해 <code>🙌 [이름]님의 섬김 기록</code>으로 깔끔하게 정리했습니다.</li>
-              <li><b>상점 거리 · 신규 건물 시야 가림 반투명화</b>: 상점 4곳·마을살림 공방·추후 상점·석조 가옥·아치문·천막·벽면 게시판·반석 위의 집 및 잔치집 외벽까지 카메라 시선을 가릴 때 석재/천막 질감을 유지한 채 자동 반투명화됩니다.</li>
-              <li><b>멀티플레이어 낮·밤 시간대 공동 동기화(낮 7분 · 일몰 1분 · 밤 6분 · 일출 1분)</b>: 서버 시각 기준 15분 순환 주기로 전원이 같은 낮과 밤을 공유하며, 멀티플레이어 중에는 시간 슬라이더·배속·단축키 수동 조절이 잠깁니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.19.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 「마을살림 공방」 개장 · 마을일지 현황 전용 전환 · 잔치집 9단계 증축 &amp; 공동건물 실내 가구 6단계</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>전용 상점 「마을살림 공방」 개장 (<code>(8.3, -11.2)</code>)</b>: 상점 거리 동측 빈 가옥을 로우 폴리 목공·도자기 공방으로 개조하여, 공방 앞 장인에게서 <code>마을 꾸미기</code> · <code>잔치집 증축</code> · <code>실내 가구</code>를 3개 탭으로 구입할 수 있습니다.</li>
-              <li><b>마을 일지 현황 전용화 &amp; 성전 앞 현장 헌금</b>: 마을 일지(협동 탭)에서는 건축·꾸미기·성전 진행도와 텔레포트 이동만 제공하며, 꾸미기 구입은 <b>마을살림 공방</b>에서, 성전 헌금은 <b>성전 앞 헌금함</b>에서 직접 진행합니다.</li>
-              <li><b>반석 위의 집 앞마당 잔치집 9단계 증축 (<code>🪙125</code>)</b>: 반석 위의 집 완공 후 <code>벽 1 → 벽 2 → 돌담/대문 → 천막 3기 → 돗자리·방석 → 잔치 밥상 → 포도주 대야/항아리 → 문 밖 흰 물항아리 6개·놋대야·수건 → 밤 전용 화로/니치 등불</code> 순서로 앞마당을 완성할 수 있습니다.</li>
-              <li><b>반석 위의 집 1·2층 실내 가구 6단계 꾸미기 (<code>🪙70</code>)</b>: 기존 기본 가구를 비우고 <code>1층 양탄자 → 1층 긴 식탁·벤치 → 1층 토기 선반·항아리 → 1층 밤 전용 청동 등잔대·악기 → 2층 다락방 말씀 책상·책장 → 2층 테라스 벤치·화분</code>을 공방에서 구입해 채울 수 있습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.18.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 로우 폴리 단계별 마을 꾸미기 &amp; 은혜의 거목 랜드마크(6단계)</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>마을 화로 1개씩 설치(<code>🪙7</code> × 6기) &amp; 밤 전용 점등</b>: 상점 거리 청동 화로를 1기씩 순서대로 세우며, 낮에는 꺼져 있고 밤 시간대(<code>nightFactor &gt; 0.12</code>)에만 따뜻하게 불꽃과 조명이 켜집니다.</li>
-              <li><b>테라코타 화분 꽃길 1개씩 설치(<code>🪙5</code> × 8기)</b>: 로우 폴리 테라코타 점토 화분 위에 맵 외곽 1세기 이스라엘 식물 에셋(붉은 아네모네 · 보랏빛 우슬초)을 올려 한 개씩 꾸밀 수 있습니다.</li>
-              <li><b>분수·기존 파티장 제거 및 로우 폴리 거목 랜드마크 6단계 구축</b>: 남쪽 아치 밖 광장에 <code>1단 돌벤치(10🪙) → 2단 돌벤치(10🪙) → 고대 거목(20🪙 · 1.2초 성장 연출) → 천막 1·2·3(각 10🪙)</code> 순서로 건설할 수 있으며, 1·2단 돌벤치는 실제 계단을 밟고 올라갈 수 있습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.17.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 거대 계단식 예루살렘 성전산(3,000달란트 · 30공정) &amp; 분할 헌금 보기 창 &amp; 돌바닥 발 접지 교정</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>헌금 금액 선택 모달(<code>+10/+50/+100/+150/+300/전액</code>)</b>: 성전 헌금함 및 마을 일지에서 원하는 금액 보기를 눌러 누적한 뒤 봉헌할 수 있도록 개선했습니다.</li>
-              <li><b>계단으로 오르는 거대 성전산 + 3,000달란트 30공정 점진 건축</b>: 쌍둥이 대형 계단(10단)으로 올라가 외곽 뜰·안뜰 성벽·니카노르 계단을 거쳐 순백·황금 대성전 앞까지 직접 등반할 수 있게 확장했으며, 첫 10달란트부터 100달란트마다 30단계로 조금씩 올라갑니다.</li>
-              <li><b>상점 거리 돌바닥 높이 교정</b>: 다각형 돌바닥 상단이 지면보다 <code>+0.12m</code> 솟아 캐릭터 발이 빠지던 현상을 <code>+0.008m</code> 수준으로 낮춰 신발 바닥이 돌 위에 정확히 서도록 수정했습니다.</li>
-              <li><b>신규 건축물·거대 성전산 NPC/동물/화로 안전 재배치</b>: 신규 상점 거리·확장 예루살렘 성전산·분수 광장 부지와 겹치던 배회 주민 6명·당나귀 3마리·성전 화로 2기를 외곽 광장/순례길로 안전 재배치하고 온라인 전용 건물 경계 보행 AI 차단을 적용했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.16.2]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 벽면 이중 나무 게시판(과업·소식 분리) &amp; 둥근 모서리 3D 돌벽돌</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>중앙 게시판 철거 · 아치문/골목 외벽 나무 게시판 6기 배치</b>: 독립형 중앙 게시판을 없애고, 경사 목재 판자 지붕 · 백회칠 가로 판자 · 양피지 두루마리 · 2단 둥근 석재 기단 · 항아리/바구니 소품으로 구성된 벽면 게시판을 북쪽 아치 양옆과 중간 골목 밖 서·동 외벽에 총 3쌍 설치했습니다.</li>
-              <li><b>공동 과업 · 현재 마을 소식 2종 분리 게시</b>: 좌·북쪽 판에는 <code>📋 마을 공동 과업</code>(건축·상점·성전·꾸미기 진행도), 우·남쪽 판에는 <code>💬 현재 마을 소식</code>(실명 주민 거래/건축 기록)을 분리 표시하고 각 모달과 연결했습니다.</li>
-              <li><b>건물 벽돌 모서리 라운딩</b>: 모든 건물 외벽·아치문·게시판 기단 석재 블록에 둥근 사각 단면 + 베벨 모서리를 적용해 자연스러운 손다듬이 석회암 입체감을 살렸습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.16.1]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 1세기 상점 거리 3D 비정형 돌벽돌 텍스처 · 천막/막대 벽 고정 · 다각형 돌바닥 재질 적용</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>실제 3D 비정형 돌벽돌 + 개별 암석 질감</b>: 평면 벽돌 벽지 방식을 폐기하고, 기존 기본 가옥처럼 하나하나 쌓아 올린 3D 비정형 석회암 돌블록에 순수 석재 컬러·<code>bumpMap</code> 텍스처(트라이플래너 UV 분산 병합)를 직접 입혔습니다.</li>
-              <li><b>천막 끝·가로 막대·기둥 완전 밀착</b>: 상공 가로 차양 천막과 양쪽 목재 막대기를 2층 석조 벽체(<code>4.48m</code>) 속으로 직접 매립해 대각선 목재 브래킷으로 받치고, 1층 상점 천막 앞 기둥을 바닥 아래까지 심어 띄움을 없앴습니다.</li>
-              <li><b>다각형 비정형 돌바닥 + 석회암 재질</b>: 사각형 타일 대신 5·6·7각형 자연 판석과 틈새 끼움돌에 마모된 석회암 바닥 질감을 적용하고 건물·천막 그림자를 정상 투영했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.16.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 1세기 유대 상점 거리 전면 개편 · 반원형 석조 아치 · 비정형 고대 석축 · 2층 테라스 보행 · 1세기 실명 NPC</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>1세기 유대 석조 상점 거리 조성</b>: 4종 상점(양젖·생선·곡물·옷)을 비정형 고대 석축 벽면(`bumpMap` + 3D 요철), 경사 황마 천막, 실내 상인·진열대, 벽부착 상징 명판, 지붕 캡슐안내문으로 리디자인하고 추후 개장 상점 4채와 2층 석조 가옥 8채를 함께 배치했습니다(자원 협동 건축 유지).</li>
-              <li><b>반원형 아치 · 연접 2층 · 외부 계단 · 돌바닥 그림자</b>: 북/남 입구에 <code>ExtrudeGeometry</code> 반원형 석조 아치문 2기를 세우고, 연접한 2층 상점 블록·벽 부착 가로 차양 천막·외부 9단 돌계단 4기·2층 앞쪽 테라스 자유 통행 및 비정형 돌바닥 위 건물/천막 그림자 투영을 구현했습니다.</li>
-              <li><b>게시판 앞 스폰 · NPC 8명 순차 구매 &amp; 근접 이름표</b>: 북쪽 아치 앞 중앙 게시판 정면(<code>0, -35.2</code>) 스폰 및 입장 가이드를 적용하고, 마르다·나사로 등 1세기 실명 NPC 8명이 1명씩 순차 구매하도록 개선했으며 근접(<code>4.5m</code>) 시 <code>🙂 이름</code>만 깔끔히 표시합니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.15.1]</span>
-            </div>
-            <p class="font-bold text-slate-800">모바일 버튼 · 온라인 접속 안정화 · 갈릴리 낚시 미니게임 · 양 목장/빛기둥 개선</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>모바일 조작 정비</b>: 중풍병자 망치질과 온라인 채집 버튼을 점프 버튼 위로 배치하고 단축키 문구 제거 및 채집·목장 근접 거리를 축소했습니다.</li>
-              <li><b>온라인 접속 안정화 &amp; 연출</b>: 푸시/폴링/마을 3채널 분리, 타임아웃·서버 시각·<code>seq</code> 동기화로 인원 누락/깜빡임을 해결하고, <code>여기로!</code> 하늘 빛기둥과 양털 부피 조절·쓰다듬기 모션, 선착장 낚시 미니게임을 적용했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.15.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 스테이지 3 예수님 가시 면류관 · 오픈월드 중풍병자 미션 전면 리뉴얼</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>가시 면류관 &amp; 중풍병자·들것</b>: 스테이지 3 예수님 가시 면류관을 추가하고, 갈대 매트 들것에 누운 중풍병자 전용 캐릭터를 새로 제작했습니다.</li>
-              <li><b>수동 옥상 망치질 · 4단계 치유 컷신 · 천장 영구 개방</b>: 옥상 2곳에서 친구들과 직접 망치질해 지붕을 뚫고, 들것 하강→예수님 시선 및 죄 사함 선포(<code>"당신은 용서 받았습니다. 이제 죄가 없습니다."</code>)→일어나 걸어나가는 컷신(청중 시선 가림 자동 보정)과 미션 후 뚫린 지붕 영구 유지를 구현했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.14.2]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 스테이지 3 십자가 운반·무릎 꿇기·지형 접지 보정 · 온라인 운동화 일체화</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>십자가 운반 &amp; 전방 무릎 꿇기</b>: 골고다 오르막에서 허리를 앞으로 숙여 운반하고, 쓰러짐 시 앞으로 무릎을 꿇어 의복 관통 없이 버틴 뒤 다시 일어나는 자세를 적용했습니다.</li>
-              <li><b>11점 경사 접지 솔버 &amp; 일체형 운동화</b>: 경사면 위 발·무릎·십자가 지면 관통을 막고, 온라인 대원 운동화의 밑창·갑피·토캡을 틈 없이 통합했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.14.1]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 스테이지 3(십자가의 길) 오픈월드 마커 평지 정비 · 운반 중 점프 잠금 · 예수님 이름표 상향</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>오픈월드 스테이지 3 표시 원 정비</b>: 경사면에 걸쳐 바닥에서 뜨던 여인·로마 군인 표시 원을 골고다 앞 평지(<code>-20, 68</code>)로 옮기고, 스테이지 링 자체가 땅 높이에 부드럽게 밀착되도록 개선했습니다.</li>
-              <li><b>십자가 운반 중 점프 잠금</b>: 무거운 십자가를 넘겨받아 올라가는 동안 점프하지 못하도록 잠그고 안내 문구·버튼 상태를 표시했습니다.</li>
-              <li><b>예수님 머리 위 캡슐 상향</b>: 예수님의 이름표가 얼굴을 가리지 않고 머리와 십자가 위로 여유 있게 보이도록 높이를 올렸습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.14.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 마을 2단계 — 낚시·우물 5단계 농사·양떼 목장 · 상점 납품(달란트) · 5단계 성전 건축 · 마을 꾸미기 4종</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>상점 연동 3대 자원 채집</b>: 생선 가게 완공 시 <b>갈릴리 선착장 낚시</b>, 곡물 가게 완공 시 <b>야곱의 우물 연동 5단계 농사(돌→넝쿨→씨앗 찾기·뿌리기→우물 물주기→수확)</b>, 양젖·옷가게 완공 시 <b>양떼 목장(양젖짜기·양털깎기)</b>이 차례로 열립니다.</li>
-              <li><b>상점 납품 &amp; 마을 손님 NPC 구매</b>: 상점에 자원을 진열하면 마을 손님 NPC가 찾아와 사가면서 방 <b>공동기금 달란트</b>가 모입니다.</li>
-              <li><b>공동기금 성전 건축(5단계) &amp; 마을 꾸미기 4종</b>: 예루살렘 성전 헌금함에 달란트를 모아 성전을 5단계로 함께 세우고, <b>화로 거리 · 꽃길 정원 · 광장 분수 · 축제 파티장</b>으로 마을을 꾸며 보세요!</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.13.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 마을 개편 1단계 — 대형 2층 반석 위의 집 · 상점 4곳 건축 · 4탭 마을 일지 · 중앙 게시판</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>온라인 마을 전용 구조 전환</b>: 온라인 멀티플레이에서 기존 싱글 에피소드·미션을 제거해, 친구들과 손으로 직접 마을을 세우는 전용 협동 공간으로 개편했습니다.</li>
-              <li><b>대형 2층 진입·계단 등반 반석 위의 집</b>: 1층 넓은 회관 실내로 걸어 들어가고 동쪽 외부 돌계단 9단을 올라 2층 다락방까지 입장할 수 있는 확장형 반석 회관을 구현했습니다.</li>
-              <li><b>상점 4곳(양젖·생선·곡물·옷가게) 터 &amp; 협동 건축</b>: 중앙 시장 거리에 상점 4곳의 빈 터와 미션 표식을 마련하고, 함께 지을 때마다 테마 상점이 완성되며 성경 말씀을 출력합니다.</li>
-              <li><b>4탭 [마을 일지] &amp; [마을 중앙 게시판]</b>: 탐험수첩을 방 실시간 공유 마을 일지(오늘의 협동 · 마을 발자취 · 나의 섬김 칭찬 배지 · 실시간 마을 소식)로 전환하고 중앙 광장에 뉴스 게시판을 세웠습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.12.6]</span>
+              <span class="font-jua text-amber-950 text-sm">[v4.5.4]</span>
             </div>
             <p class="font-bold text-slate-800">EP4 스테이지 1 가로모드 슬림 대화창, 두 배 만선 연출 강화 &amp; 클리어 후 조이스틱 복원</p>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
               <li><b>모바일 가로모드 대화창 슬림화</b>: 스테이지 1 하단 대화창과 일반 NPC 대화창을 가로모드에서 한 줄 콤팩트 자막 바 형태로 축소해 바다와 배가 시원하게 보이도록 개선했습니다.</li>
               <li><b>두 배 만선(물고기 가득) 연출 강화</b>: 그물을 끌어올린 직후 연타 오터치로 바로 넘어가지 않도록 보호하고, 베드로 배와 야고보·요한 배에 물고기 더미가 가득 차오르며 배가 물에 잠기는 만선 장면을 충분히 감상한 뒤 <code>🏖️ 갈릴리 해변으로 ▶</code> 버튼으로 이동하도록 개선했습니다.</li>
-              <li><b>클리어 후 조이스틱 복원 수정</b>: 스테이지 1 클리어 또는 오픈월드 복귀 시 조이스틱·시점 회전·점프 버튼이 항상 정상 표시되도록 보완했습니다.</li>
+              <li><b>클리어 후 조이스틱 복원 수정</b>: 스테이지 1 클리어 및 오픈월드 복귀 시 조이스틱·시점 회전·점프 버튼이 정상적으로 다시 나타나도록 수정했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.12.5]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 제자 3인 추가, 의상 색상 표기 일치, 비정형 소프트 로우폴리 발 &amp; 전신 다관절 모션 고도화</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>베드로 · 야고보 · 요한 추가 (총 13종)</b>: 온라인 멀티플레이 캐릭터 선택창과 관리자 모드에 베드로·야고보·요한을 추가하고, 모든 캐릭터의 이름·의상 색상 설명·팔레트를 실제 3D 의상과 일치시켰습니다.</li>
-              <li><b>비정형 소프트 로우폴리 발 통일</b>: 패스파인더·어드벤처러 대원의 운동화와 일반 제자·자매·어린이 캐릭터의 발을 플레이어 캐릭터와 동일한 5단 경사 로프팅 소프트 로우폴리 조형으로 개편했습니다.</li>
-              <li><b>전신 다관절 · 애니메이션 고도화</b>: 무릎·발목·팔꿈치·손목·허리 비틀림·망토/배낭 보조 모션을 전 캐릭터에 통합하고, 달리기·선회 뱅킹·전신 도끼질·멀티플레이 감정표현 제스처를 한층 자연스럽게 다듬었습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.12.4]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 멀티플레이 실제 인게임 3D 캐릭터 스와이프 선택창 개편</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>인게임 3D 캐릭터 표시</b>: 온라인 캐릭터 선택창에서 10종 캐릭터를 실제 게임 속 고해상도(LOD 0) 3D 모습으로 보여주며, 과도한 밝기 없이 차분한 자연광 균형으로 색감을 살렸습니다.</li>
-              <li><b>좌우 터치 스와이프 &amp; 뒷모습 보기</b>: 수집한 카드첩처럼 좌우 터치·드래그로 캐릭터를 넘기며 선택하고, <code>↻ 뒷모습</code> 버튼으로 망토·가방·베일 뒷모습까지 확인할 수 있습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.12.3]</span>
+              <span class="font-jua text-amber-950 text-sm">[v4.5.3]</span>
             </div>
             <p class="font-bold text-slate-800">EP2 스테이지 1 미션 안내문 개편, EP1 카운트 실시간 연동 &amp; 골리앗 갑옷 깜빡임 해결</p>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
@@ -4539,7 +2933,7 @@
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.12.2]</span>
+              <span class="font-jua text-amber-950 text-sm">[v4.5.2]</span>
             </div>
             <p class="font-bold text-slate-800">EP4 스테이지 3·승천 언덕 배경 개편, 숨겨진 스테이지 버튼 &amp; 업데이트 팝업 정비</p>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
@@ -4551,24 +2945,24 @@
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.12.1]</span>
+              <span class="font-jua text-amber-950 text-sm">[v4.5.1]</span>
             </div>
-            <p class="font-bold text-slate-800">곡선 어선 선체 업그레이드, 노-손 2-Bone IK 동기화 &amp; 스테이지 1 표현 정비</p>
+            <p class="font-bold text-slate-800">EP4 에셋 구문 오류 핫픽스, 곡선 어선 선체 업그레이드 &amp; 노-손 2-Bone IK 동기화</p>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>곡선 목선 선체(소프트 로우폴리)</b>: 주간 어선과 야고보·요한 동업자 어선의 계단식 선체를 13구간 연속 로프트 곡선, 베벨 뱃전 테두리, 테이퍼드 고물 단상 및 곡선 정렬 리깅으로 업그레이드했습니다.</li>
-              <li><b>노 젓기 양손 IK 1:1 동기화</b>: 항해 중 플레이어·베드로·야고보·요한의 양손이 노 손잡이(<code>gripL</code>·<code>gripR</code>)를 2-Bone IK로 정확히 파지해 함께 움직입니다.</li>
-              <li><b>스테이지 1 용어 정비</b>: 어선 출항 안내 및 HUD·업데이트 기록에서 불필요한 '1세기' 표현을 정비했습니다.</li>
+              <li><b>에피소드 4 캐릭터·동물 에셋 핫픽스</b>: <code>ep4_miracle_assets.js</code> 내 중복 선언 구문 오류를 제거하고 턴어라운드 분기를 복구해, EP4 캐릭터가 단순 도형으로 나오거나 EP1~3 동물이 출력되던 문제를 해결했습니다.</li>
+              <li><b>곡선 목선 선체(소프트 로우폴리)</b>: 주간 어선과 동업자 어선을 13구간 연속 로프트 곡선·베벨 뱃전 테두리·테이퍼드 고물 단상으로 재구성했습니다.</li>
+              <li><b>노 젓기 양손 IK 1:1 동기화 &amp; 용어 정비</b>: 플레이어·베드로·야고보·요한의 양손이 노 손잡이(<code>gripL</code>·<code>gripR</code>)와 함께 움직이도록 동기화하고, 스테이지 1 항해 문구에서 '1세기' 표현을 정비했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.12.0]</span>
+              <span class="font-jua text-amber-950 text-sm">[v4.5.0]</span>
             </div>
             <p class="font-bold text-slate-800">월드맵 픽셀아트 개편(EP3·EP4) &amp; 탐험수첩·발자취 구글 시트 통합 저장/관리자 수정</p>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
               <li><b>픽셀 월드맵 개편</b>: 에피소드 3을 고대 사암 석조 요새(다윗의 성)와 베들레헴 작은 양 떼·유대 가옥으로, 에피소드 4를 흰 석조·황금 지붕의 예루살렘 성전과 갈릴리 호수·어선·요단강·올리브 숲으로 개편하고 이집트 피라미드를 EP2 구역으로 정돈했습니다.</li>
-              <li><b>탐험수첩·발자취·에피소드 시트 통합 동기화</b>: 기기를 바꾸더라도 에피소드 진행·인증서, 탐험수첩(37종), 완료 미션(22종), 예수님의 발자취 카드(5단계)가 구글 시트(<code>PlayerProgress</code>)를 통해 합집합 병합 및 자동 복원됩니다.</li>
+              <li><b>탐험수첩·발자취·에피소드 시트 통합 동기화</b>: 기기를 바꾸더라도 에피소드 진행·인증서, 탐험수첩(36종), 완료 미션(21종), 예수님의 발자취 카드(5단계)가 구글 시트(<code>PlayerProgress</code>)를 통해 합집합 병합 및 자동 복원됩니다.</li>
               <li><b>관리자 조회·수정 기능</b>: <code>admin.html</code>에서 어린이별 에피소드·인증서·발자취·탐험수첩을 한눈에 조회하고 직접 추가·수정·회수할 수 있으며, 관리자 수정본이 다음 접속 시 우선 반영됩니다.</li>
               <li><b>공통 카탈로그 자동 연동(<code>game_catalog.js</code>)</b>: 발자취 카드·미션·탐험수첩 목록을 공통 모듈로 통합해 향후 항목 확장 시 게임·관리자·구글 시트에 자동 반영되며, 미등록 확장 항목도 유실 없이 보존합니다.</li>
             </ul>
@@ -4576,132 +2970,88 @@
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v3.11.2]</span>
+              <span class="font-jua text-amber-950 text-sm">[v4.4.0]</span>
             </div>
-            <p class="font-bold text-slate-800">스테이지 1 배경 평지화, 플레이어 경사 발 &amp; 전체 에피소드 쉐브론 화살표 개편</p>
+            <p class="font-bold text-slate-800">에피소드 4 스테이지 1("깊은 곳으로!") 전면 개편, 캐릭터 리뉴얼 &amp; 3D 화살표 시인성 업그레이드</p>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>에피소드 4 스테이지 1(주간·야간)의 노란 3D 화살표를 모두 제거했습니다.</li>
-              <li>비현실적인 산·언덕 덩어리(14개)를 제거하고, 완만한 갈릴리 평지 위에 다층 가옥(48채)·돌담·수림대(180그루)를 배치해 맵 가장자리를 자연스럽게 차폐했습니다.</li>
-              <li>에피소드 4 공통 플레이어 캐릭터 발을 예수님·베드로처럼 앞부분이 경사진 다면체로 조형하고 샌들 끈과 버클이 선명히 보이도록 조정했습니다.</li>
-              <li>전체 에피소드(EP1~EP4) 공통 3D 가이드 화살표를 뒤에서 정방향으로 볼 때도 사각형으로 뭉개지지 않는 카메라 경사 보정 <b>2톤 입체 쉐브론 화살표</b>로 업그레이드했습니다(소년반 미표시 유지).</li>
+              <li><b>에피소드 4 스테이지 1 전면 개편 ("깊은 곳으로!")</b>: 어선 4노·방향타 항해 → 먼 깊은 바다 그물 투척 → 1차 그물 유지 연타 → 야고보·요한 동업자 배 합류 협동 끌어올리기 → 갈릴리 해변 부르심 5줄 내레이션 → 마가복음 1:17 말씀 퀴즈 14단계 체험으로 전면 개편했습니다.</li>
+              <li><b>성우 음성 MP3(12종) 및 갈릴리 해안 완성도 개선</b>: 스테이지 1 대사·내레이션·성경절 12종(<code>ep4_st1_*.mp3</code>) 우선 재생과 HUD 중복 TTS 억제를 적용하고, 840×840 확장 바다·완만한 곡선 해안선·평탄한 갈릴리 마을/수림대(48채 가옥·180그루) 차폐·어선 돛/그물 곡선 밧줄을 적용했습니다.</li>
+              <li><b>신규 캐릭터 및 턴어라운드 리뉴얼</b>: 예수님 5면 턴어라운드 및 베드로·야고보·요한 소프트 로우폴리 다관절 모델을 도입(전면 주름 숄 포함)하고, 플레이어 캐릭터 발을 앞코 경사 다면체로 조형해 샌들 가죽 끈·버클 시인성을 높였습니다.</li>
+              <li><b>전체 에피소드 3D 가이드 화살표 개편</b>: 뒤에서 정방향으로 볼 때도 사각형으로 뭉개지지 않는 카메라 경사 보정 <b>2톤 입체 쉐브론 화살표</b>를 적용했습니다(소년반·EP4 스테이지 1·멀티플레이 미표시 유지).</li>
+              <li><b>업데이트 기록 팝업 도입</b>: 오프닝 하단 버전 버튼·업데이트 기록 팝업 및 관리자 페이지 버전 배지를 추가했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.11.1] — 스테이지 1 2차 폴리싱, 바다 확장·곡선 해안 &amp; 난이도 정비</div>
+            <div class="font-jua text-amber-950">[v4.3.1] — 안정화·용어 정비 및 UI/UX 최종 보정</div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>예수님·베드로·야고보·요한 의복 전면 주름 숄 복구, 마지막 해변 씬 플레이어 보행 연동 및 느린 연속 걷기, 베드로 대사 시 마스트 가림 해소, 퀴즈 하단 버튼 문구 수정 및 해변 돌 위 그물 제거.</li>
-              <li>갈릴리 바다 확장(840×840)과 완만한 곡선 해안선 적용, 항해 중 베드로·플레이어 노 잡기 위치 및 동작을 동기화했습니다.</li>
-              <li>1·2차 그물 잡기 게임을 유치·유년·소년반 수준별로 정비(2차 소년반 난이도 상향)하고 플레이어 샌들 끈 디테일을 강화했습니다.</li>
+              <li>에피소드 4 내 용어를 '세례'에서 '침례'로 통일하고, '모험의 증표' 색상명 표기 제거 및 TTS 이모티콘 발화 억제를 적용했습니다.</li>
+              <li>삭개오 돌무화과나무 열매 수관·가지 밀착 보정, 에피소드 2 스테이지 2 <code>내려봄(topdown)</code> 카메라 초기화, 월드맵→EP4 직접 진입 시 캐릭터 출력 오류·가로모드 낚시·중풍병자 2인 들것 표현·인증카드 스크롤을 수정했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.11.0] — 스테이지 1 성우 음성 MP3(12종) 연동 &amp; 예수님 턴어라운드 리뉴얼</div>
+            <div class="font-jua text-amber-950">[v4.3.0] — 모바일 LOD/카메라 최적화 &amp; 겨자씨 비유 미니게임 개편</div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>주간 스테이지 1 대사·내레이션·성경절 12종(<code>ep4_st1_*.mp3</code>) MP3 우선 재생 및 TTS 자동 폴백을 연동하고 중복 TTS를 억제했습니다.</li>
-              <li>예수님 캐릭터 5면 턴어라운드 소프트 로우폴리 모델 및 다관절 애니메이션을 적용하고, 어선 돛 리깅·6분절 곡선 그물 밧줄·해변 발 빠짐 수정을 반영했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.10.0] — 에피소드 4 스테이지 1 전면 개편 ("깊은 곳으로!") &amp; 야간 풍랑 분리</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>주간 스테이지 1을 어선 항해 → 그물 투척 → 1차 그물 유지 → 야고보·요한 동업자 배 합류 협동 끌어올리기 → 갈릴리 해변 부르심(마가복음 1:17) 14단계 체험으로 전면 개편했습니다.</li>
-              <li>기존 갈릴리 밤바다 풍랑 미션(마가복음 4:39)은 야간 시간대 및 월드맵 야간 전용 버튼으로 분리 보존하고, 베드로·야고보·요한 턴어라운드 모델과 다관절 모션을 도입했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.9.0] — 겨자씨 비유 미니게임 개편 &amp; 에피소드 4 음성 시스템 통합</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>겨자씨 비유(<code>par_mustard</code>)를 씨앗 탐색 → 흙밭 심기 → 물 항아리 찾아 붓기 → 5분 실시간 관목 성장·개화·작은 새 3마리 영구 복원 미니게임으로 개편했습니다.</li>
-              <li>에피소드 4 성우 음성 16종 MP3 통합 및 창 닫기·백그라운드 즉시 정지를 연동하고, EP2 스테이지 2 <code>topdown</code> 카메라 초기화 및 삭개오 돌무화과나무 열매 밀착을 보정했습니다.</li>
+              <li><b>겨자씨 비유(<code>par_mustard</code>) 개편</b>: 겨자씨 탐색 → 흙밭 파종 → 물 항아리 찾아 붓기 → 5분 실시간 목질 관목 성장·개화·작은 새 3마리 영구 복원 미니게임을 구현했습니다.</li>
+              <li><b>모바일 프레임·카메라 최적화</b>: 원거리 건물·나무·NPC 단계별 디테일(LOD)과 가로·세로 화면비 맞춤 카메라 및 벽/천장 레이캐스트 시점 보정을 적용했습니다.</li>
             </ul>
           </div>
         </section>
 
-        <!-- 🚀 안정화 및 UI/UX 개편 (v3.5.0 ~ v3.8.5) -->
         <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-amber-900 border-b border-amber-200 pb-1">🚀 안정화·생활·멀티플레이 (v3.5.0 ~ v3.8.5)</h3>
+          <h3 class="font-jua text-sm sm:text-base text-indigo-800 border-b border-amber-200 pb-1">🌟 주요 기능 업데이트 (v4.0.0 ~ v4.2.0)</h3>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.8.5] — 안정화·용어 정비 및 UI/UX 최종 보정</div>
+            <div class="font-jua text-amber-950">[v4.2.0] — 온라인 멀티플레이 고도화 및 초보자 튜토리얼</div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>교리 및 용어 정비</b>: 에피소드 4 내 용어를 '세례'에서 '침례'로 통일하고, '모험의 증표' 예수님의 발자취 카드의 불필요한 색상명 표기를 제거했으며, TTS가 이모티콘을 읽지 않도록 개선했습니다.</li>
-              <li><b>UI 및 화면 비율 최적화</b>: 모바일 가로·세로 전환 시 인증카드 스크롤바 제거 및 비율 보정, 수집 카드 플립 안내·본문 겹침 해소, 말풍선 출력 직후 액션 시작 타이밍 보정, 종료/'오픈월드로 돌아가기' 버튼 정리 및 2회차 엔딩 SKIP 버튼을 지원합니다.</li>
-              <li><b>밸런스 및 버그 수정</b>: 중풍병자 친구 2명 조정 및 들것·밧줄 보완, 삭개오 나무 위 가시성 보정, EP1 엔딩 인증카드 1회 출력 수정, EP4 밤 시간대 '반석 위의 집' 사라짐·가로모드 낚시 모션·월드맵 직접 진입 캐릭터 오류를 수정했습니다.</li>
+              <li>패스파인더·어드벤처러 대원 캐릭터, 협동 반석 위의 집 건축(나무 20·돌 20 채집), 실시간 접속 인원·감정표현·소년반 내비게이터를 추가했습니다.</li>
+              <li>에피소드 4 오프닝 영상·탑뷰 조망 연출, 엔딩 후 오픈월드 복귀·엔딩 세상 둘러보기, 최초 접속 플레이어 화살표 튜토리얼을 추가했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.7.0 ~ v3.8.0] — 생활 콘텐츠 확장 및 모바일 성능 최적화</div>
+            <div class="font-jua text-amber-950">[v4.1.0] — 성경 사건·비유 미니게임 12종, 수집 도감 &amp; 성우 음성 연동</div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>신규 생활 시스템</b>: 플레이어 집 추가(잠자기로 밤 시간대 연결) 및 오픈월드를 함께 탐험하는 반려동물 시스템을 추가했습니다.</li>
-              <li><b>모바일 프레임 최적화 및 카메라 개편</b>: 원거리 건물·나무·NPC 단계별 디테일(LOD) 도입, 가로·세로 화면 비율별 시야각/거리 자동 보정 및 벽·천장 통과 시점 가림 방지(Wall Clipping) 레이캐스트 보정을 적용했습니다.</li>
+              <li>부활 후 예수님과 아침식사(낚시·굽기), 씨뿌리기(밭 개간·성장) 및 10종의 사건·비유 미션(어린양·삭개오·중풍병자·선한 사마리아인·가나 잔치집·수가성 여인·돌아온 1명·다락방·호산나·두 렙돈)을 구현했습니다.</li>
+              <li>'모험의 증표' 3D 플립 인증카드, 탐험수첩 36종 및 남성 성우 오프닝·엔딩/스테이지 MP3 음성·1분 루프 BGM을 연동했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.5.0 ~ v3.6.0] — 온라인 멀티플레이 고도화 및 탐험 편의 기능</div>
+            <div class="font-jua text-amber-950">[v4.0.0] — 에피소드 4 (예수님 오픈월드) &amp; 멀티플레이 출시</div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>멀티플레이 전용 기능</b>: 패스파인더 대원·어드벤처러 대원 캐릭터 추가, 나무 20개·돌 20개 채집 및 대형 '반석 위의 집' 공동 건축, 실시간 접속 인원 표시창·감정표현·소년반 내비게이터를 추가했습니다.</li>
-              <li><b>연출 및 초보자 튜토리얼</b>: 에피소드 4 오프닝 영상·탑뷰 조망 연출, 엔딩 후 오픈월드 복귀/엔딩 세상 둘러보기, 최초 접속 플레이어 대상 움직이는 화살표 튜토리얼을 추가했습니다.</li>
+              <li>1세기 이스라엘 자유 탐험형 오픈월드와 4대 메인 스테이지를 출시하고, 에피소드 4 완주 시 해금되는 온라인 멀티플레이 및 소프트 로우 폴리곤 스타일을 도입했습니다.</li>
             </ul>
           </div>
         </section>
 
-        <!-- 🌟 주요 기능 업데이트 (v3.0.0 ~ v3.4.0) -->
         <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-indigo-800 border-b border-amber-200 pb-1">🌟 주요 기능 업데이트 (v3.0.0 ~ v3.4.0)</h3>
+          <h3 class="font-jua text-sm sm:text-base text-slate-700 border-b border-amber-200 pb-1">📖 초기 에피소드 출시 이력 (v1.0.0 ~ v3.0.0)</h3>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.3.0 ~ v3.4.0] — 성경 사건·비유 미니게임 추가 및 수집 도감 개편</div>
+            <div class="font-jua text-amber-950">[v3.0.0] — 에피소드 3 (다윗) 출시 및 기록·해금·타임어택 구축</div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>신규 체험 미니게임 12종</b>: 부활 후 예수님과 아침식사(낚시·굽기), 씨뿌리기(돌·가시·잡초 제거 및 성장), 잃어버린 어린양·삭개오·중풍병자·선한 사마리아인·가나 잔치집·수가성 여인·돌아온 1명·마가의 다락방·호산나·과부의 두 렙돈 구현.</li>
-              <li><b>모험의 증표 &amp; 탐험수첩(36종)</b>: '에피소드'/'예수님의 발자취' 3D 플립 인증카드 수집함 신설 및 탐험수첩 36종·실시간 수집 현황창 개편.</li>
+              <li>에피소드 3(목동 다윗 양 떼 돌보기·골리앗 물맷돌 결투·예루살렘 성읍 건설·왕좌 엔딩), 구글 시트 개인 기록 저장·순차 해금, 타임어택 난이도를 도입했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.1.0 ~ v3.2.0] — 30분 주기 낮/밤 생태계 및 사운드 리뉴얼</div>
+            <div class="font-jua text-amber-950">[v2.0.0] — 에피소드 2 (출애굽 / 엑소더스) 출시</div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>실시간 낮/밤 사이클(30분 주기)</b>: 낮(20분)→일몰(2분)→밤(6분)→일출(2분) 순환, 상단 게이지·빨리감기 배속, 해/달·노을·별똥별 및 화롯대·모닥불·등잔·횃불 동적 조명 구현.</li>
-              <li><b>밤 전용 콘텐츠 &amp; 사운드</b>: 로마 군인 순찰·니고데모 이야기·갈릴리 밤 풍랑·주민 귀가 및 양 떼 수면 생태계, 남성 성우 오프닝·엔딩 내레이션과 1분 루프 전용 BGM·자연 환경음 추가.</li>
+              <li>광야 다리 건설, 홍해 추격전, 시내산 수직 파쿠르 등반 등 출애굽 에피소드를 추가했습니다.</li>
             </ul>
           </div>
 
           <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.0.0] — 에피소드 4 (예수님 오픈월드) &amp; 멀티플레이 출시</div>
+            <div class="font-jua text-amber-950">[v1.0.0] — 정식 출시 (에피소드 1 노아의 방주)</div>
             <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>1세기 이스라엘 자유 탐험형 오픈월드와 4대 메인 스테이지(갈릴리 풍랑 / 오병이어의 기적 / 골고다 십자가의 길 / 빈 무덤과 승천)를 출시했습니다.</li>
-              <li>에피소드 4 클리어 시 온라인 멀티플레이 모드가 해금되며 소프트 로우 폴리곤(Soft Low-Poly) 3D 스타일을 전 맵에 적용했습니다.</li>
-            </ul>
-          </div>
-        </section>
-
-        <!-- 📖 초기 에피소드 출시 이력 (v1.0.0 ~ v2.0.0) -->
-        <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-slate-700 border-b border-amber-200 pb-1">📖 초기 에피소드 출시 이력 (v1.0.0 ~ v2.0.0)</h3>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v2.0.0] — 에피소드 3 (다윗) 출시 및 기록·해금 시스템 구축</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>에피소드 3(양 떼 돌보기 및 디펜스 / 엘라 골짜기 물맷돌·골리앗 결투 / 예루살렘 성읍 건설 / 왕좌 엔딩)을 추가했습니다.</li>
-              <li>이름·생일 기반 구글 스프레드시트 개인 기록 저장·순차 해금 시스템 및 전 에피소드 타임어택 난이도를 도입했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v1.0.0] — 정식 출시 (에피소드 1 노아의 방주 · 에피소드 2 엑소더스)</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>에피소드 1(동물 7쌍 모으기, 흔들리는 방주 내부 미로 탐험, 아라랏산 무지개 엔딩) 및 에피소드 2(광야 다리 건설, 홍해 추격전, 시내산 수직 파쿠르 및 십계명 돌판 획득) 정식 출시.</li>
+              <li>초기 에피소드 1 노아의 방주(동물 7쌍 모으기, 흔들리는 방주 미로 탐험, 아라랏산 무지개 엔딩)와 3D 웹 게임 기본 엔진을 정식 출시했습니다.</li>
             </ul>
           </div>
         </section>
       </div>
 
-      <!-- 하단 닫기 버튼 -->
       <div class="px-4 sm:px-6 py-2.5 bg-amber-100/70 border-t border-amber-300/70 flex justify-end shrink-0">
         <button type="button" onclick="if(typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
                 class="mc-btn px-5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-jua text-sm">
@@ -4711,9 +3061,9 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v3.26.0 캐시 강제 갱신 및 13개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v4.9.0 캐시 강제 갱신 및 12개 전 모듈 일관성 자동 검증 적용) -->
   <script>
-    window.GAME_VERSION = '3.26.0';
+    window.GAME_VERSION = '4.9.0';
     window.GAME_BUILD_DATE = '2026-12-02';
     function openGameChangelogModal() {
       const m = document.getElementById('changelog-modal');
@@ -4737,27 +3087,26 @@
       if (badge) badge.textContent = verLabel;
     })();
   </script>
-  <script src="game_catalog.js?v=3.26.0"></script>
-  <script src="core.js?v=3.26.0"></script>
-  <script src="ep1_noah.js?v=3.26.0"></script>
-  <script src="ep2_exodus.js?v=3.26.0"></script>
-  <script src="ep3_david_base.js?v=3.26.0"></script>
-  <script src="ep3_david_st1_2.js?v=3.26.0"></script>
-  <script src="ep3_david_st3_end.js?v=3.26.0"></script>
-  <script src="ep4_miracle_base.js?v=3.26.0"></script>
-  <script src="ep4_miracle_assets.js?v=3.26.0"></script>
-  <script src="ep4_miracle_world.js?v=3.26.0"></script>
-  <script src="ep4_miracle_stages.js?v=3.26.0"></script>
-  <script src="ep4_multiplayer.js?v=3.26.0"></script>
-  <script src="ep4_mp_village.js?v=3.26.0"></script>
+  <script src="game_catalog.js?v=4.9.0"></script>
+  <script src="core.js?v=4.9.0"></script>
+  <script src="ep1_noah.js?v=4.9.0"></script>
+  <script src="ep2_exodus.js?v=4.9.0"></script>
+  <script src="ep3_david_base.js?v=4.9.0"></script>
+  <script src="ep3_david_st1_2.js?v=4.9.0"></script>
+  <script src="ep3_david_st3_end.js?v=4.9.0"></script>
+  <script src="ep4_miracle_base.js?v=4.9.0"></script>
+  <script src="ep4_miracle_assets.js?v=4.9.0"></script>
+  <script src="ep4_miracle_world.js?v=4.9.0"></script>
+  <script src="ep4_miracle_stages.js?v=4.9.0"></script>
+  <script src="ep4_multiplayer.js?v=4.9.0"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
-      const EXPECTED = window.GAME_VERSION || '3.26.0';
+      const EXPECTED = window.GAME_VERSION || '4.9.0';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
         'catalog', 'core', 'ep1_noah', 'ep2_exodus', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',
-        'ep4_base', 'ep4_assets', 'ep4_world', 'ep4_stages', 'ep4_mp', 'ep4_mp_village'
+        'ep4_base', 'ep4_assets', 'ep4_world', 'ep4_stages', 'ep4_mp'
       ];
       const mismatch = keys.some(k => vers[k] !== EXPECTED);
       if (mismatch && location.protocol !== 'file:') {

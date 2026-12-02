@@ -4,7 +4,7 @@
 // - 새 발자취 카드(fp_6, fp_7 등)·미션·수첩 항목 추가 시 이 파일만 수정하면 자동 반영됩니다.
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.catalog = '3.26.0';
+window.__GAME_BUILD_VERSIONS__.catalog = '4.9.0';
 
 window.BIBLE_GAME_CATALOG = {
   episodesOrder: ['noah', 'exodus', 'david', 'miracle'],
@@ -159,7 +159,7 @@ window.BIBLE_GAME_CATALOG = {
       id: 'fp_5',
       stageNum: 5,
       stageLabel: '5단계',
-      requiredCount: 22,
+      requiredCount: 21,
       isAllClear: true,
       title: '부활의 기쁜 증인',
       borderColor: '#f59e0b',
@@ -195,7 +195,6 @@ window.BIBLE_GAME_CATALOG = {
     { id: 'par_sheep',      group: '비유',   title: '[비유] 잃어버린 어린양' },
     { id: 'par_builder',    group: '비유',   title: '[비유] 반석 위의 집' },
     { id: 'par_mustard',    group: '비유',   title: '[비유] 겨자씨 한 알' },
-    { id: 'ev_nicodemus',   group: '밤미션', title: '🌙 밤에 찾아온 니고데모' },
     { id: 'post_emmaus',    group: '부활후', title: '엠마오로 가는 두 제자' },
     { id: 'post_thomas',    group: '부활후', title: '도마의 부활 신앙 고백' },
     { id: 'post_breakfast', group: '부활후', title: '갈릴리 숯불 아침식사' }
@@ -231,8 +230,7 @@ window.BIBLE_GAME_CATALOG = {
       { id: 'mir_loaves',    title: '오병이어로 오천 명을 먹이시다',     verse: '요한복음 6:1~13',   desc: '보리떡 5개와 물고기 2마리로 오천 명을 배불리 먹이고 열두 광주리를 남기신 기적.' },
       { id: 'mir_lepers',    title: '열 명의 나병환자를 깨끗하게 하시다', verse: '누가복음 17:11~19', desc: '제사장에게 보이라 하신 말씀에 순종해 가던 중 열 명이 모두 깨끗함을 받은 기적.' },
       { id: 'mir_fish',      title: '깊은 데로 가서 그물을 내리라',     verse: '누가복음 5:4~7',    desc: '밤새 한 마리도 못 잡았으나 말씀에 의지해 그물을 내리자 배에 가득 차게 잡힌 기적.' },
-      { id: 'mir_resurrect', title: '사망을 이기시고 부활하시다',       verse: '마태복음 28:5~6',   desc: '십자가에서 죽으신 지 사흘 만에 돌무덤을 열고 말씀하신 대로 다시 살아나신 최고의 기적.' },
-      { id: 'mir_nicodemus', title: '밤에 찾아온 니고데모 (거듭남)',   verse: '요한복음 3:3~16',   desc: '로마 군인의 야간 순찰을 피해 밤중에 예수님을 찾아온 니고데모에게 거듭남과 하나님의 사랑을 들려주신 사건.' }
+      { id: 'mir_resurrect', title: '사망을 이기시고 부활하시다',       verse: '마태복음 28:5~6',   desc: '십자가에서 죽으신 지 사흘 만에 돌무덤을 열고 말씀하신 대로 다시 살아나신 최고의 기적.' }
     ],
     parables: [
       { id: 'par_sower',   title: '[비유] 씨 뿌리는 사람의 네 가지 땅', verse: '마태복음 13:1~9',  desc: '길가, 돌밭, 가시떨기, 좋은 땅에 떨어진 씨앗을 통해 하나님의 말씀을 듣는 마음가짐을 가르쳐 주신 비유.' },
@@ -273,7 +271,6 @@ window.BIBLE_GAME_CATALOG = {
     par_sheep: 'par_sheep',
     par_builder: 'par_builder',
     par_mustard: 'par_mustard',
-    ev_nicodemus: 'mir_nicodemus',
     post_emmaus: 'test_emmaus',
     post_thomas: 'test_thomas',
     post_breakfast: 'test_breakfast'

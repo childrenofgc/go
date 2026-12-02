@@ -3,7 +3,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep2_exodus = '3.26.0';
+window.__GAME_BUILD_VERSIONS__.ep2_exodus = '4.9.0';
 
 EPISODE_SCRIPTURE.exodus = {
   1: {

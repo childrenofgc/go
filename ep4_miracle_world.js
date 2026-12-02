@@ -4,7 +4,7 @@
 // - 계단으로 건물 2층 등반 후 인접한 옆 건물 옥상·2층으로 점프 이동할 수 있는 근접 마을 배치
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_world = '3.26.0';
+window.__GAME_BUILD_VERSIONS__.ep4_world = '4.9.0';
 
 window.miracleOpenWorldIntroFlyover = {
   active: false,
@@ -64,16 +64,12 @@ function registerMiracleHarvestNode(kind, x, z, mesh, scale = 1.0) {
   if (!Array.isArray(window.miracleHarvestNodes)) window.miracleHarvestNodes = [];
   const id = `${kind}_${window.miracleHarvestNodes.length}_${Math.round(x)}_${Math.round(z)}`;
   const by = getMiracleOpenWorldGroundHeight(x, z);
-  const hitRadius = (kind === 'stone')
-    ? Math.max(0.8, Number(scale) || 1.5) * 0.95
-    : Math.max(0.6, Number(scale) || 1.0) * 0.55;
   const node = {
     id,
     kind, // 'wood' | 'stone'
     x,
     y: by,
     z,
-    hitRadius,
     mesh,
     baseScaleX: mesh.scale ? mesh.scale.x : 1,
     baseScaleY: mesh.scale ? mesh.scale.y : 1,
@@ -573,8 +569,7 @@ function buildTempleIrregularStonePavement() {
   let pSeed = 11;
   // 1) 성전 입구 길 일정 구간(z = 22 ~ 45.5): 순례길을 따라 넓게 깔린 비정형 큰벽돌 포장 도로
   let rowIdx = 0;
-  const paverStartZ = window.isMiracleMultiplayerMode ? 28.0 : 22.0;
-  for (let pz = paverStartZ; pz <= 45.5; pz += 1.65) {
+  for (let pz = 22.0; pz <= 45.5; pz += 1.65) {
     rowIdx++;
     const roadCx = getMiracleMainRoadCenterX(pz);
     const nextCx = getMiracleMainRoadCenterX(pz + 1.65);
@@ -817,11 +812,9 @@ function buildSoftLowPolyWorldTerrain() {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
 
-  const terrainMat = new THREE.MeshPhongMaterial({
+  const terrainMat = new THREE.MeshLambertMaterial({
     vertexColors: true,
-    flatShading: true,
-    shininess: 0,
-    specular: 0x000000
+    flatShading: true
   });
   const terrainMesh = new THREE.Mesh(geo, terrainMat);
   terrainMesh.receiveShadow = true;
@@ -837,7 +830,7 @@ function buildSoftLowPolyWorldTerrain() {
     ? createIrregularLowPolyWaterMesh(320, 580, 40, 64, 29, { shoreRightEdgeX: 150, shallowBandW: 44, opacity: 0.84, isStorm: false })
     : (() => {
         const g = new THREE.PlaneGeometry(310, 580, 34, 64); g.rotateX(-Math.PI / 2);
-        return new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: 0x0284c7, transparent: true, opacity: 0.84, flatShading: true, shininess: 0, specular: 0x000000 }));
+        return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x0284c7, transparent: true, opacity: 0.84, flatShading: true }));
       })();
   wideWestSea.position.set(-242, -0.40, 0);
   wideWestSea.receiveShadow = true;
@@ -906,20 +899,13 @@ function buildSoftLowPolyWorldTerrain() {
   platforms.push({ minX: -96.5, maxX: -83.5, minZ: -70.0, maxZ: -66.0, topY: 0.36 });
 
   const dockedBoat = createLowPolyGalileeBoat(0.95);
-  if (window.isMiracleMultiplayerMode) {
-    // 온라인 모드: 선착장 정면(-X, z=-68) 낚시줄·찌와 돛이 겹치지 않도록 선착장 북쪽 옆 깊은 바다로 이격 정박
-    dockedBoat.position.set(-101.0, -0.38, -76.5);
-    dockedBoat.rotation.y = Math.PI * 0.18;
-  } else {
-    dockedBoat.position.set(-99.5, -0.38, -68.0);
-    dockedBoat.rotation.y = Math.PI * 0.15;
-  }
+  dockedBoat.position.set(-99.5, -0.38, -68.0);
+  dockedBoat.rotation.y = Math.PI * 0.15;
   worldGroup.add(dockedBoat);
   miracleAmbientProps.push({ kind: 'boat', mesh: dockedBoat, baseY: -0.38, phase: 0.5 });
 
-  // 북부~중부 순례길 위 돌판석 장식 (z = 22부터는 성전 입구 큰벽돌 포장이 이어짐 · 온라인 모드에서는 상점거리 바닥 구간 제외)
+  // 북부~중부 순례길 위 돌판석 장식 (z = 22부터는 성전 입구 큰벽돌 포장이 이어짐)
   for (let pz = -96; pz < 21; pz += 9) {
-    if (window.isMiracleMultiplayerMode && pz >= -39 && pz <= 27) continue;
     const rx = getMiracleMainRoadCenterX(pz);
     const ry = getMiracleOpenWorldGroundHeight(rx, pz);
     for (let k = -1; k <= 1; k++) {
@@ -940,87 +926,13 @@ function buildSoftLowPolyWorldTerrain() {
 // -------------------------------------------------------------------------
 // 4. 길가 고대 유대 건축물 행렬 (인접 건물 옥상·2층 점프 이동이 가능한 클러스터 포함) & 생태계 스폰
 // -------------------------------------------------------------------------
-function isNearMpVillageZone(x, z, pad = 7.5) {
-  if (!window.isMiracleMultiplayerMode) return false;
-  if (Math.abs(x) < 16.5 && z > -38.5 && z < 26.5) return true; // 좁은 1세기 연접 상점 거리·2층 계단 전 구간 보호
-  if (Math.hypot(x - 0.0, z + 31.8) < Math.max(6.0, pad)) return true; // 북쪽 아치 앞 중앙 게시판 광장
-  if (Math.hypot(x + 32.0, z - 4.0) < Math.max(8.5, pad + 1.5)) return true; // 5단계 우물 연동 농사 밭
-  if (Math.hypot(x + 50.0, z - 38.0) < Math.max(10.5, pad + 3.0)) return true; // 온라인 원형 돌담 양 우리(밤 평지) 보호
-  if (Math.hypot(x + 68.0, z - 12.0) < Math.max(11.5, pad + 3.5)) return true; // 온라인 낮 방목 언덕(십자가 언덕 옆) 보호
-  if (x > -58.0 && x < -43.0 && z > 11.0 && z < 32.0) return true; // 일출/일몰 목자·양 떼 이동 통로 보호
-  if (Math.hypot(x - 0.0, z - 26.8) < Math.max(6.0, pad - 1.0)) return true; // 남쪽 성전 앞 진입로 보호
-  if (Math.hypot(x + 50.0, z + 28.0) < Math.max(13.5, pad + 5.0)) return true; // 서북쪽 초대형 은혜의 거목 랜드마크 광장 보호
-  if (Math.hypot(x - 0.0, z - 34.5) < Math.max(5.5, pad - 1.5)) return true; // 남쪽 성전 앞 진입 광장 비움
-  if (Math.abs(x) < 22.0 && z > 39.5 && z < 86.5) return true; // 온라인 거대 성전산 기단·쌍둥이 계단·헌금 광장 보호
-  if (x > -41.0 && x < -25.0 && z > 40.5 && z < 53.5) return true; // 온라인 마가의 다락방 구역 보호
-  if (x > -31.5 && x < -10.5 && z > 89.5 && z < 103.5) return true; // 온라인 동산 빈 무덤 구역 보호
-  if (x > 45.0 && x < 74.5 && z > 11.0 && z < 38.0) return true; // 반석 위의 집 + 잔치집 앞마당(문 밖 물항아리 포함) 증축 보호
-  const backHouses = [
-    { x: -19.5, z: -20.5 }, { x: 19.5, z: -20.5 },
-    { x: -19.5, z:  11.5 }, { x: 19.5, z:  10.5 }
-  ];
-  for (let i = 0; i < backHouses.length; i++) {
-    if (Math.hypot(x - backHouses[i].x, z - backHouses[i].z) < 6.5) return true;
-  }
-  const shopSpots = (window.MiracleMpVillage && Array.isArray(window.MiracleMpVillage.SHOPS_ORDER))
-    ? window.MiracleMpVillage.SHOPS_ORDER.map(id => window.MiracleMpVillage.PROJECTS[id].pos)
-    : [{ x: -8.3, z: -17.6 }, { x: 8.3, z: -17.6 }, { x: -8.3, z: 8.0 }, { x: 8.3, z: 8.0 }];
-  for (let i = 0; i < shopSpots.length; i++) {
-    if (Math.hypot(x - shopSpots[i].x, z - shopSpots[i].z) < pad) return true;
-  }
-  return false;
-}
-window.isNearMpVillageZone = isNearMpVillageZone;
-
-function createSinglePlayerChestPlacement(wx, wz, rotY = 0, stackLevels = 1, openTop = false, seed = 901) {
-  if (typeof window.createAncientWoodenChestGroup !== 'function') return null;
-  const by = (typeof getBaseGroundHeight === 'function') ? getBaseGroundHeight(wx, wz) : getMiracleOpenWorldGroundHeight(wx, wz);
-  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-  const levels = Math.max(1, Math.min(3, Math.round(stackLevels || 1)));
-  let topChestH = 0;
-
-  for (let lv = 0; lv < levels; lv++) {
-    const isTop = (lv === levels - 1);
-    const ch = window.createAncientWoodenChestGroup({
-      open: isTop ? Boolean(openTop) : false,
-      scale: 1.0,
-      seed: seed + lv * 17
-    });
-    const curY = by + lv * 0.84;
-    ch.position.set(wx, curY, wz);
-    ch.rotation.y = rotY;
-    if (typeof worldGroup !== 'undefined' && worldGroup) worldGroup.add(ch);
-    const chMeta = (ch.userData && ch.userData._ancientChest) ? ch.userData._ancientChest : { width: 1.18, depth: 0.78, height: 0.84 };
-    topChestH = curY + chMeta.height + 0.02;
-  }
-
-  const hw = 0.68, hd = 0.48;
-  const ac = Math.abs(cosY), as = Math.abs(sinY);
-  const rx = hw * ac + hd * as;
-  const rz = hw * as + hd * ac;
-  if (typeof platforms !== 'undefined' && Array.isArray(platforms)) {
-    platforms.push({ minX: wx - rx, maxX: wx + rx, minZ: wz - rz, maxZ: wz + rz, topY: topChestH });
-  }
-  if (!Array.isArray(window.miracleSingleWoodenChests)) window.miracleSingleWoodenChests = [];
-  const rec = { x: wx, z: wz, by, topY: topChestH, levels, open: Boolean(openTop) };
-  window.miracleSingleWoodenChests.push(rec);
-  return rec;
-}
-
 function buildMiracleRoadsideVillagesAndForests() {
-  if (Array.isArray(miracleWanderingActors)) {
-    miracleWanderingActors.forEach(a => {
-      if (a && a.label) try { a.label.remove(); } catch (e) {}
-    });
-  }
   miracleWanderingActors = [];
-  window.miracleSingleWoodenChests = [];
-  const isMpMode = Boolean(window.isMiracleMultiplayerMode);
-  if (!isMpMode && typeof window !== 'undefined') {
+  if (typeof window !== 'undefined') {
     window.miracleClimbableLadders = [];
   }
 
-  // 싱글 오픈월드 전용 1세기 석조 상점 건물 4곳 (온라인 상점 건물 이식 · 기존 가옥/도로/미션과 겹침 없이 정렬 배치)
+  // 1세기 석조 상점 건물 4곳 (온라인 완공 상점 건물 이식 · 기존 가옥/도로/미션과 겹침 없이 정렬 배치)
   const singleShopSpecs = [
     { shopId: 'shop_milk',  x: -15.8, z: -68.5, yaw:  Math.PI * 0.5 },
     { shopId: 'shop_fish',  x:  14.2, z: -44.2, yaw: -Math.PI * 0.5 },
@@ -1028,7 +940,6 @@ function buildMiracleRoadsideVillagesAndForests() {
     { shopId: 'shop_cloth', x:  16.0, z:  11.2, yaw: -Math.PI * 0.5 }
   ];
   const isNearSingleShopZone = (x, z, pad = 6.2) => {
-    if (isMpMode) return false;
     for (let i = 0; i < singleShopSpecs.length; i++) {
       const s = singleShopSpecs[i];
       if (Math.hypot(x - s.x, z - s.z) < pad) return true;
@@ -1055,38 +966,30 @@ function buildMiracleRoadsideVillagesAndForests() {
     // [클러스터 4: 가버나움 중풍병자 집(22, -52) 주변 (넓은 골목 간격 확보 및 생선 가게와 여유 이격)]
     { x:  11.0, z: -56.5, v: 2, yaw:  0.0,         sc: 0.94 },
     { x:  35.5, z: -46.0, v: 1, yaw: -0.25,        sc: 0.98, m: 'stonebrick' },
-    // [클러스터 5: 중북부 순례길 양옆 가옥 — 온라인 멀티플레이 모드에서는 통일된 1세기 상점 거리 구성을 위해 비움]
-    ...(isMpMode ? [] : [
-      { x: -15.0, z: -32.2, v: 1, yaw:  Math.PI / 2, sc: 0.98 },
-      { x: -15.0, z: -22.2, v: 4, yaw:  Math.PI / 2, sc: 0.95, m: 'stonebrick' },
-      { x:  15.0, z: -20.2, v: 0, yaw: -Math.PI / 2, sc: 0.96 },
-      { x:  15.0, z: -33.8, v: 3, yaw: -Math.PI / 2, sc: 0.98 }
-    ]),
-    // [클러스터 6: 사마리아 · 여리고 입구 가옥 — 온라인 모드에서는 동측 상점 거리 확보 위해 일부 비움]
-    ...(isMpMode ? [] : [
-      { x:  16.0, z:  -9.2, v: 0, yaw: -Math.PI / 2, sc: 0.96, m: 'stonebrick' },
-      { x:  16.0, z:   1.2, v: 3, yaw: -Math.PI / 2, sc: 0.98 }
-    ]),
+    // [클러스터 5: 중북부 순례길 양옆 가옥 — 동측 계단끼리 겹치지 않도록 간격 확장]
+    { x: -15.0, z: -32.2, v: 1, yaw:  Math.PI / 2, sc: 0.98 },
+    { x: -15.0, z: -22.2, v: 4, yaw:  Math.PI / 2, sc: 0.95, m: 'stonebrick' },
+    { x:  15.0, z: -33.8, v: 3, yaw: -Math.PI / 2, sc: 0.98 },
+    { x:  15.0, z: -20.2, v: 0, yaw: -Math.PI / 2, sc: 0.96 },
+    // [클러스터 6: 사마리아 · 여리고 입구 가옥 — 계단 겹침 해소]
+    { x:  16.0, z:  -9.2, v: 0, yaw: -Math.PI / 2, sc: 0.96, m: 'stonebrick' },
+    { x:  16.0, z:   1.2, v: 3, yaw: -Math.PI / 2, sc: 0.98 },
     { x:  52.5, z: -11.8, v: 1, yaw: -Math.PI / 2, sc: 0.98 },
     { x:  52.5, z:   1.6, v: 0, yaw: -Math.PI / 2, sc: 0.96, m: 'stonebrick' },
     // [기본맵 vs 멀티플레이 맵 구분]
     // 개인 기본맵에서는 원래 있던 인근 가옥 2채((52.5, 11.4), (72.0, 8.0))를 그대로 복구하고,
     // 온라인 멀티플레이 맵에서만 두 채를 비워 확장형 대형 반석 부지(63, 18)를 확보!
-    ...(isMpMode ? [] : [
+    ...(window.isMiracleMultiplayerMode ? [] : [
       { x: 52.5, z: 11.4, v: 2, yaw: -Math.PI / 2, sc: 0.95 },
       { x: 72.0, z:  8.0, v: 1, yaw: -1.15,        sc: 0.96, m: 'stonebrick' }
     ]),
-    // [클러스터 7: 유대 광야 ~ 예루살렘 성문 앞 가옥 — 온라인 모드에서는 상점 거리 남측 구간 비움]
-    ...(isMpMode ? [] : [
-      { x: -15.0, z:  10.6, v: 0, yaw:  Math.PI / 2, sc: 0.96 },
-      { x: -15.0, z:  24.2, v: 3, yaw:  Math.PI / 2, sc: 0.98, m: 'stonebrick' }
-    ]),
+    // [클러스터 7: 유대 광야 ~ 예루살렘 성문 앞 가옥 — 계단 겹침 해소]
+    { x: -15.0, z:  10.6, v: 0, yaw:  Math.PI / 2, sc: 0.96 },
+    { x: -15.0, z:  24.2, v: 3, yaw:  Math.PI / 2, sc: 0.98, m: 'stonebrick' },
     { x: -15.0, z:  36.6, v: 1, yaw:  Math.PI / 2, sc: 0.96 },
     { x:  15.5, z:  32.0, v: 2, yaw: -Math.PI / 2, sc: 0.95 },
-    // [클러스터 8: 예루살렘 성전 외곽 거리 — 성전에서 충분히 뒤로 물러나 배치 (온라인에서는 마가의 다락방 배치 위해 -24.5, 42.5 생략)]
-    ...(isMpMode ? [] : [
-      { x: -24.5, z:  42.5, v: 0, yaw:  Math.PI / 2, sc: 0.96, m: 'stonebrick' }
-    ]),
+    // [클러스터 8: 예루살렘 성전 외곽 거리 — 성전에서 충분히 뒤로 물러나 배치]
+    { x: -24.5, z:  42.5, v: 0, yaw:  Math.PI / 2, sc: 0.96, m: 'stonebrick' },
     { x:  28.0, z:  44.0, v: 1, yaw: -Math.PI / 2, sc: 0.98 },
     { x:  29.0, z:  55.2, v: 3, yaw: -Math.PI / 2, sc: 0.98, m: 'stonebrick' },
     { x:  35.5, z:  68.5, v: 4, yaw: -Math.PI / 2, sc: 0.96 },
@@ -1109,60 +1012,38 @@ function buildMiracleRoadsideVillagesAndForests() {
   });
 
   createLowPolyWoodenCart(-9.5, -48, 0.25);
-  if (!isMpMode) {
-    createLowPolyWoodenCart( 9.8,  -8, -0.35);
-    createOrganicStreetPropCluster(-10.4, -26.5,  0.2, 33);
-    createOrganicStreetPropCluster( 10.6, -24.5, -0.3, 44);
-    // 싱글 오픈월드에 1세기 석조 상점 건물 4종(온라인 완공 상점 이식) 배치 · 가용 불가 시 가판대 폴백
-    singleShopSpecs.forEach((s, idx) => {
-      if (window.MiracleMpVillage && typeof window.MiracleMpVillage.buildStandaloneCompletedShop === 'function') {
-        window.MiracleMpVillage.buildStandaloneCompletedShop(s.shopId, {
-          x: s.x,
-          z: s.z,
-          yaw: s.yaw,
-          skipSideWalls: false
-        });
-      } else {
-        createStandaloneMarketStall(s.x, s.z, s.yaw, idx, idx !== 1, 301 + idx * 16);
-      }
-    });
-
-    // 일부 가옥(계단 없는 v:4 가옥) 옆 밟고 올라가는 3단 나무 보관함 더미 (가옥 지붕 등반용)
-    [
-      { baseX: -11.4, baseZ: -25.1, yaw: Math.PI * 0.5, seed: 840 },
-      { baseX:  32.1, baseZ:  71.2, yaw: -Math.PI * 0.5, seed: 860 },
-      { baseX: -24.2, baseZ:  31.6, yaw: 0.75, seed: 880 }
-    ].forEach((hs) => {
-      const cy = Math.cos(hs.yaw), sy = Math.sin(hs.yaw);
-      const toW = (lx, lz) => [hs.baseX + lx * cy + lz * sy, hs.baseZ - lx * sy + lz * cy];
-      const [s1x, s1z] = toW(0.92, -0.92);
-      const [s2x, s2z] = toW(0.0,  -0.96);
-      const [s3x, s3z] = toW(0.0,   0.04);
-      createSinglePlayerChestPlacement(s1x, s1z, hs.yaw, 1, true,  hs.seed + 1);
-      createSinglePlayerChestPlacement(s2x, s2z, hs.yaw, 2, false, hs.seed + 5);
-      createSinglePlayerChestPlacement(s3x, s3z, hs.yaw, 3, false, hs.seed + 9);
-    });
-  }
+  createLowPolyWoodenCart( 9.8,  -8, -0.35);
   createLowPolyWoodenCart(-9.2,  30, 0.18);
   createOrganicStreetPropCluster(-10.8, -82.0,  0.4, 11);
   createOrganicStreetPropCluster(  8.8, -74.0, -0.5, 22);
+  createOrganicStreetPropCluster(-10.4, -26.5,  0.2, 33);
+  createOrganicStreetPropCluster( 10.6, -24.5, -0.3, 44);
   createOrganicStreetPropCluster(-10.4,  20.0,  0.5, 55);
   createOrganicStreetPropCluster( 23.0,  49.0, -0.4, 66);
+  // 싱글 오픈월드에 1세기 석조 상점 건물 4종(온라인 완공 상점 이식) 배치 · 가용 불가 시 가판대 폴백
+  singleShopSpecs.forEach((s, idx) => {
+    if (typeof window.createFirstCenturyStoneShopBuilding === 'function') {
+      window.createFirstCenturyStoneShopBuilding(s.shopId, {
+        x: s.x,
+        z: s.z,
+        yaw: s.yaw,
+        skipSideWalls: false
+      });
+    } else {
+      createStandaloneMarketStall(s.x, s.z, s.yaw, idx, idx !== 1, 301 + idx * 16);
+    }
+  });
   // 짐을 실은 당나귀들은 정지 프롭이 아니라 마을 길가를 살아 움직이며 순찰하도록 wanderingConfigs로 이동 배치!
 
   if (typeof addLowPolyCanopyTree === 'function') {
     [[74, -92, 1.35], [98, -76, 1.35], [-48, -32, 1.25], [58, -22, 1.25], [94, 68, 1.30]].forEach(([tx, tz, sc]) => {
       if (isNearSowerFarmPlot(tx, tz, 9.0)) return;
       if (isNearMustardPlot(tx, tz, 6.5)) return;
-      if (isNearMpVillageZone(tx, tz, 7.5)) return;
       const m = addLowPolyCanopyTree(tx, tz, sc, true);
       if (typeof recordMiracleWorldTree === 'function') recordMiracleWorldTree(tx, tz, 'canopy', sc);
       registerMiracleHarvestNode('wood', tx, tz, m, sc);
     });
   }
-
-  const tombClearX = isMpMode ? -20.7 : -22.0;
-  const tombClearZ = isMpMode ? 95.3 : 91.0;
 
   const oliveSpots = [
     [-42, -88], [-26, -88], [26, -84], [48, -88], [66, -98], [100, -92],
@@ -1178,12 +1059,11 @@ function buildMiracleRoadsideVillagesAndForests() {
     [22,   98], [-64,  96], [-86, 26], [-84, -46], [82,  36], [42,  60]
   ];
   oliveSpots.forEach(([tx, tz], i) => {
-    // 예수님 동산 무덤 반경 13.5m, 씨 뿌리기 산기슭 밭 반경 9m, 확장 반석 부지(63, 18) 반경 12m 이내에는 배치 금지
-    if (Math.hypot(tx - tombClearX, tz - tombClearZ) < 13.5) return;
+    // 예수님 동산 무덤(-22, 91) 반경 13m, 씨 뿌리기 산기슭 밭 반경 9m, 확장 반석 부지(63, 18) 반경 12m 이내에는 배치 금지
+    if (Math.hypot(tx + 22, tz - 91) < 13.0) return;
     if (isNearSowerFarmPlot(tx, tz, 9.0)) return;
     if (isNearMustardPlot(tx, tz, 6.2)) return;
-    if (isNearMpVillageZone(tx, tz, 7.5)) return;
-    if (Math.hypot(tx - 63, tz - 18) < 13.5) return;
+    if (Math.hypot(tx - 63, tz - 18) < 12.5) return;
     const sc = 1.0 + (i % 3) * 0.18;
     const m = addLowPolyOliveTree(tx, tz, sc, true);
     registerMiracleHarvestNode('wood', tx, tz, m, sc);
@@ -1199,11 +1079,10 @@ function buildMiracleRoadsideVillagesAndForests() {
     [99,   38], [96,  72], [82,  99], [40,  99], [14,  99], [-68, 98]
   ];
   cypressSpots.forEach(([cx, cz], i) => {
-    if (Math.hypot(cx - tombClearX, cz - tombClearZ) < 13.5) return;
+    if (Math.hypot(cx + 22, cz - 91) < 13.0) return;
     if (isNearSowerFarmPlot(cx, cz, 9.0)) return;
     if (isNearMustardPlot(cx, cz, 6.2)) return;
-    if (isNearMpVillageZone(cx, cz, 7.5)) return;
-    if (Math.hypot(cx - 63, cz - 18) < 13.5) return;
+    if (Math.hypot(cx - 63, cz - 18) < 12.5) return;
     const sc = 0.95 + (i % 3) * 0.22;
     const m = addLowPolyCypressPineTree(cx, cz, sc, true);
     registerMiracleHarvestNode('wood', cx, cz, m, sc);
@@ -1214,11 +1093,10 @@ function buildMiracleRoadsideVillagesAndForests() {
     [ 62,   2], [ 36,  14], [ -8,  42], [  8,  42]
   ];
   palmSpots.forEach(([px, pz], i) => {
-    if (Math.hypot(px - tombClearX, pz - tombClearZ) < 13.5) return;
+    if (Math.hypot(px + 22, pz - 91) < 13.0) return;
     if (isNearSowerFarmPlot(px, pz, 9.0)) return;
     if (isNearMustardPlot(px, pz, 6.2)) return;
-    if (isNearMpVillageZone(px, pz, 7.5)) return;
-    if (Math.hypot(px - 63, pz - 18) < 13.5) return;
+    if (Math.hypot(px - 63, pz - 18) < 12.5) return;
     const sc = 1.05 + (i % 2) * 0.18;
     const m = addLowPolyPalmTree(px, pz, sc, true);
     registerMiracleHarvestNode('wood', px, pz, m, sc);
@@ -1231,8 +1109,7 @@ function buildMiracleRoadsideVillagesAndForests() {
   cactusSpots.forEach(([sx, sz], i) => {
     if (isNearSowerFarmPlot(sx, sz, 8.0)) return;
     if (isNearMustardPlot(sx, sz, 6.0)) return;
-    if (isNearMpVillageZone(sx, sz, 7.5)) return;
-    if (Math.hypot(sx - 63, sz - 18) < 13.0) return;
+    if (Math.hypot(sx - 63, sz - 18) < 12.0) return;
     addLowPolyCactusAndScrub(sx, sz, 0.9 + (i % 3) * 0.15);
   });
 
@@ -1243,13 +1120,11 @@ function buildMiracleRoadsideVillagesAndForests() {
     [72,  62, 1.7], [94,  68, 1.9], [-30, 88, 1.8]
   ];
   rockSpots.forEach(([rx, rz, rad], idx) => {
-    if (Math.hypot(rx - tombClearX, rz - tombClearZ) < 13.0) return;
     if (isNearSowerFarmPlot(rx, rz, 8.0)) return;
     if (isNearMustardPlot(rx, rz, 6.0)) return;
-    if (isNearMpVillageZone(rx, rz, 7.5)) return;
-    if (isNearSingleShopZone(rx, rz, 6.2)) return;
-    if (Math.hypot(rx - 63, rz - 18) < 13.0) return;
+    if (Math.hypot(rx - 63, rz - 18) < 12.0) return;
     if (Math.abs(rx - getMiracleMainRoadCenterX(rz)) < 7.2) return;
+    if (isNearSingleShopZone(rx, rz, 6.2)) return;
     const m = addLowPolyRock(rx, rz, rad, 0.78, idx % 2 === 0 ? '#94a3b8' : '#8c8275', true);
     registerMiracleHarvestNode('stone', rx, rz, m, rad);
   });
@@ -1266,7 +1141,7 @@ function buildMiracleRoadsideVillagesAndForests() {
   outerGiantBoulders.forEach(([bx, bz, brad], idx) => {
     if (isNearSowerFarmPlot(bx, bz, 9.5)) return;
     if (isNearMustardPlot(bx, bz, 6.2)) return;
-    if (Math.hypot(bx - tombClearX, bz - tombClearZ) < 13.5) return;
+    if (Math.hypot(bx + 22, bz - 91) < 13.0) return;
     if (Math.hypot(bx - 63, bz - 18) < 12.5) return;
     const col = idx % 3 === 0 ? '#94a3b8' : (idx % 3 === 1 ? '#78716c' : '#a8a29e');
     const m = addLowPolyRock(bx, bz, brad, 0.88, col, true);
@@ -1278,7 +1153,6 @@ function buildMiracleRoadsideVillagesAndForests() {
       const fx = -74 + ((f * 41) % 170);
       const fz = -96 + ((f * 59) % 192);
       if (Math.abs(fx - getMiracleMainRoadCenterX(fz)) < 5.5) continue;
-      if (isNearMpVillageZone(fx, fz, 7.0)) continue;
       if (isNearSingleShopZone(fx, fz, 6.2)) continue;
       addLowPolyWildflowerCluster(fx, fz, 0.95 + (f % 3) * 0.18);
     }
@@ -1291,32 +1165,18 @@ function buildMiracleRoadsideVillagesAndForests() {
     { kind: 'person', preset: 'child',    x:  28, z: -42, rad: 7.0,  spd: 2.3 },
     { kind: 'person', preset: 'villager', x:  58, z: -70, rad: 9.0,  spd: 1.8 },
     { kind: 'person', preset: 'woman',    x:  78, z: -76, rad: 8.0,  spd: 1.7 },
-    isMpMode
-      ? { kind: 'person', preset: 'villager', x: -15.5, z: -36.0, rad: 6.0, spd: 2.0 }
-      : { kind: 'person', preset: 'villager', x:  -3,   z: -22,   rad: 10.0, spd: 2.0 },
-    isMpMode
-      ? { kind: 'person', preset: 'villager', x:  15.5, z: -36.0, rad: 6.0, spd: 1.9 }
-      : { kind: 'person', preset: 'villager', x:   2,   z:   0,   rad: 9.5, spd: 1.9 },
+    { kind: 'person', preset: 'villager', x:  -3, z: -22, rad: 10.0, spd: 2.0 },
+    { kind: 'person', preset: 'villager', x:   2, z:   0, rad: 9.5,  spd: 1.9 },
     { kind: 'person', preset: 'woman',    x: -22, z:  -6, rad: 8.0,  spd: 1.8 },
     { kind: 'person', preset: 'villager', x:  34, z:   2, rad: 8.5,  spd: 2.0 },
-    isMpMode
-      ? { kind: 'person', preset: 'villager', x:  -6.0, z:  28.5, rad: 5.5, spd: 1.9 }
-      : { kind: 'person', preset: 'villager', x:  -2,   z:  26,   rad: 9.5, spd: 1.9 },
-    isMpMode
-      ? { kind: 'person', preset: 'woman',    x:   6.5, z:  37.5, rad: 5.0, spd: 1.8 }
-      : { kind: 'person', preset: 'woman',    x:   4,   z:  56,   rad: 9.0, spd: 1.8 },
-    isMpMode
-      ? { kind: 'person', preset: 'villager', x: -26.5, z:  72.0, rad: 7.0, spd: 1.9 }
-      : { kind: 'person', preset: 'villager', x: -10,   z:  66,   rad: 8.5, spd: 1.9 },
-    isMpMode
-      ? { kind: 'person', preset: 'child',    x:  24.5, z:  66.0, rad: 5.5, spd: 2.2 }
-      : { kind: 'person', preset: 'child',    x:  12,   z:  60,   rad: 7.0, spd: 2.2 },
+    { kind: 'person', preset: 'villager', x:  -2, z:  26, rad: 9.5,  spd: 1.9 },
+    { kind: 'person', preset: 'woman',    x:   4, z:  56, rad: 9.0,  spd: 1.8 },
+    { kind: 'person', preset: 'villager', x: -10, z:  66, rad: 8.5,  spd: 1.9 },
+    { kind: 'person', preset: 'child',    x:  12, z:  60, rad: 7.0,  spd: 2.2 },
     { kind: 'deer',   x: -56, z: -52, rad: 9.0, spd: 2.1 },
     { kind: 'deer',   x:  64, z: -86, rad: 9.0, spd: 2.1 },
     { kind: 'deer',   x:  92, z: -66, rad: 8.5, spd: 2.0 },
-    isMpMode
-      ? { kind: 'deer',   x: -62, z: -42, rad: 7.5, spd: 2.0 }
-      : { kind: 'deer',   x: -42, z: -24, rad: 8.5, spd: 2.0 },
+    { kind: 'deer',   x: -42, z: -24, rad: 8.5, spd: 2.0 },
     { kind: 'deer',   x:  72, z:  42, rad: 9.0, spd: 2.1 },
     { kind: 'deer',   x:  82, z:  84, rad: 8.5, spd: 2.0 },
     { kind: 'sheep',  x: -54, z:   4, rad: 8.0, spd: 1.6 },
@@ -1325,112 +1185,42 @@ function buildMiracleRoadsideVillagesAndForests() {
     { kind: 'sheep',  x:  76, z: -90, rad: 7.5, spd: 1.5 },
     { kind: 'sheep',  x: -46, z:  44, rad: 7.5, spd: 1.6 },
     { kind: 'sheep',  x:  56, z:  64, rad: 7.5, spd: 1.6 },
-    // 짐을 실은 당나귀 4마리: 온라인 모드에서는 상점 거리·거대 성전산 밖 외곽 길가와 광장으로 안전 배치
-    isMpMode
-      ? { kind: 'donkey', x:  15.0, z:  -5.0, rad: 7.0, spd: 1.75 }
-      : { kind: 'donkey', x:   6.8, z: -24.0, rad: 10.5, spd: 1.75 },
-    isMpMode
-      ? { kind: 'donkey', x: -15.0, z:  -5.0, rad: 7.0, spd: 1.65 }
-      : { kind: 'donkey', x:  -7.2, z:  16.0, rad: 10.5, spd: 1.65 },
-    isMpMode
-      ? { kind: 'donkey', x:   5.5, z:  29.0, rad: 5.5, spd: 1.60 }
-      : { kind: 'donkey', x:   8.0, z:  54.0, rad: 9.5, spd: 1.60 },
-    isMpMode
-      ? { kind: 'donkey', x:  -5.5, z: -39.5, rad: 7.0, spd: 1.70 }
-      : { kind: 'donkey', x:  -6.8, z: -40.0, rad: 10.0, spd: 1.70 }
+    // 짐을 실은 당나귀 4마리: 마을 길가·시장·성전 앞 거리를 실제로 걸어 다니며 짐을 나름!
+    { kind: 'donkey', x:   6.8, z: -24.0, rad: 10.5, spd: 1.75 },
+    { kind: 'donkey', x:  -7.2, z:  16.0, rad: 10.5, spd: 1.65 },
+    { kind: 'donkey', x:   8.0, z:  54.0, rad:  9.5, spd: 1.60 },
+    { kind: 'donkey', x:  -6.8, z: -40.0, rad: 10.0, spd: 1.70 }
   ];
-
-  const outerPersonNames = [
-    '안드레', '리브가', '바나바', '디모데', '빌립', '에스더', '아굴라',
-    '실라', '나오미', '오네시모', '가이오', '루디아', '두기고', '다니엘'
-  ];
-  let personSeq = 0;
 
   wanderingConfigs.forEach((wc, idx) => {
-    let sx = wc.x, sz = wc.z;
-    if (isMpMode && typeof isMiracleNpcPointClear === 'function' && !isMiracleNpcPointClear(sx, sz, 0.70)) {
-      const safe = findSafeOpenWorldOutdoorPoint(sx, sz, 1.0);
-      sx = safe.x;
-      sz = safe.z;
-    }
-    const by = getMiracleOpenWorldGroundHeight(sx, sz);
-    const isPerson = wc.kind === 'person';
-    const personIdx = isPerson ? personSeq++ : -1;
-    const personName = isPerson ? (outerPersonNames[personIdx] || `이웃${personIdx + 1}`) : null;
+    const by = getMiracleOpenWorldGroundHeight(wc.x, wc.z);
     let mesh;
-    if (isPerson) {
+    if (wc.kind === 'person') {
       mesh = createLowPolyPersonMesh(wc.preset, idx + 20);
     } else if (typeof createLowPolyAnimalMesh === 'function') {
       mesh = createLowPolyAnimalMesh(wc.kind, 1.0);
     } else {
       mesh = createSingleAnimal('sheep');
     }
-    mesh.position.set(sx, by, sz);
+    mesh.position.set(wc.x, by, wc.z);
     worldGroup.add(mesh);
-
-    let oilLamp = null;
-    if (isPerson && wc.preset !== 'child' && (idx % 3 !== 0) && typeof window.createAncientOilLampProp === 'function') {
-      const rArm = mesh.userData ? mesh.userData.rArm : null;
-      if (rArm) {
-        oilLamp = window.createAncientOilLampProp(0.95);
-        oilLamp.group.position.set(0.02, -0.44, 0.14);
-        oilLamp.group.rotation.x = 0.72;
-        oilLamp.group.visible = false;
-        rArm.add(oilLamp.group);
-        if (window.MiracleDayNight && typeof window.MiracleDayNight.registerNightLightSource === 'function') {
-          window.MiracleDayNight.registerNightLightSource({
-            getPos: () => mesh.position,
-            yOffset: 1.25,
-            color: 0xffb347,
-            intensity: 1.15,
-            distance: 9.0,
-            phase: idx * 0.9,
-            isActive: () => Boolean(oilLamp && oilLamp.group.visible)
-          });
-        }
-      }
-    }
-
-    let lbl = null;
-    if (isPerson && personName && typeof createWorldLabel === 'function') {
-      lbl = createWorldLabel(`🙂 ${personName}`);
-      if (lbl) lbl.style.opacity = '0';
-    }
 
     miracleWanderingActors.push({
       kind: wc.kind,
-      isAnimal: !isPerson,
+      isAnimal: wc.kind !== 'person',
       isPackDonkey: wc.kind === 'donkey',
-      isOuterVillager: isPerson,
-      manageWalkLabel: isPerson,
-      name: personName,
-      label: lbl,
       mesh,
-      oilLamp,
-      homeX: sx,
-      homeZ: sz,
-      targetX: sx + (Math.random() - 0.5) * wc.rad,
-      targetZ: sz + (Math.random() - 0.5) * wc.rad,
+      homeX: wc.x,
+      homeZ: wc.z,
+      targetX: wc.x + (Math.random() - 0.5) * wc.rad,
+      targetZ: wc.z + (Math.random() - 0.5) * wc.rad,
       radius: wc.rad,
       speed: wc.spd,
       heading: Math.random() * Math.PI * 2,
       waitTimer: wc.kind === 'donkey' ? 0 : (idx % 3) * 0.8,
-      phase: idx * 0.9,
-      marketState: 'home',
-      marketWaypoints: [],
-      marketStayTimer: 0,
-      marketBrowseTimer: 0,
-      marketRevisitCooldown: isPerson ? (4.0 + (personIdx % 5) * 2.5) : 0,
-      marketTargetShopId: null,
-      marketHopTimer: 0,
-      marketWaitTimer: 0,
-      marketWanderX: 0,
-      marketWanderZ: -5.0,
-      marketLaneX: isPerson ? (((personIdx % 2 === 0) ? -1 : 1) * (0.65 + (personIdx % 3) * 0.55)) : 0,
-      isActiveBuyer: false
+      phase: idx * 0.9
     });
   });
-  window.miracleWanderingActors = miracleWanderingActors;
 
   if (typeof buildMiracleOuterMountainIsraelFlora === 'function') {
     buildMiracleOuterMountainIsraelFlora();
@@ -1462,7 +1252,6 @@ function buildMiracleOuterMountainIsraelFlora() {
     if (Math.hypot(x - 63, z - 18) < 13.5) return false;   // 반석 건축지
     if (typeof isNearSowerFarmPlot === 'function' && isNearSowerFarmPlot(x, z, 10.5)) return false;
     if (typeof isNearMustardPlot === 'function' && isNearMustardPlot(x, z, 6.2)) return false;
-    if (typeof isNearMpVillageZone === 'function' && isNearMpVillageZone(x, z, 7.5)) return false;
     const bethZ = -52 - Math.max(0, Math.min(1, (x - 6) / 82)) * 30 + Math.sin(x * 0.08) * 3.2;
     if (x >= 2 && x <= 92 && Math.abs(z - bethZ) < 5.2) return false;
     if (x >= 10 && x <= 92 && Math.abs(z - (58 + (x - 10) * 0.2)) < 5.2) return false;
@@ -1583,9 +1372,9 @@ function buildMiracleOuterMountainIsraelFlora() {
 // =========================================================================
 
 // -------------------------------------------------------------------------
-// 4-0. [리디자인] 소프트 로우 폴리곤 비정형 예루살렘 성전 복합 단지 (z = 46 외곽 성문 ~ z = 72 성소 본관)
-//      - 비정형 테이퍼드 석조 매스 · 아치형 성문 · 성가퀴 망루 · 야긴/보아스 기둥 · 붉은 성소 휘장
-//      - 정점 색상 병합(Merge)으로 전체 성전 단지 드로우콜을 112+ → ~4개로 최적화!
+// 4-0. [고증 고도화] 헤롯 성전 복합 단지 (z = 46 외곽 성문 ~ z = 72 성소 본관)
+//      - 돋을새김 마름돌(Herodian Ashlar) 텍스처 · 문짝 없는 3단 계단식 대리석 포털 · 니카노르 문루 · 사방 망대/성가퀴
+//      - 텍스처드 메쉬 그룹 병합으로 드로우콜 최소화 및 wallMeshes 등록 유지
 // -------------------------------------------------------------------------
 function buildLowPolyJerusalemTempleComplex() {
   const cSandBase   = '#dfc79e'; // 하단 사암 기단
@@ -1965,18 +1754,16 @@ function buildMiracleRegionalLandmarks() {
   // 3) 동북쪽 외곽 '오병이어 전망 언덕' (x = 88, z = -82, 높이 약 14.5m — 마을과 바다가 한눈에 내려다보이는 언덕)
   const bethTopY = getMiracleOpenWorldGroundHeight(88, -82);
   addLowPolyRock(88, -86, 2.2, 0.65, '#cbd5e1', true);
-  if (!window.isMiracleMultiplayerMode) {
-    for (let i = 0; i < 10; i++) {
-      const ang = (i / 10) * Math.PI * 1.2 + Math.PI * 0.4;
-      const rad = 7.0 + (i % 2) * 3.5;
-      const px = 88 + Math.cos(ang) * rad;
-      const pz = -82 + Math.sin(ang) * rad;
-      const py = getMiracleOpenWorldGroundHeight(px, pz);
-      const listener = createLowPolyPersonMesh(i % 3 === 0 ? 'woman' : (i % 4 === 0 ? 'child' : 'villager'), i + 30);
-      listener.position.set(px, py, pz);
-      listener.lookAt(88, bethTopY + 1.0, -82);
-      worldGroup.add(listener);
-    }
+  for (let i = 0; i < 10; i++) {
+    const ang = (i / 10) * Math.PI * 1.2 + Math.PI * 0.4;
+    const rad = 7.0 + (i % 2) * 3.5;
+    const px = 88 + Math.cos(ang) * rad;
+    const pz = -82 + Math.sin(ang) * rad;
+    const py = getMiracleOpenWorldGroundHeight(px, pz);
+    const listener = createLowPolyPersonMesh(i % 3 === 0 ? 'woman' : (i % 4 === 0 ? 'child' : 'villager'), i + 30);
+    listener.position.set(px, py, pz);
+    listener.lookAt(88, bethTopY + 1.0, -82);
+    worldGroup.add(listener);
   }
 
   // [B. 중부 사마리아 · 여리고 · 광야 권역]
@@ -2125,7 +1912,7 @@ function buildMiracleRegionalLandmarks() {
     window.miracleZacchaeusGroveTrees.push({ x: zt.x, z: zt.z, scale: zt.sc });
   });
 
-  // 3) 선한 사마리아인의 여리고 여관(실내 진입 가능 + 병상과 다친 이웃 배치) (x = 24, z = 24)
+  // 3) 선한 사마리아인의 여리고 주막(실내 진입 가능 + 병상과 다친 이웃 배치) (x = 24, z = 24)
   if (typeof addWalkableJerichoInn === 'function') {
     window.miracleJerichoInnInfo = addWalkableJerichoInn(24, 24);
   } else {
@@ -2145,62 +1932,25 @@ function buildMiracleRegionalLandmarks() {
 
   // [C. 남부 예루살렘 · 성전 · 다락방 · 골고다 · 빈 무덤 · 감람산 권역]
   // 1) & 2) 예루살렘 외곽 계단 성문(z = 46) + 예루살렘 성전 복합 단지(z = 72) 통합 빌드
-  //        (온라인 협동 마을에서는 헌금으로 5단계 점진 건축!)
-  if (!window.isMiracleMultiplayerMode) {
-    buildLowPolyJerusalemTempleComplex();
-  }
+  buildLowPolyJerusalemTempleComplex();
   if (Array.isArray(window.miracleBuildingBounds)) {
-    if (!window.isMiracleMultiplayerMode) {
-      window.miracleBuildingBounds.push(
-        { minX: -12.5, maxX: 12.5, minZ: 42.0, maxZ: 48.2, cx: 0, cz: 46 },  // 외곽 성문
-        { minX: -11.5, maxX: 11.5, minZ: 60.5, maxZ: 82.0, cx: 0, cz: 72 },  // 성전 본관
-        { minX: -34.6, maxX: -29.4, minZ: -14.6, maxZ: -9.4, cx: -32, cz: -12 }, // 야곱의 우물
-        { minX: -30.5, maxX: -13.2, minZ: 87.0, maxZ: 98.0, cx: -22, cz: 92 }    // 동산 무덤 (좌·우 가장자리 바위 포함)
-      );
-    } else {
-      window.miracleBuildingBounds.push(
-        // 온라인 거대 예루살렘 성전산 기단 · 쌍둥이 계단 · 헌금함 (0공정부터 배회 NPC/동물 진입 원천 차단)
-        { minX: -19.8, maxX:  19.8, minZ:  49.2, maxZ:  84.8, cx:   0.0, cz:  67.0 },
-        { minX: -12.4, maxX:  -2.6, minZ:  42.9, maxZ:  49.8, cx:  -7.5, cz:  46.3 },
-        { minX:   2.6, maxX:  12.4, minZ:  42.9, maxZ:  49.8, cx:   7.5, cz:  46.3 },
-        { minX:  -1.1, maxX:   1.1, minZ:  39.7, maxZ:  41.5, cx:   0.0, cz:  40.6 },
-        // 1세기 상점 거리 전열 4블록(외벽 계단·벽면 게시판 포함) & 북/남 아치 기둥
-        { minX: -12.0, maxX:  -5.6, minZ: -28.5, maxZ:  -6.3, cx:  -8.3, cz: -17.6 },
-        { minX:   5.6, maxX:  12.0, minZ: -28.5, maxZ:  -6.3, cx:   8.3, cz: -17.6 },
-        { minX: -12.0, maxX:  -5.6, minZ:  -3.3, maxZ:  18.9, cx:  -8.3, cz:   8.0 },
-        { minX:   5.6, maxX:  12.0, minZ:  -3.3, maxZ:  18.9, cx:   8.3, cz:   8.0 },
-        { minX: -5.85, maxX: -3.10, minZ: -28.45, maxZ: -25.95, cx: -4.48, cz: -27.2 },
-        { minX:  3.10, maxX:  5.85, minZ: -28.45, maxZ: -25.95, cx:  4.48, cz: -27.2 },
-        { minX: -5.85, maxX: -3.10, minZ:  16.35, maxZ:  18.85, cx: -4.48, cz:  17.6 },
-        { minX:  3.10, maxX:  5.85, minZ:  16.35, maxZ:  18.85, cx:  4.48, cz:  17.6 },
-        // 상점 거리 후열 2층 배경 가옥 4채
-        { minX: -22.0, maxX: -17.0, minZ: -23.7, maxZ: -17.3, cx: -19.5, cz: -20.5 },
-        { minX:  17.0, maxX:  22.0, minZ: -23.7, maxZ: -17.3, cx:  19.5, cz: -20.5 },
-        { minX: -22.0, maxX: -17.0, minZ:   8.3, maxZ:  14.7, cx: -19.5, cz:  11.5 },
-        { minX:  17.0, maxX:  22.0, minZ:   7.3, maxZ:  13.7, cx:  19.5, cz:  10.5 },
-        // 대형 반석 위의 집(동측 계단 + 잔치집 앞마당·문 밖 물항아리 포함) · 농사 밭 · 양떼 목장 · 은혜의 거목 랜드마크 · 야곱의 우물 · 동산 무덤
-        { minX:  47.4, maxX:  71.9, minZ:  13.5, maxZ:  35.8, cx:  60.0, cz:  24.5 },
-        { minX: -37.0, maxX: -27.0, minZ:   0.2, maxZ:   7.8, cx: -32.0, cz:   4.0 },
-        { minX: -58.2, maxX: -41.8, minZ:  29.8, maxZ:  46.2, cx: -50.0, cz:  38.0 },
-        { minX: -59.5, maxX: -40.5, minZ: -37.5, maxZ: -18.5, cx: -50.0, cz: -28.0 },
-        { minX: -34.6, maxX: -29.4, minZ: -14.6, maxZ:  -9.4, cx: -32.0, cz: -12.0 },
-        { minX: -29.2, maxX: -11.9, minZ:  91.3, maxZ: 102.3, cx: -20.7, cz:  96.3 }
-      );
-    }
+    window.miracleBuildingBounds.push(
+      { minX: -12.5, maxX: 12.5, minZ: 42.0, maxZ: 48.2, cx: 0, cz: 46 },  // 외곽 성문
+      { minX: -11.5, maxX: 11.5, minZ: 60.5, maxZ: 82.0, cx: 0, cz: 72 },  // 성전 본관
+      { minX: -34.6, maxX: -29.4, minZ: -14.6, maxZ: -9.4, cx: -32, cz: -12 }, // 야곱의 우물
+      { minX: -30.5, maxX: -13.2, minZ: 87.0, maxZ: 98.0, cx: -22, cz: 92 }    // 동산 무덤 (좌·우 가장자리 바위 포함)
+    );
   }
 
-  // 3) 마가의 다락방 2층 실내 진입 가능 가옥 (싱글: -24, 58 / 온라인: 거대 성전 서쪽 광장과 겹치지 않도록 -33.5, 46.5 이동)
-  const upperRoomX = window.isMiracleMultiplayerMode ? -33.5 : -24;
-  const upperRoomZ = window.isMiracleMultiplayerMode ? 46.5 : 58;
+  // 3) 마가의 다락방 2층 실내 진입 가능 가옥 (x = -24, z = 58)
   if (typeof addWalkableUpperRoomHouse === 'function') {
-    window.miracleUpperRoomInfo = addWalkableUpperRoomHouse(upperRoomX, upperRoomZ);
+    window.miracleUpperRoomInfo = addWalkableUpperRoomHouse(-24, 58);
   } else {
-    addLowPolyVillageHouse(upperRoomX, upperRoomZ, 8.8, 4.3, 7.0, '#f2e3c9', '#c89654', true, 1, 0);
+    addLowPolyVillageHouse(-24, 58, 8.8, 4.3, 7.0, '#f2e3c9', '#c89654', true, 1, 0);
   }
 
-  // 4) 넓어진 골고다 언덕(x = -62, z = 78) 위의 비정형 소프트 로우폴리 세 십자가 — 개인 탐험 스테이지 3 클리어 후 등장 · 온라인 마을 상시 유지
+  // 4) 넓어진 골고다 언덕(x = -62, z = 78) 위의 비정형 소프트 로우폴리 세 십자가 — 스테이지 3 클리어 후 등장!
   const isStage3Cleared = Boolean(miracleMainStagesCleared[3] || miracleMainStagesCleared[4] || miracleIsPostResurrection);
-  const showCrossesAndTomb = Boolean(window.isMiracleMultiplayerMode) || isStage3Cleared;
   miracleGolgothaCrossesGroup = new THREE.Group();
   [[-62, 78, 1.38, 0.0], [-68.5, 79.5, 1.05, 0.22], [-55.5, 79.5, 1.05, -0.20]].forEach(([cx, cz, sc, ry], ci) => {
     const cy = getMiracleOpenWorldGroundHeight(cx, cz);
@@ -2218,22 +1968,17 @@ function buildMiracleRegionalLandmarks() {
       miracleGolgothaCrossesGroup.add(mound, vBeam, hBeam);
     }
   });
-  miracleGolgothaCrossesGroup.visible = showCrossesAndTomb;
+  miracleGolgothaCrossesGroup.visible = isStage3Cleared;
   worldGroup.add(miracleGolgothaCrossesGroup);
 
-  // 5) 동산의 빈 무덤 — 디테일 비정형 소프트 로우폴리 석회암 바위굴·아치 문틀·내부 돌침상/세마포·굴려진 비정형 돌문
-  //    - 싱글: (-21.8, 90.2) 스테이지 3 클리어 후 공개 / 온라인: 성전 남벽(z=84.8)과 6.8m 통로 확보를 위해 (-20.5, 94.5)에 상시 공개
-  const isMpTomb = Boolean(window.isMiracleMultiplayerMode);
-  const tombShiftX = isMpTomb ? 1.3 : 0.0;
-  const tombShiftZ = isMpTomb ? 4.3 : 0.0;
-  const tombBaseX = -22.0 + tombShiftX;
-  const tombBaseZ = 92.0 + tombShiftZ;
-  const tombY = getMiracleOpenWorldGroundHeight(tombBaseX, tombBaseZ);
+  // 5) 동산의 빈 무덤 — 디테일 비정형 소프트 로우폴리 석회암 바위굴·아치 문틀·내부 돌침상/세마포·굴려진 비정형 돌문 (x = -22, z = 92)
+  //    - 스테이지 3 클리어 전까지는 풀·덤불 위장막으로 가려지고, 클리어 시 돌 무덤이 공개됨!
+  const tombY = getMiracleOpenWorldGroundHeight(-22, 92);
 
   miracleOpenWorldTombGroup = new THREE.Group();
   if (typeof createDetailedOrganicTombGroup === 'function') {
     const tombDetail = createDetailedOrganicTombGroup({ scale: 0.96, openGlow: false, seed: 740 });
-    tombDetail.position.set(-21.8 + tombShiftX, tombY - 0.08, 90.2 + tombShiftZ);
+    tombDetail.position.set(-21.8, tombY - 0.08, 90.2);
     tombDetail.rotation.y = Math.PI; // 입구가 북쪽 마을 길(-Z) 방향을 바라보도록 배치
     miracleOpenWorldTombGroup.add(tombDetail);
     miracleOpenWorldTombGroup.userData.tombStyle = tombDetail.userData.tombStyle;
@@ -2241,18 +1986,18 @@ function buildMiracleRegionalLandmarks() {
       wallMeshes.push(...tombDetail.userData.wallRocks);
     }
   } else {
-    const tombMoundBack = createLowPolyMesh(new THREE.DodecahedronGeometry(4.8, 0), '#94a3b8', tombBaseX, tombY + 2.4, 94.0 + tombShiftZ);
+    const tombMoundBack = createLowPolyMesh(new THREE.DodecahedronGeometry(4.8, 0), '#94a3b8', -22, tombY + 2.4, 94.0);
     tombMoundBack.scale.set(1.42, 0.90, 0.85);
     miracleOpenWorldTombGroup.add(tombMoundBack);
     wallMeshes.push(tombMoundBack);
   }
-  miracleOpenWorldTombGroup.visible = showCrossesAndTomb;
+  miracleOpenWorldTombGroup.visible = isStage3Cleared;
   worldGroup.add(miracleOpenWorldTombGroup);
   // 무덤 본체·뒷절벽·좌우 가장자리 바위(leftFlank/rightFlank)·문틀 기둥·굴려진 돌문 전체를 빈틈없이 차단하여 가장자리 바위 통과 원천 봉쇄!
   colliders.push(
-    { minX: -29.8 + tombShiftX, maxX: -13.8 + tombShiftX, minZ: 89.2 + tombShiftZ, maxZ: 97.6 + tombShiftZ }, // 무덤 본체 및 뒷절벽 바위 전체
-    { minX: -19.8 + tombShiftX, maxX: -13.4 + tombShiftX, minZ: 87.5 + tombShiftZ, maxZ: 93.8 + tombShiftZ }, // 동쪽 가장자리 바위(leftFlank/jambL)
-    { minX: -30.2 + tombShiftX, maxX: -23.1 + tombShiftX, minZ: 87.3 + tombShiftZ, maxZ: 93.8 + tombShiftZ }  // 서쪽 가장자리 바위(rightFlank/jambR) 및 굴려진 돌문
+    { minX: -29.8, maxX: -13.8, minZ: 89.2, maxZ: 97.6 }, // 무덤 본체 및 뒷절벽 바위 전체
+    { minX: -19.8, maxX: -13.4, minZ: 87.5, maxZ: 93.8 }, // 동쪽 가장자리 바위(leftFlank/jambL)
+    { minX: -30.2, maxX: -23.1, minZ: 87.3, maxZ: 93.8 }  // 서쪽 가장자리 바위(rightFlank/jambR) 및 굴려진 돌문
   );
 
   // 무덤 위장용 우거진 풀·관목·야생 수풀 (스테이지 3 클리어 전까지 무덤 자리에 배치)
@@ -2286,7 +2031,7 @@ function buildMiracleRegionalLandmarks() {
     grassBlade.rotation.set((g % 3 - 1) * 0.18, g * 0.7, ((g + 1) % 3 - 1) * 0.20);
     miracleTombCoverGroup.add(grassBlade);
   }
-  miracleTombCoverGroup.visible = !window.isMiracleMultiplayerMode && !isStage3Cleared;
+  miracleTombCoverGroup.visible = !isStage3Cleared;
   worldGroup.add(miracleTombCoverGroup);
 
   // 6) 외곽 숲, 하늘 구름 22개, 그리고 하늘을 자유롭게 날아다니는 소프트 로우폴리 새 16마리 배치
@@ -2296,14 +2041,11 @@ function buildMiracleRegionalLandmarks() {
     const tx = Math.cos(ang) * rad;
     const tz = Math.sin(ang) * rad;
     if (tx < -76) continue;
-    // 예수님 동산 무덤 반경 13.5m, 씨 뿌리기 산기슭 밭 반경 9.5m, 확장 반석 부지(63, 18) 반경 13m 이내 스킵
-    const outerTombX = window.isMiracleMultiplayerMode ? -20.7 : -22.0;
-    const outerTombZ = window.isMiracleMultiplayerMode ? 95.3 : 91.0;
-    if (Math.hypot(tx - outerTombX, tz - outerTombZ) < 13.5) continue;
+    // 예수님 동산 무덤(-22, 91) 반경 13m, 씨 뿌리기 산기슭 밭 반경 9.5m, 확장 반석 부지(63, 18) 반경 13m 이내 스킵
+    if (Math.hypot(tx + 22, tz - 91) < 13.0) continue;
     if (isNearSowerFarmPlot(tx, tz, 9.5)) continue;
     if (isNearMustardPlot(tx, tz, 6.2)) continue;
-    if (Math.hypot(tx - 63, tz - 18) < 13.5) continue;
-    if (isNearMpVillageZone(tx, tz, 7.5)) continue;
+    if (Math.hypot(tx - 63, tz - 18) < 13.0) continue;
     let outerTree = null;
     if (i % 3 === 0) outerTree = addLowPolyCypressPineTree(tx, tz, 1.15, true);
     else if (i % 4 === 0) outerTree = addLowPolyPalmTree(tx, tz, 1.15, true);
@@ -2317,7 +2059,7 @@ function buildMiracleRegionalLandmarks() {
     const cl = createLowPolyCloudGroup(1.15 + (c % 3) * 0.28, false);
     cl.position.set(cx, 28 + (c % 4) * 2.5, cz);
     worldGroup.add(cl);
-    miracleAmbientProps.push({ kind: 'cloud', mesh: cl, baseX: cx, speed: 0.35 + (c % 3) * 0.12, keepAtNight: (c % 3 === 0) });
+    miracleAmbientProps.push({ kind: 'cloud', mesh: cl, baseX: cx, speed: 0.35 + (c % 3) * 0.12 });
   }
 
   window.miracleSkyBirds = [];
@@ -2467,8 +2209,6 @@ function syncMiracleMainStageSequentialBeams() {
   const activeStageNum = getNextActiveMainStageNumber();
   const missionRunning = Boolean(miracleActiveFieldEvent);
 
-  const isNightTimeNow = Boolean(window.MiracleDayNight && typeof window.MiracleDayNight.isNight === 'function' && window.MiracleDayNight.isNight());
-
   miracleStageSpots.forEach(sp => {
     const isCleared = Boolean(miracleMainStagesCleared[sp.stageNum]);
     sp.cleared = isCleared;
@@ -2484,43 +2224,37 @@ function syncMiracleMainStageSequentialBeams() {
       sp.ring.visible = !missionRunning && isAccessible;
     }
     if (sp.label) {
-      const displayTitle = (sp.stageNum === 1 && isNightTimeNow && sp.nightTitle) ? sp.nightTitle : sp.title;
-      const isNightStormCleared = Boolean(typeof miracleCollectedIds !== 'undefined' && miracleCollectedIds.has('mir_storm'));
-      const effCleared = (sp.stageNum === 1 && isNightTimeNow) ? isNightStormCleared : isCleared;
       if (sp.stageNum === 5 && miracleAscensionSeen) {
         sp.label.innerHTML = '☁️ [감람산 언덕] 승천하신 주님을 바라보는 제자들 (다가가면 엔딩 세상)';
-      } else if (effCleared) {
-        sp.label.innerHTML = `✅ ${displayTitle}${allUnlocked ? ' (자유 입장)' : ''}`;
+      } else if (isCleared) {
+        sp.label.innerHTML = `✅ ${sp.title}${allUnlocked ? ' (자유 입장)' : ''}`;
       } else if (isAccessible) {
-        sp.label.innerHTML = `✨ ${displayTitle}`;
+        sp.label.innerHTML = `✨ ${sp.title}`;
       } else {
-        sp.label.innerHTML = `🔒 ${displayTitle} (스테이지 ${sp.stageNum - 1} 완료 후 진행)`;
+        sp.label.innerHTML = `🔒 ${sp.title} (스테이지 ${sp.stageNum - 1} 완료 후 진행)`;
       }
     }
   });
 
-  const showCrossesAndTomb = Boolean(window.isMiracleMultiplayerMode) || Boolean(allUnlocked || miracleMainStagesCleared[3] || miracleMainStagesCleared[4] || miracleIsPostResurrection);
+  const isStage3Cleared = Boolean(allUnlocked || miracleMainStagesCleared[3] || miracleMainStagesCleared[4] || miracleIsPostResurrection);
   if (miracleGolgothaCrossesGroup) {
-    // 십자가 언덕의 세 십자가는 싱글 스테이지 3 해결 후 또는 온라인 마을에서 상시 표시!
-    miracleGolgothaCrossesGroup.visible = showCrossesAndTomb;
+    // 십자가 언덕의 세 십자가는 십자가 스테이지(스테이지 3) 해결 후에만 등장!
+    miracleGolgothaCrossesGroup.visible = isStage3Cleared;
   }
   if (miracleOpenWorldTombGroup) {
-    miracleOpenWorldTombGroup.visible = showCrossesAndTomb;
+    miracleOpenWorldTombGroup.visible = isStage3Cleared;
   }
   if (miracleTombCoverGroup) {
-    miracleTombCoverGroup.visible = !window.isMiracleMultiplayerMode && !showCrossesAndTomb;
+    miracleTombCoverGroup.visible = !isStage3Cleared;
   }
 }
 
 // 미션 진행 중에는 다른 모든 미션·스테이지의 발 주변 원형(kneeAura/ring/beam)을 일시 숨기고 종료 시 복원
 function syncMiracleSpotMarkersForActiveMission() {
   const missionRunning = Boolean(miracleActiveFieldEvent);
-  const isNight = Boolean(window.MiracleDayNight && typeof window.MiracleDayNight.isNight === 'function' && window.MiracleDayNight.isNight());
   syncMiracleMainStageSequentialBeams();
   miracleEventSpots.forEach(ev => {
-    const allowedTime = !ev.isNightOnly || isNight;
-    if (ev.group) ev.group.visible = allowedTime;
-    const showMarker = !missionRunning && allowedTime;
+    const showMarker = !missionRunning;
     if (ev.kneeAura) ev.kneeAura.visible = showMarker;
     if (ev.ring) ev.ring.visible = showMarker;
     if (ev.beam) ev.beam.visible = showMarker;
@@ -2544,14 +2278,7 @@ function spawnMiracleMainStageSpots() {
       audioUrl: 'assets/voice/ep4_st1_peter01.mp3',
       greetingText: '"예수님과 함께 물고기를 잡았던 기억은 정말 놀라워! 너도 예수님의 제자가 되어보는 건 어때?"',
       greetingAudioUrl: 'assets/voice/ep4_st1_peter02.mp3',
-      verseAudioUrl: 'assets/voice/ep4_st1_bible01.mp3',
-      nightTitle: '🌙 [야간 전용 · 스테이지 1] 갈릴리 밤바다의 풍랑',
-      nightIntroSpeaker: '어부 시몬 베드로',
-      nightIntroText: '"밤바다에 거센 풍랑이 몰려오고 있어! 예수님께서 함께 배에 오르셨으니 어서 나가 풍랑을 이겨내 볼까?"',
-      nightAudioUrl: 'assets/voice/ep4_stage01_petro01.mp3',
-      nightGreetingText: '"할렐루야! 그때 거센 폭풍우를 말씀 한마디로 잠잠하게 하신 예수님의 권능은 정말 놀라웠어! 다음 여정도 힘내서 다녀오게!"',
-      nightGreetingAudioUrl: 'assets/voice/ep4_stage01_petro02.mp3',
-      nightVerseAudioUrl: 'assets/voice/ep4_stage01_bible.mp3'
+      verseAudioUrl: 'assets/voice/ep4_st1_bible01.mp3'
     },
     {
       stageNum: 2,
@@ -2563,8 +2290,8 @@ function spawnMiracleMainStageSpots() {
       introSpeaker: '제자 빌립과 안드레',
       introText: '"이 높은 언덕 위에서 내려다보니 마을과 갈릴리 바다가 한눈에 보이는구나! 예수님의 말씀을 들으러 모인 큰 무리를 먹이시는 오병이어 기적을 시작해 볼까?"',
       audioUrl: 'assets/voice/ep4_stage02_philip01.mp3',
-      greetingText: '"반가워! 어린아이의 작은 도시락 하나로 오천 명이 배불리 먹고 열두 광주리나 남았던 기적을 우리 모두 잊지 못할 거야!"',
-      greetingAudioUrl: 'assets/voice/ep4_stage02_philip02.mp3',
+      greetingText: '"반가워! 어린아이의 작은 도시락 하나로 오천 명이 배불리 먹고 열두 광주리나 남았던 기적을 우리 모두 잊지 못할 거야!"', // <== 끝에 쉼표(,) 추가!
+      greetingAudioUrl: 'assets/voice/ep4_stage02_philip02.mp3', // <== 오타 수정
       verseAudioUrl: 'assets/voice/ep4_stage02_bible.mp3'
     },
     {
@@ -2577,8 +2304,8 @@ function spawnMiracleMainStageSpots() {
       introSpeaker: '예루살렘 여인들',
       introText: '"예수님께서 무거운 십자가를 지고 골고다 언덕으로 가고 계셔! 어서 그분이 가시는 길을 찾아가 도와드리자!"',
       audioUrl: 'assets/voice/ep4_stage03_girls01.mp3',
-      greetingText: '"구레네 시몬처럼 예수님과 함께 골고다 언덕까지 십자가를 지고 올라가 주어서 정말 고마워요! 우리를 향한 예수님의 크신 사랑을 기억해요."',
-      greetingAudioUrl: 'assets/voice/ep4_stage03_girls02.mp3',
+      greetingText: '"구레네 시몬처럼 예수님과 함께 골고다 언덕까지 십자가를 지고 올라가 주어서 정말 고마워요! 우리를 향한 예수님의 크신 사랑을 기억해요."', // <== 끝에 쉼표(,) 추가!
+      greetingAudioUrl: 'assets/voice/ep4_stage03_girls02.mp3', // <== 오타 수정
       verseAudioUrl: 'assets/voice/ep4_stage03_bible.mp3'
     },
     {
@@ -2591,8 +2318,8 @@ function spawnMiracleMainStageSpots() {
       introSpeaker: '막달라 마리아',
       introText: '"안식일이 지나고 새벽이 밝았어요! 마을 사람들의 단서를 따라 예수님이 묻히신 동산 무덤을 찾아가요!"',
       audioUrl: 'assets/voice/ep4_stage04_maria01.mp3',
-      greetingText: '"예수님께서 말씀하시던 대로 다시 살아나셨어요! 이제 부활하신 예수님의 증언들을 만나고 동남쪽 감람산으로 올라가 보세요!"',
-      greetingAudioUrl: 'assets/voice/ep4_stage04_maria02.mp3',
+      greetingText: '"예수님께서 말씀하시던 대로 다시 살아나셨어요! 이제 부활하신 예수님의 증언들을 만나고 동남쪽 감람산으로 올라가 보세요!"', // <== 끝에 쉼표(,) 추가!
+      greetingAudioUrl: 'assets/voice/ep4_stage04_maria02.mp3', // <== 오타 수정
       verseAudioUrl: 'assets/voice/ep4_stage04_bible.mp3'
     }
   ];
@@ -2665,11 +2392,15 @@ function spawnMiracleMainStageSpots() {
       introText: isPostAsc
         ? '"예수님께서 구름을 타고 하늘로 승천하셨어요! 천사들이 \'하늘로 가심을 본 그대로 다시 오시리라\'고 약속해 주었답니다. 승천 이후의 감람산 엔딩 세상으로 가보시겠어요?"'
         : '"하늘과 땅의 모든 권세를 내게 주셨으니, 그러므로 너희는 가서 모든 민족을 제자로 삼으라! 볼지어다 내가 세상 끝날까지 너희와 항상 함께 있으리라!"',
+      
+      // ▼ 새로 추가된 부분: isPostAsc 상태에 따라 오디오 파일 경로도 분기 처리합니다.
       audioUrl: isPostAsc
-        ? 'assets/voice/ep4_stage05_diciples.mp3'
-        : 'assets/voice/ep4_stage05_jesus01.mp3',
+        ? 'assets/voice/ep4_stage05_diciples.mp3' // 승천 완료 후 재방문 음성 (파일명을 원하시는 대로 수정하세요)
+        : 'assets/voice/ep4_stage05_jesus01.mp3',    // 최초 입장 안내 음성
+
       greetingText: '"볼지어다 내가 세상 끝날까지 너희와 항상 함께 있으리라!"',
-      greetingAudioUrl: 'assets/voice/ep4_stage05_greeting.mp3',
+      greetingAudioUrl: 'assets/voice/ep4_stage05_greeting.mp3', // 클리어 후 짧은 인사 음성
+      
       ...ascMarker,
       cleared: false,
       _requireLeaveZone: false
@@ -2684,7 +2415,7 @@ function spawnMiracleRumorNpcs() {
 
   const rumorConfigs = [
     { x: -12, z: -64, cat: 'rumor',      nbId: 'rumor_cana',      speaker: '가나 마을 이웃',   text: '"가나 혼인잔치에 포도주가 떨어졌대! 북쪽 잔치집 하인들에게 물항아리 6개를 날라주면 놀라운 일을 볼 수 있을 거야!"' },
-    { x:  7.5, z: -44.0, cat: 'rumor',    nbId: 'rumor_paralytic', speaker: '가버나움 청년',    text: '"가버나움 집에 사람이 가득해서 들어갈 수가 없대! 네 친구가 중풍병자 들것을 메고 지붕 계단으로 올라가려나 봐!"' },
+    { x:  7.5, z: -44.0, cat: 'rumor',      nbId: 'rumor_paralytic', speaker: '가버나움 청년',    text: '"가버나움 집에 사람이 가득해서 들어갈 수가 없대! 네 친구가 중풍병자 들것을 메고 지붕 계단으로 올라가려나 봐!"' },
     { x: -48, z: -66, cat: 'eyewitness', nbId: 'rumor_storm',     speaker: '갈릴리 늙은 어부', text: '"내가 서쪽 바닷가에서 똑똑히 봤소! 그분이 바람과 바다를 꾸짖으시니 거센 풍랑이 즉시 잠잠해졌다오!"' },
     { x:  48, z: -62, cat: 'rumor',      nbId: 'rumor_loaves',    speaker: '벳새다 목동',      text: '"동북쪽 저 높은 오병이어 언덕 위로 올라가 봐! 마을 전체가 내려다보이는 곳에서 보리떡 다섯 개와 물고기 두 마리로 오천 명을 먹이셨대!"' },
     { x:   4, z: -34, cat: 'word',       nbId: 'wd_john316',      speaker: '갈릴리 서기관',    text: '"예수님께서 밤에 찾아온 니고데모에게 \'하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니...\'라고 말씀하셨다네."' },
@@ -2763,7 +2494,7 @@ function getMiracleOptionalEventsCatalog() {
       color: 0xe11d48,
       npcPreset: 'disciple',
       speaker: '혼인잔치 하인',
-      introText: '"잔치 포도주가 다 떨어졌어요! 마을 곳곳에 흩어져 있는 [물이 채워진 돌항아리] 6개를 찾아 잔치집으로 가져다주세요!"',
+      introText: '"잔치 포도주가 다 떨어졌어요! 오픈월드 곳곳에 흩어져 있는 [물이 채워진 돌항아리] 6개를 찾아 잔치집으로 가져다주세요!"',
       greetingText: '"샬롬! 아까 물이 채워진 돌항아리 6개를 모아 주신 덕분에 잔치에 가장 향기로운 포도주가 넘쳐났답니다. 정말 고마워요!"',
       missionType: 'collect_deliver',
       itemStyle: 'water_amphora',
@@ -2861,14 +2592,14 @@ function getMiracleOptionalEventsCatalog() {
       color: 0x8b5cf6,
       npcPreset: 'villager',
       speaker: '여리고 주민',
-      introText: '"예수님과 많은 군중이 여리고 나무 숲길로 오셨어요! 키 작은 세리장 삭개오가 돌무화과나무 위에 올라가 있으니 살펴 찾아보세요!"',
+      introText: '"예수님과 많은 군중이 여리고 나무 숲길로 오셨어요! 키 작은 세리장 삭개오가 돌무화과나무 위에 올라가 있으니 숲을 살펴 찾아보세요!"',
       greetingText: '"할렐루야! 예수님께서 오늘 삭개오의 집에 머무시며 구원이 이 집에 이르렀다고 선포하셨어요!"',
       missionType: 'find_observe',
       zacchaeusGrove: true,
       findTargetPos: { x: 38, y: 3.0, z: -2 },
       findTargetLabel: '🌳 나무 위에 올라간 삭개오 발견!',
       completeSpeaker: '예수님과 삭개오',
-      completeText: '"인자가 온 것은 잃어버린 자를 찾아 구원하려 함이니라" (눅 19:10)',
+      completeText: '"오늘 이 집은 구원 받았습니다. 오늘 당신의 집에서 머물겠어요" (눅 19:1~10)',
       unlockNotebookIds: ['rumor_zacchaeus', 'wd_luke1910'],
       quiz: {
         q: '예수님을 만난 삭개오는 어떻게 변화되었나요?',
@@ -3106,41 +2837,6 @@ function getMiracleOptionalEventsCatalog() {
         opts: ['큰 나무가 되어 공중의 새들이 와서 가지에 깃든다', '작은 풀잎으로 끝난다', '모래 속으로 사라진다'],
         ans: 0
       }
-    },
-    {
-      id: 'ev_nicodemus',
-      isNightOnly: true,
-      category: 'miracle',
-      title: '🌙 [밤 전용] 니고데모: 밤중에 찾아간 예수님',
-      x: 20.5, z: 40.5,
-      color: 0xfbbf24,
-      npcPreset: 'pharisee',
-      speaker: '바리새인 관원 니고데모',
-      introText: '"쉬잇! 낮에는 사람들의 시선과 로마 군인 때문에 도저히 만날 수가 없어 밤이 되길 기다렸소... 로마 군인의 횃불 순찰을 피해 길목의 성경 두루마리 3개를 모아서 서쪽 비밀 집의 예수님께 가 주시오!"',
-      greetingText: '"밤중에 찾아온 나에게 물과 성령으로 거듭나는 하늘의 진리를 들려주신 예수님을 잊을 수 없소! 오늘 밤도 순찰을 조심하시오!"',
-      missionType: 'nicodemus_stealth',
-      itemCount: 3,
-      itemColor: '#fde047',
-      itemLabel: '📜 성경 두루마리',
-      scrollPositions: [
-        { x: 8.5, z: 36.0 },
-        { x: -4.5, z: 39.5 },
-        { x: -16.0, z: 34.5 }
-      ],
-      goalPos: { x: -24.5, y: 0, z: 36.5 },
-      goalLabel: '🕯️ 비밀 집의 예수님',
-      completeSpeaker: '예수님과 니고데모',
-      completeText: '"사람이 물과 성령으로 나지 아니하면 하나님의 나라에 들어갈 수 없느니라. 하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 그를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심이라!" (요 3:3~16)',
-      unlockNotebookIds: ['mir_nicodemus', 'wd_john316'],
-      quiz: {
-        q: '예수님이 밤에 찾아온 니고데모에게 들려주신 하나님의 사랑 말씀은?',
-        opts: [
-          '하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 그를 믿는 자마다 영생을 얻게 하려 하심이라',
-          '로마 군인의 순찰을 피해 평생 숨어 지내야 한다',
-          '율법의 책만 많이 가지면 천국에 들어간다'
-        ],
-        ans: 0
-      }
     }
   ];
 }
@@ -3243,22 +2939,15 @@ window.isPlayerMovementLocked = function() {
   }
   return locked || 
          (miracleActiveFieldEvent && (miracleActiveFieldEvent.cutsceneActive || miracleActiveFieldEvent.type === 'breakfast_fish_cook')) || 
-         Boolean(window.MiracleMpVillage && window.MiracleMpVillage.mpFishing && window.MiracleMpVillage.mpFishing.active) ||
-         Boolean(window.MiracleMpVillage && window.MiracleMpVillage.dorcasCutscene && window.MiracleMpVillage.dorcasCutscene.active) ||
          (miracleDialogState && miracleDialogState.active) ||
          Boolean(window.__ep4OpeningVideoActive) ||
          Boolean(window.miracleOpenWorldIntroFlyover && window.miracleOpenWorldIntroFlyover.active);
 };
 
+
 const _origIsPlayerJumpLockedWorld = window.isPlayerJumpLocked;
 window.isPlayerJumpLocked = function () {
   if (typeof _origIsPlayerJumpLockedWorld === 'function' && _origIsPlayerJumpLockedWorld()) {
-    return true;
-  }
-  if (window.MiracleMpVillage && window.MiracleMpVillage.mpFishing && window.MiracleMpVillage.mpFishing.active) {
-    return true;
-  }
-  if (window.MiracleMpVillage && window.MiracleMpVillage.dorcasCutscene && window.MiracleMpVillage.dorcasCutscene.active) {
     return true;
   }
   const fe = (typeof miracleActiveFieldEvent !== 'undefined') ? miracleActiveFieldEvent : null;
@@ -3267,7 +2956,6 @@ window.isPlayerJumpLocked = function () {
   }
   return false;
 };
-
 function spawnMiracleOptionalEventSpots() {
   miracleEventSpots = [];
   const allCatalog = [...getMiracleOptionalEventsCatalog()];
@@ -3304,39 +2992,9 @@ function spawnMiracleOptionalEventSpots() {
       marker.companionNpc = friendNpc;
     }
 
-    // [밤 전용] 니고데모: 밤 시간대에만 등잔을 들고 등장!
-    let nightOilLamp = null;
-    if (ev.isNightOnly && marker && marker.group) {
-      const rArm = marker.npcMesh && marker.npcMesh.userData ? marker.npcMesh.userData.rArm : null;
-      if (rArm && typeof window.createAncientOilLampProp === 'function') {
-        nightOilLamp = window.createAncientOilLampProp(1.0);
-        nightOilLamp.group.position.set(0.02, -0.44, 0.14);
-        nightOilLamp.group.rotation.x = 0.72;
-        rArm.rotation.x = -0.75;
-        rArm.add(nightOilLamp.group);
-        if (window.MiracleDayNight && typeof window.MiracleDayNight.registerNightLightSource === 'function') {
-          window.MiracleDayNight.registerNightLightSource({
-            pos: marker.pos,
-            yOffset: 1.25,
-            color: 0xffb347,
-            intensity: 1.35,
-            distance: 10.5,
-            phase: 2.3,
-            isActive: () => Boolean(marker.group.visible && window.MiracleDayNight && window.MiracleDayNight.isNight())
-          });
-        }
-      }
-      const initialNight = Boolean(window.MiracleDayNight && typeof window.MiracleDayNight.isNight === 'function' && window.MiracleDayNight.isNight());
-      marker.group.visible = initialNight;
-      if (marker.kneeAura) marker.kneeAura.visible = initialNight;
-      if (marker.ring) marker.ring.visible = initialNight;
-    }
-
     miracleEventSpots.push({
       ...ev,
       ...marker,
-      nightOilLamp,
-      isNightOnly: Boolean(ev.isNightOnly),
       completed: isCompleted,
       _requireLeaveZone: false
     });
@@ -3526,11 +3184,11 @@ function spawnPersistentSowerGrowingField(fx, fz, initialAgeSec = 0) {
       const stalkGrp = new THREE.Group();
       stalkGrp.position.set(sx, 0.26, sz);
 
-      const stemMat = new THREE.MeshPhongMaterial({ color: 0x84cc16, flatShading: true, shininess: 0, specular: 0x000000 });
+      const stemMat = new THREE.MeshLambertMaterial({ color: 0x84cc16, flatShading: true });
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.052, 1.05, 5), stemMat);
       stem.position.y = 0.52;
 
-      const leafMat = new THREE.MeshPhongMaterial({ color: 0x4ade80, flatShading: true, shininess: 0, specular: 0x000000 });
+      const leafMat = new THREE.MeshLambertMaterial({ color: 0x4ade80, flatShading: true });
       const leafL = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.44, 4), leafMat);
       leafL.position.set(-0.14, 0.46, 0);
       leafL.rotation.z = 0.72;
@@ -3538,7 +3196,7 @@ function spawnPersistentSowerGrowingField(fx, fz, initialAgeSec = 0) {
       leafR.position.set(0.14, 0.56, 0.06);
       leafR.rotation.z = -0.68;
 
-      const earMat = new THREE.MeshPhongMaterial({ color: 0xfacc15, flatShading: true, shininess: 0, specular: 0x000000 });
+      const earMat = new THREE.MeshLambertMaterial({ color: 0xfacc15, flatShading: true });
       const ear = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), earMat);
       ear.position.set(0, 1.08, 0);
       ear.scale.set(0.75, 1.85, 0.75);
@@ -4007,6 +3665,10 @@ function updateMiracleMustardShrubs(dt, now) {
   });
 }
 
+function spawnPersistentMustardTree(cx = 46, cz = -20) {
+  return spawnPersistentMustardShrub(cx, cz, MIRACLE_MUSTARD_GROW_DURATION_SEC);
+}
+
 // [아침식사 미션 완료 후] 불꺼진 모닥불(숯이 된 까만 나무 장작 + 회색 재)을 오픈월드에 영구 배치
 function spawnPersistentBurntCampfire(cx, cz, saveToHistory = true) {
   if (typeof createGalileeCampfireMesh !== 'function') return null;
@@ -4097,7 +3759,7 @@ function syncMiracleBreakfastUI() {
     }
   } else if (bs.phase === 'charging') {
     if (phaseEl) phaseEl.textContent = '💪 투척 힘 모으는 중...';
-    if (hintEl) hintEl.textContent = '게이지가 높을 때 버튼에서 손을 떼어 멀리 던지세요!';
+    if (hintEl) hintEl.textContent = '게이지가 높을 때 손가락(또는 스페이스바)을 떼어 멀리 던지세요!';
     if (btn) {
       btn.disabled = false;
       btn.textContent = '🌊 지금 떼어서 던지기!';
@@ -4364,10 +4026,8 @@ function dockParalyticHammerWrapNearJump(wrap) {
   const jumpBtn = document.getElementById('jump-action-btn');
   if (az && jumpBtn && wrap.parentElement !== az) {
     az.insertBefore(wrap, jumpBtn);
-    wrap.classList.remove('fixed', 'bottom-24', 'sm:bottom-28', 'left-1/2', '-translate-x-1/2', 'bottom-[6.4rem]', 'sm:bottom-[6.75rem]', 'right-2', 'sm:right-4', 'pointer-events-auto');
-    wrap.classList.add('ingame-touch', 'pointer-events-none');
-    const btn = wrap.querySelector('#miracle-paralytic-hammer-btn');
-    if (btn) btn.classList.add('pointer-events-auto');
+    wrap.classList.remove('fixed', 'bottom-24', 'sm:bottom-28', 'left-1/2', '-translate-x-1/2', 'bottom-[6.4rem]', 'sm:bottom-[6.75rem]', 'right-2', 'sm:right-4');
+    wrap.classList.add('ingame-touch', 'pointer-events-auto');
   }
 }
 window.dockParalyticHammerWrapNearJump = dockParalyticHammerWrapNearJump;
@@ -4858,7 +4518,6 @@ function launchZacchaeusGoldCoinToss(fe, aimWorldPt) {
   const dzAim = aimWorldPt.z - center.z;
   const aimAng = Math.atan2(dxAim, dzAim);
 
-  // 방향에 가장 가까운 군중 3명 선별 (군중 방향으로 자연스럽게 날아가도록)
   const list = Array.isArray(zd.crowdMembers) ? zd.crowdMembers.slice() : [];
   list.sort((a, b) => {
     const da = Math.hypot(a.mesh.position.x - aimWorldPt.x, a.mesh.position.z - aimWorldPt.z);
@@ -4870,17 +4529,12 @@ function launchZacchaeusGoldCoinToss(fe, aimWorldPt) {
   const origin = zd.pouchPos ? zd.pouchPos.clone() : center.clone();
   origin.y += 0.82;
 
-  const flyingCoinMat = new THREE.MeshPhongMaterial({
-    color: '#fde047',
-    emissive: '#ca8a04',
-    emissiveIntensity: 0.45,
-    flatShading: true,
-    shininess: 0,
-    specular: 0x000000
-  });
   for (let i = 0; i < 7; i++) {
-    const cMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.034, 8), flyingCoinMat);
-    cMesh.position.set(origin.x, origin.y, origin.z);
+    const cMesh = createLowPolyMesh(new THREE.CylinderGeometry(0.115, 0.115, 0.034, 8), '#fde047', origin.x, origin.y, origin.z, false);
+    if (cMesh.material && cMesh.material.emissive) {
+      cMesh.material.emissive.set('#ca8a04');
+      cMesh.material.emissiveIntensity = 0.45;
+    }
     worldGroup.add(cMesh);
 
     let destPt;
@@ -5099,7 +4753,6 @@ function startZacchaeusStoryCutscene(fe) {
   if (typeof currentMoveSpeed !== 'undefined') currentMoveSpeed = 0;
   if (typeof keys !== 'undefined' && keys) Object.keys(keys).forEach(k => { keys[k] = false; });
 
-  // 플레이어 캐릭터가 예수님-나무 사이 및 카메라 촬영 전면(+stageSide)을 가리지 않도록 반대편 배경으로 이동
   const midX = (zd.jesusPos.x + zd.perchPos.x) * 0.5;
   const midZ = (zd.jesusPos.z + zd.perchPos.z) * 0.5;
   if (typeof playerPos !== 'undefined' && playerPos) {
@@ -5137,7 +4790,6 @@ function startZacchaeusStoryCutscene(fe) {
   syncMiracleMissionStatusPanel();
 }
 
-// 컷신 카메라 ↔ 대상 직선 시야 통로에 군중·플레이어가 들어오면 배경 쪽으로 비켜 세우는 실시간 시야 보정
 function keepZacchaeusCameraLineClear(camPos, targetPos, zd, dt, snapInstant = false) {
   if (!camPos || !targetPos || !zd) return;
   const dx = targetPos.x - camPos.x;
@@ -5151,7 +4803,6 @@ function keepZacchaeusCameraLineClear(camPos, targetPos, zd, dt, snapInstant = f
   const fz = pPos.z - jPos.z;
   const fLen = Math.hypot(fx, fz) || 1;
   const sSign = zd.stageSideSign || 1;
-  // 촬영 전면(+stageSide)의 정반대인 배경(-stageSide) + 예수님 뒤쪽 방향
   const escX = (-(fz / fLen) * sSign) * 0.85 - (fx / fLen) * 0.52;
   const escZ = ((fx / fLen) * sSign) * 0.85 - (fz / fLen) * 0.52;
   const escLen = Math.hypot(escX, escZ) || 1;
@@ -5405,18 +5056,6 @@ function syncMiracleMissionStatusPanel() {
       progressText: isCook ? (bs.phase === 'eating' ? '🍽️ 식사 중!' : '🔥 생선 굽기 단계') : `물고기 ${bs.caughtCount} / ${bs.reqFish}마리`,
       extraText: bs.phase === 'roasting' ? `굽기 ${bs.roastElapsed.toFixed(1)}초 / ${bs.roastBurnTime}초` : (bs.phase === 'bite_timing' ? '⚡ 입질! 지금 당기기!' : '🌊 멀리 던질수록 잘 잡혀요!'),
       warn: bs.phase === 'roasting' && bs.roastElapsed >= bs.roastBurnTime - 1.5
-    });
-  } else if (fe.type === 'nicodemus_stealth') {
-    const need = fe.required || 3;
-    const got = fe.collected || 0;
-    const allGot = got >= need;
-    window.updateMiracleMissionStatusUI({
-      title: `🌙 ${shortTitle}`,
-      goal: allGot
-        ? '두루마리를 모두 모았습니다! 로마 군인을 피해 서쪽 비밀 집의 예수님께 가세요!'
-        : `로마 군인의 횃불과 시야를 피해 성경 두루마리 ${need}개를 모으세요!`,
-      progressText: `두루마리 ${got} / ${need}`,
-      extraText: '🚨 발각 시 압수 및 처음부터 초기화!'
     });
   }
 }
@@ -5899,17 +5538,14 @@ function clearMiracleFieldEventObjects() {
     if (playerLimbs) {
       if (playerLimbs.lLeg) playerLimbs.lLeg.rotation.x = 0;
       if (playerLimbs.rLeg) playerLimbs.rLeg.rotation.x = 0;
-      if (playerLimbs.lArm) {
-        playerLimbs.lArm.rotation.x = 0;
-        playerLimbs.lArm.rotation.z = 0;
-      }
-      if (playerLimbs.rArm) {
-        playerLimbs.rArm.rotation.x = 0;
-        playerLimbs.rArm.rotation.z = 0;
-      }
+      if (playerLimbs.lKnee) playerLimbs.lKnee.rotation.x = 0;
+      if (playerLimbs.rKnee) playerLimbs.rKnee.rotation.x = 0;
+      if (playerLimbs.lArm) { playerLimbs.lArm.rotation.x = 0; playerLimbs.lArm.rotation.z = 0; }
+      if (playerLimbs.rArm) { playerLimbs.rArm.rotation.x = 0; playerLimbs.rArm.rotation.z = 0; }
       if (playerLimbs.lElbow) playerLimbs.lElbow.rotation.x = 0;
       if (playerLimbs.rElbow) playerLimbs.rElbow.rotation.x = 0;
     }
+    if (window.ep4CharacterAnimator) window.ep4CharacterAnimator.reset();
     if (bs.returnPos) {
       playerPos.copy(bs.returnPos);
       playerPos.y = getMiracleOpenWorldGroundHeight(playerPos.x, playerPos.z);
@@ -6022,14 +5658,6 @@ function clearMiracleFieldEventObjects() {
   });
   miracleWorldMissionObjects = [];
   miracleActiveFieldEvent = null;
-  if (typeof carriedBlockGroup !== 'undefined' && carriedBlockGroup) {
-    while (carriedBlockGroup.children.length > 0) {
-      carriedBlockGroup.remove(carriedBlockGroup.children[0]);
-    }
-  }
-  if (window.MiracleDayNight) {
-    window.MiracleDayNight.freezeForNightMission = false;
-  }
   const sowerWrap = document.getElementById('miracle-sower-btn-wrap');
   if (sowerWrap) sowerWrap.classList.add('hidden');
   const bfUi = document.getElementById('miracle-breakfast-ui');
@@ -6111,79 +5739,6 @@ function startMiracleFieldEvent(evSpot) {
 
   const cx = evSpot.x;
   const cz = evSpot.z;
-
-  if (evSpot.missionType === 'nicodemus_stealth') {
-    if (window.MiracleDayNight) {
-      window.MiracleDayNight.freezeForNightMission = true;
-    }
-    const safeFind = (typeof window.findSafeOpenWorldOutdoorPoint === 'function')
-      ? window.findSafeOpenWorldOutdoorPoint
-      : ((x, z) => ({ x, z }));
-
-    const rawScrolls = Array.isArray(evSpot.scrollPositions)
-      ? evSpot.scrollPositions
-      : [{ x: 8.5, z: 36.0 }, { x: -4.5, z: 39.5 }, { x: -16.0, z: 34.5 }];
-
-    rawScrolls.forEach((spPos, idx) => {
-      const p = safeFind(spPos.x, spPos.z, 1.15);
-      const py = getMiracleOpenWorldGroundHeight(p.x, p.z);
-      const grp = (typeof window.createBibleScrollProp === 'function')
-        ? window.createBibleScrollProp(1.08)
-        : createLowPolyMesh(new THREE.DodecahedronGeometry(0.45, 0), '#fde047', 0, 0, 0);
-      grp.position.set(p.x, py + 0.65, p.z);
-      worldGroup.add(grp);
-
-      const lbl = createWorldLabel(`📜 성경 두루마리 ${idx + 1}`);
-      lbl.style.fontSize = '11px';
-      miracleActiveFieldEvent.items.push({
-        mesh: grp,
-        label: lbl,
-        pos: new THREE.Vector3(p.x, py + 0.65, p.z),
-        baseY: py + 0.65,
-        phase: idx * 1.3,
-        done: false
-      });
-      miracleWorldMissionObjects.push({ mesh: grp, label: lbl });
-    });
-
-    const gRaw = evSpot.goalPos || { x: -24.5, z: 36.5 };
-    const gp = safeFind(gRaw.x, gRaw.z, 1.35);
-    const gy = getMiracleOpenWorldGroundHeight(gp.x, gp.z);
-    const goalGrp = new THREE.Group();
-    goalGrp.position.set(gp.x, gy, gp.z);
-
-    const jesusNpc = createLowPolyPersonMesh('jesus', 0);
-    let jesusLamp = null;
-    if (jesusNpc && jesusNpc.userData && jesusNpc.userData.rArm && typeof window.createAncientOilLampProp === 'function') {
-      jesusLamp = window.createAncientOilLampProp(1.05);
-      jesusLamp.group.position.set(0.02, -0.44, 0.14);
-      jesusLamp.group.rotation.x = 0.72;
-      jesusNpc.userData.rArm.rotation.x = -0.78;
-      jesusNpc.userData.rArm.add(jesusLamp.group);
-    }
-    const goalRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.15, 1.48, 22),
-      new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
-    );
-    goalRing.rotation.x = -Math.PI * 0.5;
-    goalRing.position.y = 0.08;
-    goalGrp.add(jesusNpc, goalRing);
-    worldGroup.add(goalGrp);
-
-    const goalLbl = createWorldLabel(evSpot.goalLabel || '🕯️ 비밀 집의 예수님');
-    goalLbl.style.fontSize = '12px';
-    miracleActiveFieldEvent.targetZone = {
-      mesh: goalGrp,
-      npcMesh: jesusNpc,
-      oilLamp: jesusLamp,
-      label: goalLbl,
-      pos: new THREE.Vector3(gp.x, gy + 0.5, gp.z)
-    };
-    miracleWorldMissionObjects.push({ mesh: goalGrp, label: goalLbl });
-
-    syncMiracleMissionStatusPanel();
-    return;
-  }
 
   if (evSpot.missionType === 'collect_deliver') {
     const count = evSpot.itemCount || 4;
@@ -6338,7 +5893,7 @@ function startMiracleFieldEvent(evSpot) {
     miracleActiveFieldEvent.required = seedTotal;
 
     const plotGrp = new THREE.Group();
-    const soilMat = new THREE.MeshPhongMaterial({ color: 0xa68a64, flatShading: true, shininess: 0, specular: 0x000000 });
+    const soilMat = new THREE.MeshLambertMaterial({ color: 0xa68a64, flatShading: true });
     const soilBed = new THREE.Mesh(createOrganicBoxGeo(7.6, 0.22, 6.4, 881, 0.04, 0.99, 1), soilMat);
     soilBed.position.set(0, 0.08, 0);
     soilBed.receiveShadow = true;
@@ -7304,7 +6859,7 @@ function startMiracleFieldEvent(evSpot) {
       const crowdArcCenter = Math.atan2(crowdCenterX, crowdCenterZ);
       const crowdMembers = [];
       for (let ci = 0; ci < 11; ci++) {
-        const frac = (ci / 10) * 2 - 1; // -1 .. +1
+        const frac = (ci / 10) * 2 - 1;
         const ang = crowdArcCenter + frac * 1.30;
         const rad = 2.55 + (ci % 3) * 0.85;
         const px = jesusX + Math.sin(ang) * rad;
@@ -7783,37 +7338,6 @@ function startMiracleFieldEvent(evSpot) {
   syncMiracleMissionStatusPanel();
 }
 
-function spawnPersistentRockHouse(cx = 57, cz = 21) {
-  if (window.miracleRockHouseBuilt) return window.miracleRockHouseMesh || null;
-  let houseGrp = null;
-  if (typeof addJudeanRoadsideBuilding === 'function') {
-    houseGrp = addJudeanRoadsideBuilding(cx, cz, 1, 0, 0.92, false);
-  }
-  window.miracleRockHouseBuilt = true;
-  window.miracleRockHouseMesh = houseGrp;
-
-  if (window.MiracleDayNight && typeof window.MiracleDayNight.registerNightLightSource === 'function') {
-    const gy = getMiracleOpenWorldGroundHeight(cx, cz);
-    window.MiracleDayNight.registerNightLightSource({
-      pos: new THREE.Vector3(cx + 1.8, gy + 2.1, cz + 3.6),
-      yOffset: 0,
-      color: 0xffb347,
-      intensity: 1.55,
-      distance: 13.5,
-      phase: 4.1,
-      isActive: () => Boolean(window.MiracleDayNight && window.MiracleDayNight.nightFactor > 0.12)
-    });
-  }
-  if (typeof miracleSunSystem !== 'undefined' && miracleSunSystem) {
-    miracleSunSystem.cullBuilt = false;
-  }
-  return houseGrp;
-}
-
-function spawnPersistentMustardTree(cx = 46, cz = -20) {
-  return spawnPersistentMustardShrub(cx, cz, MIRACLE_MUSTARD_GROW_DURATION_SEC);
-}
-
 function finishMiracleFieldEvent(evSpot) {
   if (miracleActiveFieldEvent) {
     if (evSpot && evSpot.id === 'ev_paralytic') {
@@ -7841,9 +7365,9 @@ function finishMiracleFieldEvent(evSpot) {
     if (typeof playerGroup !== 'undefined' && playerGroup) playerGroup.position.copy(playerPos);
     if (typeof snapCameraToPlayer === 'function') snapCameraToPlayer();
 
-    const rx = evSpot.x + (evSpot.targetOffset ? evSpot.targetOffset.x : 5);
-    const rz = evSpot.z + (evSpot.targetOffset ? evSpot.targetOffset.z : -3);
-    spawnPersistentRockHouse(rx, rz);
+    if (typeof addJudeanRoadsideBuilding === 'function') {
+      addJudeanRoadsideBuilding(evSpot.x + 5, evSpot.z - 3, 1, 0, 0.92, false);
+    }
   }
 
   if (evSpot.ring && evSpot.ring.material) evSpot.ring.material.color.setHex(0x10b981);
@@ -7886,52 +7410,6 @@ function updateMiracleFieldEventFrame(dt, now) {
 
   if (fe.auraGroup && fe.auraGroup.userData && typeof fe.auraGroup.userData.animate === 'function') {
     fe.auraGroup.userData.animate(tSec);
-  }
-
-  // [밤 전용 스텔스 미션] 니고데모: 성경 두루마리 수집 → 비밀 집 예수님 만나기
-  if (fe.type === 'nicodemus_stealth') {
-    if (Array.isArray(fe.items)) {
-      fe.items.forEach(it => {
-        if (!it || it.done) return;
-        it.mesh.position.y = it.baseY + Math.sin(tSec * 2.6 + it.phase) * 0.14;
-        it.mesh.rotation.y += dt * 1.45;
-        const dItem = Math.hypot(playerPos.x - it.pos.x, playerPos.z - it.pos.z);
-        updateWorldLabelPos(it.label, it.pos, dItem < 34);
-        if (dItem < 2.2) {
-          it.done = true;
-          it.mesh.visible = false;
-          if (it.label) it.label.remove();
-          fe.collected = (fe.collected || 0) + 1;
-          if (typeof carriedBlockGroup !== 'undefined' && carriedBlockGroup) {
-            const miniScroll = (typeof window.createBibleScrollProp === 'function')
-              ? window.createBibleScrollProp(0.45)
-              : createLowPolyMesh(new THREE.BoxGeometry(0.32, 0.14, 0.14), '#fde047', 0, 0, 0);
-            miniScroll.position.set((fe.collected - 2) * 0.16, (fe.collected - 1) * 0.08, 0);
-            carriedBlockGroup.add(miniScroll);
-          }
-          playSfx('clock');
-          syncMiracleMissionStatusPanel();
-          if (fe.collected < fe.required) {
-            showToast(`📜 성경 두루마리 획득! (${fe.collected} / ${fe.required}) — 로마 군인 순찰을 주의하세요!`);
-          }
-        }
-      });
-    }
-    if (fe.targetZone) {
-      if (fe.targetZone.oilLamp) {
-        fe.targetZone.oilLamp.setLit(true, now, 1.5);
-      }
-      if (fe.targetZone.npcMesh) {
-        const ang = Math.atan2(playerPos.x - fe.targetZone.pos.x, playerPos.z - fe.targetZone.pos.z);
-        fe.targetZone.npcMesh.rotation.y = lerpAngle(fe.targetZone.npcMesh.rotation.y, ang, dt * 4.5);
-      }
-      const dGoal = Math.hypot(playerPos.x - fe.targetZone.pos.x, playerPos.z - fe.targetZone.pos.z);
-      updateWorldLabelPos(fe.targetZone.label, fe.targetZone.pos, (fe.collected >= fe.required) || dGoal < 24);
-      if (fe.collected >= fe.required && dGoal < 2.7) {
-        finishMiracleFieldEvent(evSpot);
-      }
-    }
-    return;
   }
 
   // =========================================================================
@@ -8446,9 +7924,7 @@ function updateMiracleFieldEventFrame(dt, now) {
     camera.lookAt(fx + 0.05, fy + 1.45, fz);
 
     const wMesh = tz.widowMesh;
-    const slotX = tz.boxSlotWorldPos ? tz.boxSlotWorldPos.x : (fx + 0.45);
-    const slotY = tz.boxSlotWorldPos ? tz.boxSlotWorldPos.y : (fy + 1.86);
-    const slotZ = tz.boxSlotWorldPos ? tz.boxSlotWorldPos.z : fz;
+    const slotX = fx + 0.45, slotY = fy + 1.94, slotZ = fz;
     const handX = fx - 0.55, handY = fy + 1.52, handZ = fz;
 
     const animCoin = (coinObj, localT) => {
@@ -8605,7 +8081,7 @@ function updateMiracleFieldEventFrame(dt, now) {
   }
 
   // =========================================================================
-  // [전용 컷신 4] 삭개오 7단계 스토리 & 하이앵글 돈주머니 드래그 나눔 미니게임
+  // [삭개오 7단계 스토리 미션] 예수님 부름 → 내려오기 → 회개 → 돈주머니 드래그(50%) → 축복 선언
   // =========================================================================
   if (fe.cutsceneActive && fe.cutsceneType === 'zacchaeus_story' && fe.zacchaeusData) {
     fe.cutsceneTimer += dt;
@@ -8676,7 +8152,6 @@ function updateMiracleFieldEventFrame(dt, now) {
       camera.position.lerp(targetCam, Math.min(1, dt * 4.8));
       camera.lookAt(pPos.x, pPos.y + 0.32, pPos.z);
 
-      // 기뻐하며 다리 흔들고 한쪽 손 흔드는 착석 대기 모션
       if (zu.lKnee && zu.rKnee) {
         zu.lKnee.rotation.x = 1.32 + Math.sin(tSec * 5.2) * 0.14;
         zu.rKnee.rotation.x = 1.32 - Math.sin(tSec * 5.2) * 0.14;
@@ -8801,7 +8276,6 @@ function updateMiracleFieldEventFrame(dt, now) {
       camera.lookAt(midX, confessPos.y + 1.04, midZ);
 
       if (fe.cutsceneTimer >= 3.6) {
-        // 4단계 진입 준비: 나무 가림 없는 highCamYaw 선정 → 말굽형 군중 정렬 → 돈주머니 생성
         fe.cutscenePhase = 'coin_drag_minigame';
         fe.cutsceneTimer = 0;
 
@@ -8809,7 +8283,6 @@ function updateMiracleFieldEventFrame(dt, now) {
         const crowdList = zd.crowdMembers || [];
         const grove = Array.isArray(window.miracleZacchaeusGroveTrees) ? window.miracleZacchaeusGroveTrees : [];
 
-        // 1) 하이앵글 카메라 각도 먼저 선정 (예수님 + 촬영 전면 측 선호, 나무 간섭 회피)
         let bestAng = jesusAngFromConf + sSign * 0.40;
         let bestScore = -1e9;
         for (let ai = 0; ai < 8; ai++) {
@@ -8824,7 +8297,6 @@ function updateMiracleFieldEventFrame(dt, now) {
         }
         zd.highCamYaw = bestAng;
 
-        // 2) 카메라 정반대 말굽형 반원에 군중 정렬 (카메라 전방 시야 통로 확보)
         const farCenterAng = zd.highCamYaw + Math.PI;
         crowdList.forEach((cm, idx) => {
           const frac = crowdList.length > 1 ? ((idx / (crowdList.length - 1)) * 2 - 1) : 0;
@@ -8846,7 +8318,6 @@ function updateMiracleFieldEventFrame(dt, now) {
           cm.ringPos = new THREE.Vector3(rx, getMiracleOpenWorldGroundHeight(rx, rz), rz);
         });
 
-        // 3) 삭개오 앞(군중 말굽 중심 방향)에 3D 돈주머니 생성
         const px = confessPos.x + Math.sin(farCenterAng) * 0.80;
         const pz = confessPos.z + Math.cos(farCenterAng) * 0.80;
         zd.pouchPos = new THREE.Vector3(px, getMiracleOpenWorldGroundHeight(px, pz), pz);
@@ -8881,7 +8352,6 @@ function updateMiracleFieldEventFrame(dt, now) {
       camera.position.lerp(targetCam, Math.min(1, dt * 4.2));
       camera.lookAt(confessPos.x, confessPos.y + 0.72, confessPos.z);
 
-      // 군중 원형 이동 + 돈 받은 사람 환호 점프 애니메이션
       (zd.crowdMembers || []).forEach(cm => {
         if (!cm || !cm.mesh) return;
         const m = cm.mesh;
@@ -8912,7 +8382,6 @@ function updateMiracleFieldEventFrame(dt, now) {
         }
       });
 
-      // 삭개오 돈주머니 펄스 및 3D→2D 화면 투영 좌표 갱신
       if (zd.pouchMesh) {
         if (zd.pouchMesh.userData && zd.pouchMesh.userData.ring) {
           const rp = 0.94 + Math.sin(tSec * 5.0) * 0.10;
@@ -8934,7 +8403,6 @@ function updateMiracleFieldEventFrame(dt, now) {
         }
       }
 
-      // 삭개오 투척/대기 포즈
       if (zd.dragging && zd.dragCurr) {
         const aimPt = getZacchaeusDragWorldPoint(zd.dragCurr.x, zd.dragCurr.y, confessPos.y + 0.65, zd);
         const aimAng = Math.atan2(aimPt.x - confessPos.x, aimPt.z - confessPos.z);
@@ -8975,7 +8443,6 @@ function updateMiracleFieldEventFrame(dt, now) {
         zu.rElbow.rotation.x = THREE.MathUtils.damp(zu.rElbow.rotation.x, -0.15, 10, dt);
       }
 
-      // 날아가는 3D 금화 포물선 업데이트 + 도착 반짝임 & 군중 환호 트리거
       for (let ci = zd.flyingCoins.length - 1; ci >= 0; ci--) {
         const fc = zd.flyingCoins[ci];
         fc.elapsed += dt;
@@ -9025,7 +8492,6 @@ function updateMiracleFieldEventFrame(dt, now) {
         sp.mesh.scale.set(sSc, sSc, sSc);
       }
 
-      // 50% 달성 시 잠시 환호 감상 후 6단계 예수님 축복 컷신으로 전환 (군중을 배경 -camSide 반원으로 정돈)
       if (zd.reachedHalf) {
         zd.finishDelay -= dt;
         if (zd.finishDelay <= 0) {
@@ -9836,9 +9302,8 @@ function updateMiracleFieldEventFrame(dt, now) {
         const highPoleY = Math.max(backY, frontY) + 0.96;
         const desiredPoleWorldY = THREE.MathUtils.lerp(lowPoleY, highPoleY, ud.raiseBlend);
         const desiredPitch = THREE.MathUtils.clamp(-Math.atan2(slopeDiff, 2.9) * 0.14, -0.14, 0.14);
-        const poleLocalY = (ud.poleLocalY !== undefined) ? ud.poleLocalY : 0.66;
 
-        ud.curStretchY = THREE.MathUtils.damp(ud.curStretchY !== undefined ? ud.curStretchY : 0.66, desiredPoleWorldY - eg.position.y - poleLocalY, 10, safeDt);
+        ud.curStretchY = THREE.MathUtils.damp(ud.curStretchY !== undefined ? ud.curStretchY : 0.22, desiredPoleWorldY - eg.position.y - 0.66, 10, safeDt);
         ud.curStretchPitch = THREE.MathUtils.damp(ud.curStretchPitch || 0, desiredPitch, 10, safeDt);
 
         let avgBob = 0;
@@ -9852,13 +9317,11 @@ function updateMiracleFieldEventFrame(dt, now) {
           const localY = friendYs[fi] - eg.position.y;
           fr.position.y = (Math.abs(localY - fr.position.y) > 2.0) ? localY : THREE.MathUtils.damp(fr.position.y, localY, 16, safeDt);
 
-          const poleYAtFriend = (ud.curStretchY + poleLocalY) - Math.sin(ud.curStretchPitch) * (sp.fb * 0.98);
+          const poleYAtFriend = (ud.curStretchY + 0.66) - Math.sin(ud.curStretchPitch) * (sp.fb * 0.98);
           let armX;
           if (sp.fb < 0) {
-            // 뒤쪽 친구: 양팔을 앞으로 뻗어 들것 뒷손잡이를 자연스럽게 잡음
             armX = THREE.MathUtils.clamp(-0.62 - Math.max(-0.2, (poleYAtFriend - fr.position.y - 0.88) * 1.15), -1.45, -0.45);
           } else {
-            // 앞쪽 친구: 양팔을 뒤로 내려 들것 앞손잡이를 안정감 있게 잡음
             armX = THREE.MathUtils.clamp(0.36 - Math.max(0, (poleYAtFriend - (fr.position.y + 0.88)) * 0.35), 0.14, 0.44);
           }
 
@@ -10532,6 +9995,7 @@ function updateMiracleFieldEventFrame(dt, now) {
           if (bs.caughtCount >= bs.reqFish) {
             // 낚시 목표 달성 → 예수님과 모닥불 옆에 나란히 착석!
             bs.phase = 'cook_ready';
+            window.__ep4SkipLegAnimThisFrame = true;
             if (bs.rodMesh) bs.rodMesh.visible = false;
             const seatWorldX = bs.firePos.x - 1.55;
             const seatWorldZ = bs.firePos.z + 0.75;
@@ -10544,6 +10008,8 @@ function updateMiracleFieldEventFrame(dt, now) {
             if (playerLimbs) {
               if (playerLimbs.lLeg) playerLimbs.lLeg.rotation.x = -1.20;
               if (playerLimbs.rLeg) playerLimbs.rLeg.rotation.x = -1.20;
+              if (playerLimbs.lKnee) playerLimbs.lKnee.rotation.x = 1.15;
+              if (playerLimbs.rKnee) playerLimbs.rKnee.rotation.x = 1.15;
             }
             setBreakfastArmsPose(-0.35, -0.20, -0.25, -0.20);
             playSfx('rescue');
@@ -10555,6 +10021,7 @@ function updateMiracleFieldEventFrame(dt, now) {
         }
       }
     } else {
+      window.__ep4SkipLegAnimThisFrame = true;
       // 3) 모닥불 굽기 & 예수님과 아침식사 시네마틱 카메라
       const camFirePos = isLandscape
         ? new THREE.Vector3(bs.firePos.x + 0.2, bs.firePos.y + 3.1, bs.firePos.z + 6.4)
@@ -10631,66 +10098,29 @@ function updateMiracleFieldEventFrame(dt, now) {
 // 8. 사람·동물 자연스러운 2D 보행 AI 헬퍼
 // -------------------------------------------------------------------------
 function updateMiracleActorWalkAI(actor, dt, now, stopNearPlayerDist = 3.2) {
-  const m = actor && actor.mesh;
+  const m = actor.mesh;
   if (!m) return;
-
-  if (
-    window.isMiracleMultiplayerMode &&
-    actor.kind === 'person' &&
-    actor.marketState &&
-    actor.marketState !== 'home' &&
-    window.MiracleMpVillage &&
-    typeof window.MiracleMpVillage.updateOuterHumanMarketAI === 'function'
-  ) {
-    window.MiracleMpVillage.updateOuterHumanMarketAI(actor, dt, now, stopNearPlayerDist);
-    return;
-  }
-
   const u = m.userData || {};
   const curX = m.position.x;
   const curZ = m.position.z;
-  const hasPlayer = (typeof playerPos !== 'undefined' && playerPos);
-  const dToPlayer = hasPlayer ? Math.hypot(playerPos.x - curX, playerPos.z - curZ) : 999;
-  const shouldAnimateLimbs = dToPlayer <= 38.0;
-
-  if (actor.manageWalkLabel && actor.label && typeof updateWorldLabelPos === 'function' && hasPlayer) {
-    const dy = Math.abs(playerPos.y - m.position.y);
-    if (dToPlayer < 5.0 && dy < 2.8) {
-      updateWorldLabelPos(actor.label, new THREE.Vector3(curX, m.position.y + 2.25, curZ), true);
-    } else if (actor.label.style.opacity !== '0') {
-      actor.label.style.opacity = '0';
-    }
-  }
-
-  const nf = (window.MiracleDayNight) ? window.MiracleDayNight.nightFactor : 0;
-  const lampLit = Boolean(actor.oilLamp && nf > 0.15);
-  if (actor.oilLamp) {
-    actor.oilLamp.group.visible = lampLit;
-    if (lampLit) actor.oilLamp.setLit(true, now, actor.phase || 0);
-  }
+  const dToPlayer = Math.hypot(playerPos.x - curX, playerPos.z - curZ);
 
   if (dToPlayer < stopNearPlayerDist) {
     const facePlayerAng = Math.atan2(playerPos.x - curX, playerPos.z - curZ);
     actor.heading = lerpAngle(actor.heading || 0, facePlayerAng, dt * 8.0);
     m.rotation.y = actor.heading;
-    if (shouldAnimateLimbs && typeof window.applyMiracleNpcLimbAnimation === 'function') {
-      window.applyMiracleNpcLimbAnimation(m, {
-        speed: 0, isMoving: false, rArmX: lampLit ? -0.76 : undefined
-      }, dt);
+    if (typeof window.applyMiracleNpcLimbAnimation === 'function') {
+      window.applyMiracleNpcLimbAnimation(m, { speed: 0, isMoving: false }, dt);
     }
     return;
   }
 
   if (actor.waitTimer > 0) {
     actor.waitTimer -= dt;
-    if (shouldAnimateLimbs) {
-      if (typeof window.applyMiracleNpcLimbAnimation === 'function') {
-        window.applyMiracleNpcLimbAnimation(m, {
-          speed: 0, isMoving: false, rArmX: lampLit ? -0.76 : undefined
-        }, dt);
-      }
-      if (u.headGroup) u.headGroup.rotation.y = Math.sin(now * 0.003 + actor.phase) * 0.25;
+    if (typeof window.applyMiracleNpcLimbAnimation === 'function') {
+      window.applyMiracleNpcLimbAnimation(m, { speed: 0, isMoving: false }, dt);
     }
+    if (u.headGroup) u.headGroup.rotation.y = Math.sin(now * 0.003 + actor.phase) * 0.25;
     return;
   }
 
@@ -10716,7 +10146,7 @@ function updateMiracleActorWalkAI(actor, dt, now, stopNearPlayerDist = 3.2) {
   const nz = curZ + (dz / dist) * step;
   const ny = getMiracleOpenWorldGroundHeight(nx, nz);
 
-  if (ny < -0.25 || nx > 103 || nz < -103 || nz > 103 || !isSpawnSpotClear(nx, nz, 0.55) || ((window.isMiracleMultiplayerMode || actor.isPackDonkey) && !isMiracleNpcPointClear(nx, nz, 0.55))) {
+  if (ny < -0.25 || nx > 103 || nz < -103 || nz > 103 || !isSpawnSpotClear(nx, nz, 0.55) || (actor.isPackDonkey && !isMiracleNpcPointClear(nx, nz, 0.55))) {
     pickNewTarget(true);
     return;
   }
@@ -10727,597 +10157,8 @@ function updateMiracleActorWalkAI(actor, dt, now, stopNearPlayerDist = 3.2) {
   m.rotation.y = actor.heading;
 
   const actualSpd = Math.hypot(nx - curX, nz - curZ) / Math.max(0.001, dt);
-  if (shouldAnimateLimbs && typeof window.applyMiracleNpcLimbAnimation === 'function') {
-    window.applyMiracleNpcLimbAnimation(m, {
-      speed: actualSpd,
-      isMoving: actualSpd > 0.12,
-      strideFactor: 1.65,
-      rArmX: lampLit ? (-0.76 + Math.sin(now * 0.012 + (actor.phase || 0)) * 0.08) : undefined
-    }, dt);
-  }
-}
-window.updateMiracleActorWalkAI = updateMiracleActorWalkAI;
-
-// -------------------------------------------------------------------------
-// 8-5. [낮/밤 환경 소품·로마 군인 야간 순찰·스텔스 발각 리셋 시스템]
-// -------------------------------------------------------------------------
-window.miracleNightFireProps = window.miracleNightFireProps || [];
-window.miracleNightPatrolSoldiers = window.miracleNightPatrolSoldiers || [];
-
-function findSafeOpenWorldOutdoorPoint(tx, tz, pad = 1.25) {
-  const clampX = Math.max(-88, Math.min(96, tx));
-  const clampZ = Math.max(-96, Math.min(96, tz));
-  if (typeof isMiracleNpcPointClear === 'function' && isMiracleNpcPointClear(clampX, clampZ, pad)) {
-    return { x: clampX, z: clampZ };
-  }
-  for (let r = 1.5; r <= 12.0; r += 1.5) {
-    for (let a = 0; a < 12; a++) {
-      const ang = (a / 12) * Math.PI * 2;
-      const nx = Math.max(-88, Math.min(96, clampX + Math.cos(ang) * r));
-      const nz = Math.max(-96, Math.min(96, clampZ + Math.sin(ang) * r));
-      if (typeof isMiracleNpcPointClear === 'function' && isMiracleNpcPointClear(nx, nz, pad)) {
-        return { x: nx, z: nz };
-      }
-    }
-  }
-  return { x: clampX, z: clampZ };
-}
-window.findSafeOpenWorldOutdoorPoint = findSafeOpenWorldOutdoorPoint;
-
-function createTempleBowlFlameProp(scale = 0.82) {
-  const grp = new THREE.Group();
-  const outerMat = new THREE.MeshBasicMaterial({ color: 0xea580c, transparent: true, opacity: 0.92, fog: false });
-  const coreMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.98, fog: false });
-  const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.24 * scale, 0.58 * scale, 5), outerMat);
-  f1.position.y = 0.28 * scale;
-  const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.14 * scale, 0.38 * scale, 5), coreMat);
-  f2.position.y = 0.22 * scale;
-  const glowMat = new THREE.MeshBasicMaterial({
-    color: 0xff9a3c,
-    transparent: true,
-    opacity: 0.26,
-    depthWrite: false,
-    fog: false,
-    blending: THREE.AdditiveBlending
-  });
-  const glow = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75 * scale, 0), glowMat);
-  glow.position.y = 0.22 * scale;
-  grp.add(f1, f2, glow);
-  grp.visible = false;
-  return {
-    group: grp,
-    setLit(lit, now = 0, phase = 0) {
-      grp.visible = Boolean(lit);
-      if (lit) {
-        const t = now * 0.009 + phase;
-        f1.scale.set(1, 1 + Math.sin(t) * 0.14, 1);
-        f2.scale.set(1, 0.94 + Math.cos(t * 1.7) * 0.16, 1);
-        glowMat.opacity = 0.22 + Math.sin(t * 1.3) * 0.06;
-      }
-    }
-  };
-}
-
-function buildMiracleNightEnvironmentProps() {
-  window.miracleNightFireProps = [];
-  const registerFire = (prop, x, y, z, colHex, intensity, distance, phase, yOffset = 1.22) => {
-    window.miracleNightFireProps.push({ prop, phase });
-    if (prop && prop.group) {
-      prop.group.userData = prop.group.userData || {};
-      prop.group.userData._isNightFireProp = true;
-    }
-    if (window.MiracleDayNight && typeof window.MiracleDayNight.registerNightLightSource === 'function') {
-      window.MiracleDayNight.registerNightLightSource({
-        pos: new THREE.Vector3(x, y, z),
-        yOffset,
-        color: colHex,
-        intensity,
-        distance,
-        phase,
-        isActive: () => Boolean(window.MiracleDayNight && window.MiracleDayNight.nightFactor > 0.12)
-      });
-    }
-  };
-
-  // 1) 예루살렘 성전 외곽 성문·본관 청동 화로 불꽃 4기 (온라인 마을에서는 성전 5단계 완공 시 자체 생성!)
-  if (!window.isMiracleMultiplayerMode) {
-    const gateY = getMiracleOpenWorldGroundHeight(0, 46);
-    const templeY = getMiracleOpenWorldGroundHeight(0, 72);
-    const mountedBowls = [
-      { x: -2.65, y: gateY + 1.38, z: 44.45 },
-      { x:  2.65, y: gateY + 1.38, z: 44.45 },
-      { x: -4.10, y: templeY + 1.74, z: 62.80 },
-      { x:  4.10, y: templeY + 1.74, z: 62.80 }
-    ];
-    mountedBowls.forEach((b, idx) => {
-      const fl = createTempleBowlFlameProp(0.95);
-      fl.group.position.set(b.x, b.y, b.z);
-      worldGroup.add(fl.group);
-      registerFire(fl, b.x, b.y, b.z, 0xff8c2b, 2.50, 16.5, idx * 1.1, 0.55);
-    });
-  }
-
-  const standaloneBraziers = window.isMiracleMultiplayerMode
-    ? [
-        [-5.5, 39.5], [5.5, 39.5],
-        [-13.8, 45.5], [13.8, 45.5],
-        [-17.5, 48.0], [17.5, 48.0]
-      ]
-    : [
-        [-6.0, 39.5], [6.0, 39.5],
-        [-13.5, 45.5], [13.5, 45.5],
-        [-12.5, 56.0], [12.5, 56.0]
-      ];
-  standaloneBraziers.forEach(([bx, bz], idx) => {
-    if (typeof window.createTempleBrazierProp !== 'function') return;
-    const sp = findSafeOpenWorldOutdoorPoint(bx, bz, 0.75);
-    const py = getMiracleOpenWorldGroundHeight(sp.x, sp.z);
-    const br = window.createTempleBrazierProp(1.05);
-    br.group.position.set(sp.x, py, sp.z);
-    worldGroup.add(br.group);
-    colliders.push({ minX: sp.x - 0.48, maxX: sp.x + 0.48, minZ: sp.z - 0.48, maxZ: sp.z + 0.48 });
-    registerFire(br, sp.x, py, sp.z, 0xff8c2b, 2.75, 17.5, (idx + 4) * 1.15, 1.58);
-  });
-
-  // 2) 마을 집 앞마당 모닥불 8기 (낮에는 장작, 밤에만 활활 타오름)
-  const villageCampCoords = [
-    [-28, 12], [-44, 24], [-18, 22], [28, 18],
-    [42, 8], [-36, -12], [24, -22], [-20, 44]
-  ];
-  villageCampCoords.forEach(([cx, cz], idx) => {
-    if (typeof window.createVillageCampfireProp !== 'function') return;
-    const sp = findSafeOpenWorldOutdoorPoint(cx, cz, 1.55);
-    const py = getMiracleOpenWorldGroundHeight(sp.x, sp.z);
-    const cf = window.createVillageCampfireProp(1.02);
-    cf.group.position.set(sp.x, py, sp.z);
-    worldGroup.add(cf.group);
-    colliders.push({ minX: sp.x - 0.58, maxX: sp.x + 0.58, minZ: sp.z - 0.58, maxZ: sp.z + 0.58 });
-    registerFire(cf, sp.x, py, sp.z, 0xff7b24, 2.20, 15.0, idx * 1.45, 1.22);
-  });
-}
-
-function buildMiracleNightPatrolSoldiers() {
-  window.miracleNightPatrolSoldiers = [];
-  if (typeof window.createRomanSoldierMesh !== 'function') return;
-
-  // 예루살렘 성전 전용 경비 병력 4명 (외곽 성문 앞 1명 + 성전 본관 동·서·남 벽 각 1명)
-  const routeSpecs = [
-    {
-      role: 'temple_gate',
-      post: { x: 3.5, z: 37.6 },
-      postHeading: Math.PI, // 북쪽(-Z, 성문 밖) 경계
-      speed: 3.25,
-      waypoints: [
-        { x: 9.5, z: 37.6 },
-        { x: -7.5, z: 37.6 }
-      ]
-    },
-    {
-      role: 'temple_east_wall',
-      post: { x: 15.0, z: 71.5 },
-      postHeading: Math.PI * 0.5, // 동쪽(+X) 경계
-      speed: 3.15,
-      waypoints: [
-        { x: 15.0, z: 60.0 },
-        { x: 15.0, z: 83.0 }
-      ]
-    },
-    {
-      role: 'temple_west_wall',
-      post: { x: -14.0, z: 71.5 },
-      postHeading: -Math.PI * 0.5, // 서쪽(-X) 경계
-      speed: 3.15,
-      waypoints: [
-        { x: -14.0, z: 82.5 },
-        { x: -14.0, z: 60.0 }
-      ]
-    },
-    {
-      role: 'temple_south_wall',
-      post: { x: 0.0, z: 84.2 },
-      postHeading: 0, // 남쪽(+Z) 경계
-      speed: 3.15,
-      waypoints: [
-        { x: -11.0, z: 84.2 },
-        { x: 11.0, z: 84.2 }
-      ]
-    }
-  ];
-
-  routeSpecs.forEach((spec, idx) => {
-    const safePost = findSafeOpenWorldOutdoorPoint(spec.post.x, spec.post.z, 0.90);
-    const rawSafeWps = spec.waypoints.map(wp => findSafeOpenWorldOutdoorPoint(wp.x, wp.z, 0.90));
-
-    // 인접 웨이포인트 구간이 건물·벽·소품과 겹치면 A* 우회 경유지를 자동 확장해 경로상 관통 차단
-    const safeWps = [];
-    for (let i = 0; i < rawSafeWps.length; i++) {
-      const a = rawSafeWps[i];
-      const b = rawSafeWps[(i + 1) % rawSafeWps.length];
-      safeWps.push(a);
-      if (
-        typeof isMiracleNpcLineClear === 'function' &&
-        !isMiracleNpcLineClear(a.x, a.z, b.x, b.z, 0.70) &&
-        typeof computeMiracleNpcAStarPath === 'function'
-      ) {
-        const detour = computeMiracleNpcAStarPath(a.x, a.z, b.x, b.z, 0.72);
-        for (let j = 0; j < detour.length - 1; j++) {
-          safeWps.push(detour[j]);
-        }
-      }
-    }
-
-    const py = getMiracleOpenWorldGroundHeight(safePost.x, safePost.z);
-
-    const mesh = window.createRomanSoldierMesh(idx);
-    mesh.position.set(safePost.x, py, safePost.z);
-    mesh.rotation.y = spec.postHeading;
-
-    // 시야 범위 바닥 경고 부채꼴 (+Z 방향 정면 ±0.52 rad) — 니고데모 미션 중에만 표시
-    const coneMat = new THREE.MeshBasicMaterial({
-      color: 0xef4444,
-      transparent: true,
-      opacity: 0.24,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      fog: false
-    });
-    const coneMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(9.2, 14, Math.PI * 0.5 - 0.52, 1.04),
-      coneMat
-    );
-    coneMesh.rotation.x = Math.PI * 0.5;
-    coneMesh.position.y = 0.08;
-    coneMesh.visible = false;
-    mesh.add(coneMesh);
-
-    worldGroup.add(mesh);
-
-    if (window.MiracleDayNight && typeof window.MiracleDayNight.registerNightLightSource === 'function') {
-      window.MiracleDayNight.registerNightLightSource({
-        getPos: () => mesh.position,
-        yOffset: 1.55,
-        color: 0xff7a1a,
-        intensity: 2.35,
-        distance: 15.0,
-        phase: idx * 1.7,
-        isActive: () => Boolean(window.MiracleDayNight && window.MiracleDayNight.nightFactor > 0.15)
-      });
-    }
-
-    window.miracleNightPatrolSoldiers.push({
-      idx,
-      role: spec.role,
-      mesh,
-      coneMesh,
-      coneMat,
-      postPos: safePost,
-      postHeading: spec.postHeading,
-      waypoints: safeWps,
-      wpIdx: 0,
-      speed: spec.speed,
-      heading: spec.postHeading,
-      pauseTimer: 0,
-      navPath: null,
-      navPathKey: '',
-      navPathIdx: 0,
-      bestTargetDist: Infinity,
-      noProgressTimer: 0,
-      recomputeCount: 0,
-      phase: idx * 1.35
-    });
-  });
-}
-
-function stepMiraclePatrolSoldier(s, targetX, targetZ, dt) {
-  const m = s && s.mesh;
-  if (!m) return { distToTarget: 999, movedSpeed: 0 };
-
-  const safeDt = Math.min(0.06, Math.max(0.001, dt || 0.016));
-  const curX = m.position.x;
-  const curZ = m.position.z;
-  const dTarget = Math.hypot(targetX - curX, targetZ - curZ);
-  if (dTarget < 0.05) return { distToTarget: dTarget, movedSpeed: 0 };
-
-  const pathKey = `${Math.round(targetX * 2)},${Math.round(targetZ * 2)}`;
-  if (!Array.isArray(s.navPath) || s.navPath.length === 0 || s.navPathKey !== pathKey) {
-    s.navPath = (typeof computeMiracleNpcAStarPath === 'function')
-      ? computeMiracleNpcAStarPath(curX, curZ, targetX, targetZ, 0.70)
-      : [{ x: targetX, z: targetZ }];
-    s.navPathKey = pathKey;
-    s.navPathIdx = 0;
-    s.bestTargetDist = dTarget;
-    s.noProgressTimer = 0;
-    s.recomputeCount = 0;
-  }
-
-  if (typeof s.bestTargetDist !== 'number') s.bestTargetDist = dTarget;
-  if (dTarget < s.bestTargetDist - 0.35) {
-    s.bestTargetDist = dTarget;
-    s.noProgressTimer = 0;
-  } else {
-    s.noProgressTimer = (s.noProgressTimer || 0) + safeDt;
-    if (s.noProgressTimer >= 2.0) {
-      s.noProgressTimer = 0;
-      s.recomputeCount = (s.recomputeCount || 0) + 1;
-      if (s.recomputeCount <= 2 && typeof computeMiracleNpcAStarPath === 'function') {
-        s.navPath = computeMiracleNpcAStarPath(curX, curZ, targetX, targetZ, 0.82);
-        s.navPathIdx = 0;
-      } else if (s.navPath && s.navPathIdx < s.navPath.length - 1) {
-        s.navPathIdx++;
-      }
-      s.bestTargetDist = dTarget;
-    }
-  }
-
-  while (s.navPathIdx < s.navPath.length - 1) {
-    const wp = s.navPath[s.navPathIdx];
-    const dWp = Math.hypot(wp.x - curX, wp.z - curZ);
-    const nextWp = s.navPath[s.navPathIdx + 1];
-    if (
-      dWp < 1.15 ||
-      (dWp < 2.6 && typeof isMiracleNpcLineClear === 'function' && isMiracleNpcLineClear(curX, curZ, nextWp.x, nextWp.z, 0.70))
-    ) {
-      s.navPathIdx++;
-    } else {
-      break;
-    }
-  }
-
-  const activeWp = s.navPath[Math.min(s.navPathIdx, s.navPath.length - 1)] || { x: targetX, z: targetZ };
-  const wpDx = activeWp.x - curX;
-  const wpDz = activeWp.z - curZ;
-  const dWp = Math.hypot(wpDx, wpDz);
-  if (dWp < 0.001) return { distToTarget: dTarget, movedSpeed: 0 };
-
-  const wpAng = Math.atan2(wpDx, wpDz);
-  const moveStep = Math.min(dWp, (s.speed || 3.2) * safeDt);
-  let chosenAng = wpAng;
-
-  const candX = curX + Math.sin(wpAng) * moveStep;
-  const candZ = curZ + Math.cos(wpAng) * moveStep;
-  if (typeof isMiracleNpcPointClear === 'function' && !isMiracleNpcPointClear(candX, candZ, 0.62)) {
-    let foundSlip = null;
-    const slipOffsets = [0.32, -0.32, 0.65, -0.65, 1.0, -1.0];
-    for (let i = 0; i < slipOffsets.length; i++) {
-      const a = wpAng + slipOffsets[i];
-      if (isMiracleNpcPointClear(curX + Math.sin(a) * moveStep, curZ + Math.cos(a) * moveStep, 0.56)) {
-        foundSlip = a;
-        break;
-      }
-    }
-    if (foundSlip !== null) {
-      chosenAng = foundSlip;
-    } else {
-      if (typeof computeMiracleNpcAStarPath === 'function') {
-        s.navPath = computeMiracleNpcAStarPath(curX, curZ, targetX, targetZ, 0.82);
-        s.navPathIdx = 0;
-      }
-      return { distToTarget: dTarget, movedSpeed: 0 };
-    }
-  }
-
-  const nx = curX + Math.sin(chosenAng) * moveStep;
-  const nz = curZ + Math.cos(chosenAng) * moveStep;
-  const ny = getMiracleOpenWorldGroundHeight(nx, nz);
-  m.position.set(nx, ny, nz);
-  s.heading = lerpAngle(s.heading, chosenAng, Math.min(1, safeDt * 8.0));
-  m.rotation.y = s.heading;
-
-  return {
-    distToTarget: Math.hypot(targetX - nx, targetZ - nz),
-    movedSpeed: Math.hypot(nx - curX, nz - curZ) / safeDt
-  };
-}
-
-function isMiraclePatrolSightBlocked(x1, z1, x2, z2) {
-  const bList = Array.isArray(window.miracleBuildingBounds) ? window.miracleBuildingBounds : [];
-  if (bList.length === 0) return false;
-
-  const rects = [];
-  for (let i = 0; i < bList.length; i++) {
-    const b = bList[i];
-    if (!b) continue;
-    // 외곽 성문(cx=0, cz=46)은 중앙 아치 통로(x ∈ [-2.6, +2.6])를 개방하고 좌·우 벽체만 시야 차폐로 반영
-    if (b.cx === 0 && b.cz === 46) {
-      rects.push(
-        { minX: -11.8, maxX: -2.6, minZ: 42.4, maxZ: 47.8 },
-        { minX:   2.6, maxX: 11.8, minZ: 42.4, maxZ: 47.8 }
-      );
-    } else {
-      rects.push({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ });
-    }
-  }
-  if (rects.length === 0) return false;
-
-  const dist = Math.hypot(x2 - x1, z2 - z1);
-  if (dist < 0.05) return false;
-  const steps = Math.max(6, Math.ceil(dist / 0.65));
-  for (let s = 1; s < steps; s++) {
-    const t = s / steps;
-    const px = x1 + (x2 - x1) * t;
-    const pz = z1 + (z2 - z1) * t;
-    for (let i = 0; i < rects.length; i++) {
-      const r = rects[i];
-      if (px >= r.minX && px <= r.maxX && pz >= r.minZ && pz <= r.maxZ) return true;
-    }
-  }
-  return false;
-}
-
-function showStealthDetectionAlertFlash() {
-  let el = document.getElementById('miracle-stealth-alert');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'miracle-stealth-alert';
-    el.className = 'fixed inset-0 pointer-events-none z-50 flex items-start justify-center pt-20 transition-opacity duration-300';
-    el.style.background = 'radial-gradient(circle, rgba(239,68,68,0.08) 25%, rgba(185,28,28,0.48) 100%)';
-    el.innerHTML = `<div class="px-5 py-3 rounded-2xl bg-rose-950/92 border-2 border-rose-400 text-rose-100 font-jua text-sm sm:text-base shadow-2xl text-center">🚨 로마 군인 순찰에 발각되었습니다!<br><span class="text-xs text-amber-200">획득한 성경 두루마리를 압수당하고 니고데모 미션이 처음부터 초기화됩니다!</span></div>`;
-    document.body.appendChild(el);
-  }
-  el.style.opacity = '1';
-  if (el._hideTimer) clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => {
-    el.style.opacity = '0';
-  }, 2100);
-}
-
-function resetActiveNightMissionOnDetection(evSpot, now) {
-  if (!evSpot || evSpot.id !== 'ev_nicodemus') return;
-
-  window._miracleNightDetectGraceUntil = now + 2600;
-  playSfx('crumble');
-  showStealthDetectionAlertFlash();
-  if (typeof showToast === 'function') {
-    showToast('🚨 로마 군인에게 발각! 획득한 성경 두루마리를 압수당하고 니고데모 미션이 처음부터 초기화됩니다!');
-  }
-
-  // 니고데모 미션 수집 두루마리 압수 및 미션 오브젝트 정리
-  clearMiracleFieldEventObjects();
-
-  // 시작 지점(니고데모 NPC 곁 안전한 야외)으로 플레이어 복귀 후 0부터 미션 재시작
-  const startPt = findSafeOpenWorldOutdoorPoint(evSpot.x, evSpot.z + 3.2, 1.0);
-  const gy = getMiracleOpenWorldGroundHeight(startPt.x, startPt.z);
-  playerPos.set(startPt.x, gy, startPt.z);
-  lastGroundedY = gy;
-  if (typeof playerVelY !== 'undefined') playerVelY = 0;
-  if (typeof playerGroup !== 'undefined' && playerGroup) {
-    playerGroup.position.copy(playerPos);
-  }
-  if (typeof snapCameraToPlayer === 'function') snapCameraToPlayer();
-  startMiracleFieldEvent(evSpot);
-}
-
-function updateMiracleNightPatrolSoldiers(dt, now) {
-  const list = window.miracleNightPatrolSoldiers;
-  if (!Array.isArray(list) || list.length === 0) return;
-
-  const nf = (window.MiracleDayNight) ? window.MiracleDayNight.nightFactor : 0;
-  const isNight = nf > 0.15;
-
-  // 발각 모드 및 빨간 시야 부채꼴은 오직 니고데모 미션(ev_nicodemus) 진행 중에만 적용
-  const isNicodemusMissionActive = Boolean(
-    miracleActiveFieldEvent &&
-    miracleActiveFieldEvent.type === 'nicodemus_stealth' &&
-    miracleActiveFieldEvent.spot &&
-    miracleActiveFieldEvent.spot.id === 'ev_nicodemus' &&
-    !miracleDialogState.active &&
-    !miracleActiveFieldEvent.cutsceneActive
-  );
-  const activeNicodemusEv = isNicodemusMissionActive ? miracleActiveFieldEvent.spot : null;
-
-  for (let i = 0; i < list.length; i++) {
-    const s = list[i];
-    const m = s.mesh;
-    if (!m) continue;
-    const u = m.userData || {};
-
-    if (!isNight) {
-      // 낮: 담당 초소로 안전하게 복귀해 창을 들고 대기 (횃불 OFF, 경고 콘 OFF)
-      if (u.spearGrp) u.spearGrp.visible = true;
-      if (u.torchProp) {
-        u.torchProp.group.visible = false;
-        u.torchProp.setLit(false, now, s.phase);
-      }
-      if (s.coneMesh) s.coneMesh.visible = false;
-      s.pauseTimer = 0;
-
-      const distToPost = Math.hypot(s.postPos.x - m.position.x, s.postPos.z - m.position.z);
-      if (distToPost > 0.35) {
-        const res = stepMiraclePatrolSoldier(s, s.postPos.x, s.postPos.z, dt);
-        if (res.movedSpeed > 0.12) {
-          const swing = Math.sin(now * 0.011 + s.phase) * 0.52;
-          if (u.lLeg && u.rLeg) { u.lLeg.rotation.x = swing; u.rLeg.rotation.x = -swing; }
-          if (u.lArm && u.rArm) { u.lArm.rotation.x = -swing * 0.45; u.rArm.rotation.x = -0.35; }
-        } else {
-          if (u.lLeg && u.rLeg) { u.lLeg.rotation.x = 0; u.rLeg.rotation.x = 0; }
-          if (u.lArm && u.rArm) { u.lArm.rotation.x = 0; u.rArm.rotation.x = -0.35; }
-        }
-      } else {
-        const py = getMiracleOpenWorldGroundHeight(s.postPos.x, s.postPos.z);
-        m.position.set(s.postPos.x, py, s.postPos.z);
-        s.navPath = null;
-        s.navPathKey = '';
-        s.heading = lerpAngle(s.heading, s.postHeading || 0, Math.min(1, dt * 6.0));
-        m.rotation.y = s.heading;
-        if (u.lLeg && u.rLeg) { u.lLeg.rotation.x = 0; u.rLeg.rotation.x = 0; }
-        if (u.lArm && u.rArm) { u.lArm.rotation.x = 0; u.rArm.rotation.x = -0.35; }
-      }
-      continue;
-    }
-
-    // 밤: 횃불 순찰 모드
-    if (u.spearGrp) u.spearGrp.visible = false;
-    if (u.torchProp) {
-      u.torchProp.group.visible = true;
-      u.torchProp.setLit(true, now, s.phase);
-    }
-    if (s.coneMesh) {
-      s.coneMesh.visible = Boolean(activeNicodemusEv);
-      if (activeNicodemusEv && s.coneMat) {
-        s.coneMat.opacity = 0.24 + Math.sin(now * 0.008 + s.phase) * 0.05;
-      }
-    }
-
-    let isWalking = false;
-    if (s.pauseTimer > 0) {
-      s.pauseTimer -= dt;
-    } else {
-      const wp = s.waypoints[s.wpIdx % s.waypoints.length];
-      const dWp = Math.hypot(wp.x - m.position.x, wp.z - m.position.z);
-      if (dWp < 0.65) {
-        s.wpIdx = (s.wpIdx + 1) % s.waypoints.length;
-        s.navPath = null;
-        s.navPathKey = '';
-        s.pauseTimer = 0.55;
-      } else {
-        const res = stepMiraclePatrolSoldier(s, wp.x, wp.z, dt);
-        isWalking = res.movedSpeed > 0.12;
-      }
-    }
-
-    if (isWalking) {
-      const swing = Math.sin(now * 0.011 + s.phase) * 0.58;
-      if (u.lLeg && u.rLeg) {
-        u.lLeg.rotation.x = swing;
-        u.rLeg.rotation.x = -swing;
-      }
-      if (u.lArm && u.rArm) {
-        u.lArm.rotation.x = -swing * 0.52;
-        u.rArm.rotation.x = -0.88 + Math.sin(now * 0.009 + s.phase) * 0.06;
-      }
-    } else {
-      if (u.lLeg && u.rLeg) { u.lLeg.rotation.x = 0; u.rLeg.rotation.x = 0; }
-      if (u.lArm && u.rArm) {
-        u.lArm.rotation.x = 0;
-        u.rArm.rotation.x = -0.88 + Math.sin(now * 0.009 + s.phase) * 0.06;
-      }
-    }
-
-    // 오직 니고데모 미션 진행 중일 때만 발각 판정 (밀착 반경 3.1m 또는 정면 시야 부채꼴 9.1m / 건물 차폐 판정)
-    if (activeNicodemusEv && now >= (window._miracleNightDetectGraceUntil || 0)) {
-      const pdx = playerPos.x - m.position.x;
-      const pdz = playerPos.z - m.position.z;
-      const pDist = Math.hypot(pdx, pdz);
-      let detected = false;
-      if (pDist < 3.1) {
-        if (!isMiraclePatrolSightBlocked(m.position.x, m.position.z, playerPos.x, playerPos.z)) {
-          detected = true;
-        }
-      } else if (pDist < 9.1) {
-        const fwdX = Math.sin(m.rotation.y);
-        const fwdZ = Math.cos(m.rotation.y);
-        const dot = (pdx / pDist) * fwdX + (pdz / pDist) * fwdZ;
-        if (dot > Math.cos(0.52)) {
-          if (!isMiraclePatrolSightBlocked(m.position.x, m.position.z, playerPos.x, playerPos.z)) {
-            detected = true;
-          }
-        }
-      }
-      if (detected) {
-        resetActiveNightMissionOnDetection(activeNicodemusEv, now);
-        break;
-      }
-    }
+  if (typeof window.applyMiracleNpcLimbAnimation === 'function') {
+    window.applyMiracleNpcLimbAnimation(m, { speed: actualSpd, isMoving: actualSpd > 0.12, strideFactor: 1.65 }, dt);
   }
 }
 
@@ -11345,12 +10186,6 @@ function saveSafeOpenWorldReturnPosition(spotX, spotZ) {
 
 function buildMiracleOpenWorld(restoreSavedPos = false) {
   clearWorld();
-  if (window.MiracleDayNight) {
-    window.MiracleDayNight.stageControlled = false;
-    window.MiracleDayNight.freezeForNightMission = false;
-    window.MiracleDayNight.stormDarkness = 0;
-    window.MiracleDayNight.clearNightLightSources();
-  }
   ensureMiracleCustomUI();
   const wf = document.getElementById('white-fade');
   const bf = document.getElementById('black-fade');
@@ -11372,8 +10207,6 @@ function buildMiracleOpenWorld(restoreSavedPos = false) {
   window.miracleZacchaeusGroveTrees = [];
   window.miracleReturningNpcs = [];
   window.miracleHarvestNodes = [];
-  window.miracleRockHouseBuilt = false;
-  window.miracleRockHouseMesh = null;
   window.miracleMustardTreeGrown = false;
   if (window.miracleOpenWorldIntroFlyover) {
     window.miracleOpenWorldIntroFlyover.active = false;
@@ -11385,27 +10218,16 @@ function buildMiracleOpenWorld(restoreSavedPos = false) {
   scene.background = new THREE.Color(miracleIsPostResurrection ? 0x60a5fa : 0x7dd3fc);
   scene.fog = new THREE.Fog(miracleIsPostResurrection ? 0xbae6fd : 0xbae6fd, 125, 360);
 
-  const isMpWorld = Boolean(window.isMiracleMultiplayerMode);
   buildSoftLowPolyWorldTerrain();
   buildMiracleRegionalLandmarks();
   buildMiracleRoadsideVillagesAndForests();
-  buildMiracleNightEnvironmentProps();
-  if (!isMpWorld) {
-    buildMiracleNightPatrolSoldiers();
-    spawnMiracleMainStageSpots();
-    spawnMiracleOptionalEventSpots();
-    spawnMiracleRumorNpcs();
-  } else {
-    miracleStageSpots = [];
-    miracleEventSpots = [];
-    miracleRumorNpcs = [];
-    miraclePatrolSoldiers = [];
-  }
-  if (typeof window.syncMiracleTimeHUD === 'function') window.syncMiracleTimeHUD();
+  spawnMiracleMainStageSpots();
+  spawnMiracleOptionalEventSpots();
+  spawnMiracleRumorNpcs();
 
-  // 씨 뿌리기 미션 모든 단계 완료 후 심은 곡식 밭만 복원 (미완료 시 자동 성장 방지 · 온라인 마을 제외!)
+  // 씨 뿌리기 미션 모든 단계 완료 후 심은 곡식 밭만 복원 (미완료 시 자동 성장 방지!)
   loadMiracleSowerHistoryFromStorage();
-  if (!isMpWorld && Array.isArray(window.miracleSowerHistory) && window.miracleSowerHistory.length > 0) {
+  if (Array.isArray(window.miracleSowerHistory) && window.miracleSowerHistory.length > 0) {
     window.miracleSowerHistory.forEach(item => {
       if (item && item.allStepsCompleted === true) {
         const elapsedSec = Math.max(0, (Date.now() - (item.plantedAt || Date.now())) / 1000);
@@ -11417,22 +10239,10 @@ function buildMiracleOpenWorld(restoreSavedPos = false) {
   // 부활 이후 갈릴리 바닷가 아침식사 미션 완료 후 남은 불꺼진 모닥불(숯이 된 나무·재) 영구 복원!
   window.miracleBurntCampfireMeshes = [];
   loadMiracleBurntCampfiresFromStorage();
-  if (!isMpWorld && Array.isArray(window.miracleBurntCampfires) && window.miracleBurntCampfires.length > 0) {
+  if (Array.isArray(window.miracleBurntCampfires) && window.miracleBurntCampfires.length > 0) {
     window.miracleBurntCampfires.forEach(cf => {
       spawnPersistentBurntCampfire(cf.x, cf.z, false);
     });
-  }
-
-  // 반석 위의 집(par_builder) · 겨자씨 나무(par_mustard) 영구 복원 (스테이지 밤 전환·재입장 후에도 유지!)
-  const hasBuilderDone =
-    (typeof miracleCompletedMissionIds !== 'undefined' && miracleCompletedMissionIds.has('par_builder')) ||
-    (typeof miracleCollectedIds !== 'undefined' && miracleCollectedIds.has('par_builder'));
-  if (!isMpWorld && hasBuilderDone) {
-    const bSpot = Array.isArray(miracleEventSpots) ? miracleEventSpots.find(s => s && s.id === 'par_builder') : null;
-    const rx = (bSpot ? bSpot.x : 52) + (bSpot && bSpot.targetOffset ? bSpot.targetOffset.x : 5);
-    const rz = (bSpot ? bSpot.z : 24) + (bSpot && bSpot.targetOffset ? bSpot.targetOffset.z : -3);
-    spawnPersistentRockHouse(rx, rz);
-    if (bSpot) bSpot._houseBuilt = true;
   }
 
   // 겨자씨 비유(par_mustard) 실시간 성장 관목 영구 복원 (타임스탬프 기반 · 구버전 클리어 데이터 하위 호환)
@@ -11440,30 +10250,22 @@ function buildMiracleOpenWorld(restoreSavedPos = false) {
   const hasMustardDone =
     (typeof miracleCompletedMissionIds !== 'undefined' && miracleCompletedMissionIds.has('par_mustard')) ||
     (typeof miracleCollectedIds !== 'undefined' && miracleCollectedIds.has('par_mustard'));
-  if (!isMpWorld && Array.isArray(window.miracleMustardHistory) && window.miracleMustardHistory.length > 0) {
+  if (Array.isArray(window.miracleMustardHistory) && window.miracleMustardHistory.length > 0) {
     window.miracleMustardHistory.forEach(item => {
       if (item && item.allStepsCompleted === true) {
         const elapsedSec = Math.max(0, (Date.now() - (item.plantedAt || Date.now())) / 1000);
         spawnPersistentMustardShrub(item.x, item.z, elapsedSec);
       }
     });
-  } else if (!isMpWorld && hasMustardDone) {
+  } else if (hasMustardDone) {
     const mSpot = Array.isArray(miracleEventSpots) ? miracleEventSpots.find(s => s && s.id === 'par_mustard') : null;
     const mx = (mSpot ? mSpot.x : 42) + (mSpot && mSpot.targetOffset ? mSpot.targetOffset.x : 4);
     const mz = (mSpot ? mSpot.z : -20) + (mSpot && mSpot.targetOffset ? mSpot.targetOffset.z : 0);
     spawnPersistentMustardShrub(mx, mz, MIRACLE_MUSTARD_GROW_DURATION_SEC);
   }
-  if (!isMpWorld && hasMustardDone) {
+  if (hasMustardDone) {
     const mSpot = Array.isArray(miracleEventSpots) ? miracleEventSpots.find(s => s && s.id === 'par_mustard') : null;
     if (mSpot) mSpot._treeGrown = true;
-  }
-
-  // 중풍병자 미션(ev_paralytic) 완료 후 뚫린 지붕 영구 유지 (재입장·새로고침 시에도 개방 상태 유지!)
-  const hasParalyticDone =
-    (typeof miracleCompletedMissionIds !== 'undefined' && miracleCompletedMissionIds.has('ev_paralytic')) ||
-    (typeof miracleCollectedIds !== 'undefined' && miracleCollectedIds.has('mir_paralytic'));
-  if (!isMpWorld && hasParalyticDone && window.miracleParalyticHouseInfo && typeof window.miracleParalyticHouseInfo.setRoofOpened === 'function') {
-    window.miracleParalyticHouseInfo.setRoofOpened(true);
   }
 
   currentMapRectBounds = {
@@ -11507,19 +10309,6 @@ function buildMiracleOpenWorld(restoreSavedPos = false) {
   playerFacing = Math.PI;
   rebuildPlayerAppearance();
   snapCameraToPlayer();
-  if (typeof updateMiracleDynamicSun === 'function') {
-    updateMiracleDynamicSun(0, performance.now());
-  }
-  if (Array.isArray(window.miracleSkyBirds) && window.MiracleDayNight && typeof window.MiracleDayNight.getBirdActivityRatio === 'function') {
-    const ratio = window.MiracleDayNight.getBirdActivityRatio();
-    const total = window.miracleSkyBirds.length;
-    for (let i = 0; i < total; i++) {
-      const b = window.miracleSkyBirds[i];
-      if (!b || !b.mesh) continue;
-      if (b.baseScale == null) b.baseScale = b.mesh.scale.x || 1;
-      b.mesh.visible = ratio > (i + 0.5) / total;
-    }
-  }
   updateMiracleNotebookHudBadge();
   updateStageHUD();
 
@@ -11552,6 +10341,13 @@ function buildMiracleOpenWorld(restoreSavedPos = false) {
 
   if (typeof playMiracleOpenWorldOgg === 'function') {
     playMiracleOpenWorldOgg();
+  }
+  // 중풍병자 미션(ev_paralytic) 완료 후 뚫린 지붕 영구 유지 (재입장·새로고침 시에도 개방 상태 유지!)
+  const hasParalyticDone =
+    (typeof miracleCompletedMissionIds !== 'undefined' && miracleCompletedMissionIds.has('ev_paralytic')) ||
+    (typeof miracleCollectedIds !== 'undefined' && miracleCollectedIds.has('mir_paralytic'));
+  if (hasParalyticDone && window.miracleParalyticHouseInfo && typeof window.miracleParalyticHouseInfo.setRoofOpened === 'function') {
+    window.miracleParalyticHouseInfo.setRoofOpened(true);
   }
   if (window.MiracleMultiplayer && typeof window.MiracleMultiplayer.onOpenWorldBuilt === 'function') {
     window.MiracleMultiplayer.onOpenWorldBuilt();
@@ -11602,18 +10398,6 @@ function updateMiracleOpenWorldFrame(dt, now) {
     updateMiracleDynamicSun(dt, now);
   }
 
-  const nightFactorNow = (window.MiracleDayNight) ? window.MiracleDayNight.nightFactor : 0;
-  const firesLit = nightFactorNow > 0.12;
-  if (Array.isArray(window.miracleNightFireProps)) {
-    for (let i = 0; i < window.miracleNightFireProps.length; i++) {
-      const f = window.miracleNightFireProps[i];
-      if (f && f.prop && typeof f.prop.setLit === 'function') {
-        f.prop.setLit(firesLit, now, f.phase || 0);
-      }
-    }
-  }
-  updateMiracleNightPatrolSoldiers(dt, now);
-
   const worldRad = window.MIRACLE_EXP_LIMIT || 152;
   miracleAmbientProps.forEach(p => {
     if (p.kind === 'boat' && p.mesh) {
@@ -11639,25 +10423,12 @@ function updateMiracleOpenWorldFrame(dt, now) {
     });
   }
 
-  // 하늘을 날아다니는 소프트 로우 폴리곤 새 비행 & 날갯짓 시뮬레이션 (낮 100%, 일몰 점진 감소, 밤 0%, 새벽 점진 증가)
+  // 하늘을 날아다니는 소프트 로우 폴리곤 새 비행 & 날갯짓 시뮬레이션
   if (Array.isArray(window.miracleSkyBirds) && window.miracleSkyBirds.length > 0) {
     const tSec = now * 0.001;
-    const dn = window.MiracleDayNight;
-    const birdRatio = (dn && typeof dn.getBirdActivityRatio === 'function') ? dn.getBirdActivityRatio() : 1.0;
-    const totalBirds = window.miracleSkyBirds.length;
-    for (let i = 0; i < totalBirds; i++) {
+    for (let i = 0; i < window.miracleSkyBirds.length; i++) {
       const b = window.miracleSkyBirds[i];
       if (!b || !b.mesh) continue;
-      if (b.baseScale == null) b.baseScale = b.mesh.scale.x || 1;
-      const threshold = (i + 0.5) / totalBirds;
-      if (birdRatio <= threshold || birdRatio <= 0.001) {
-        b.mesh.visible = false;
-        continue;
-      }
-      b.mesh.visible = true;
-      const birdScale = b.baseScale * Math.min(1.0, Math.max(0.28, (birdRatio - threshold) / 0.08));
-      b.mesh.scale.setScalar(birdScale);
-
       b.angle += dt * b.speed;
       const nx = b.cx + Math.cos(b.angle) * b.radX;
       const nz = b.cz + Math.sin(b.angle) * b.radZ;
@@ -11693,11 +10464,8 @@ function updateMiracleOpenWorldFrame(dt, now) {
     window.MiracleMultiplayer.updateFrame(dt, now);
   }
 
-  // 대화창이 열려있으면 머리 위 3D 화살표 숨김 및 필드 이벤트 진행 중지
-  if (miracleDialogState.active) {
-    if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) guideArrowGroup.visible = false;
-    return;
-  }
+  // 대화창이 열려있으면 필드 이벤트 진행 중지
+  if (miracleDialogState.active) return;
 
   if (miracleActiveFieldEvent) {
     updateMiracleFieldEventFrame(dt, now);
@@ -11706,28 +10474,17 @@ function updateMiracleOpenWorldFrame(dt, now) {
   // 대화창을 닫은 직후(1.8초 이내)에는 다른/같은 캐릭터 대화가 곧바로 다시 열리지 않도록 전역 쿨타임 보호
   const dialogGraceReady = (now - (miracleDialogState.lastClosedAt || 0)) >= 1800;
 
-  const isMpModeNow = Boolean(window.isMiracleMultiplayerMode);
   const allUnlocked = (typeof isMiracleAllStagesUnlocked === 'function' && isMiracleAllStagesUnlocked());
   const activeStageNum = getNextActiveMainStageNumber();
-  const isStage3Cleared = !isMpModeNow && Boolean(allUnlocked || miracleMainStagesCleared[3] || miracleMainStagesCleared[4] || miracleIsPostResurrection);
+  const isStage3Cleared = Boolean(allUnlocked || miracleMainStagesCleared[3] || miracleMainStagesCleared[4] || miracleIsPostResurrection);
   const isFieldMissionActive = Boolean(miracleActiveFieldEvent);
-  const isNightTimeNow = Boolean(window.MiracleDayNight && typeof window.MiracleDayNight.isNight === 'function' && window.MiracleDayNight.isNight());
   let currentActiveStageSpot = null;
 
   // [이전 스테이지 클리어 확인 동기화 보완 + 미션 중 타 스테이지 진입 불가 & 머리 위 태그 일시 해제 + 2회차 전체 해금]
-  if (!isMpModeNow) miracleStageSpots.forEach((sp, idx) => {
+  miracleStageSpots.forEach((sp, idx) => {
     if (sp.beam && sp.beam.visible) {
       const pulse = 1.0 + Math.sin(now * 0.004 + idx) * 0.15;
       sp.beam.scale.set(pulse, 1, pulse);
-    }
-
-    // 스테이지 1 스팟은 낮/밤 전환에 맞춰 라벨 제목 자동 갱신
-    if (sp.stageNum === 1 && sp.label && sp._lastNightMode !== isNightTimeNow) {
-      sp._lastNightMode = isNightTimeNow;
-      const nightStormCleared = Boolean(typeof miracleCollectedIds !== 'undefined' && miracleCollectedIds.has('mir_storm'));
-      const stage1Title = (isNightTimeNow && sp.nightTitle) ? sp.nightTitle : sp.title;
-      const isThisModeCleared = isNightTimeNow ? nightStormCleared : Boolean(sp.cleared);
-      sp.label.innerHTML = isThisModeCleared ? `✅ ${stage1Title} (완료)` : stage1Title;
     }
 
     if (sp.stageNum === activeStageNum) {
@@ -11739,9 +10496,6 @@ function updateMiracleOpenWorldFrame(dt, now) {
     if (sp.npcMesh && d < 9.0) {
       const targetAng = Math.atan2(playerPos.x - sp.pos.x, playerPos.z - sp.pos.z);
       sp.npcMesh.rotation.y = lerpAngle(sp.npcMesh.rotation.y, targetAng, dt * 6.0);
-      if (sp.npcPreset === 'peter' && typeof window.updateDiscipleSmoothPose === 'function') {
-        window.updateDiscipleSmoothPose(sp.npcMesh, dt, now, d < 4.5 ? 'talk' : 'idle', { intensity: 0.7 });
-      }
     }
 
     // 오픈월드 미션 진행 중일 때는 모든 메인 스테이지 머리 위 태그 일시 해제 & 진입 차단
@@ -11766,53 +10520,14 @@ function updateMiracleOpenWorldFrame(dt, now) {
       sp._prompted = now;
       sp._requireLeaveZone = true;
 
-      const isNightStage1 = (sp.stageNum === 1 && isNightTimeNow);
       const launchThisStage = () => {
         saveSafeOpenWorldReturnPosition(sp.x, sp.z);
         if (sp.stageNum === 5 && typeof startMiracleAscensionEnding === 'function') {
           startMiracleAscensionEnding();
         } else if (typeof enterMiracleMainStage === 'function') {
-          if (sp.stageNum === 1) {
-            enterMiracleMainStage(1, isNightStage1 ? 'night' : 'day');
-          } else {
-            enterMiracleMainStage(sp.stageNum);
-          }
+          enterMiracleMainStage(sp.stageNum);
         }
       };
-
-      // 스테이지 1 야간 전용: 기존 갈릴리 밤바다 풍랑 미니게임 분기
-      if (isNightStage1) {
-        const nightCleared = Boolean(typeof miracleCollectedIds !== 'undefined' && miracleCollectedIds.has('mir_storm'));
-        if (nightCleared) {
-          openMiracleDialog({
-            sourceRef: sp,
-            speaker: sp.nightIntroSpeaker || sp.introSpeaker,
-            category: 'greeting',
-            text: sp.nightGreetingText || sp.greetingText,
-            audioUrl: sp.nightGreetingAudioUrl || null,
-            btnText: '반갑게 인사 나누기 👋',
-            replayText: '🌙 밤 풍랑 스테이지 다시하기',
-            onReplay: launchThisStage
-          });
-        } else {
-          openMiracleDialog({
-            sourceRef: sp,
-            speaker: sp.nightIntroSpeaker || sp.introSpeaker,
-            category: 'story',
-            text: sp.nightIntroText || sp.introText,
-            audioUrl: sp.nightAudioUrl || null,
-            showCancel: true,
-            cancelText: '거절 (나중에 하기) ✕',
-            btnText: '🌙 갈릴리 밤 풍랑 시작하기 ▶',
-            onConfirm: launchThisStage,
-            onCancel: () => {
-              sp._prompted = performance.now();
-              showToast('✋ 야간 풍랑 입장을 보류했어요. 밤 시간대에 언제든 다시 도전할 수 있어요!');
-            }
-          });
-        }
-        return;
-      }
 
       // 승천 이후 다시 감람산 언덕(제자들)에 다가온 경우 → 승천 이후 상태의 엔딩 세상 열기!
       if (sp.stageNum === 5 && miracleAscensionSeen) {
@@ -11833,9 +10548,9 @@ function updateMiracleOpenWorldFrame(dt, now) {
           speaker: sp.introSpeaker,
           category: 'greeting',
           text: sp.greetingText || `"반가워요! 함께 완수했던 메인 스테이지 ${sp.stageNum}의 감동이 아직도 생생하네요!"`,
-          audioUrl: sp.greetingAudioUrl,
+          audioUrl: sp.greetingAudioUrl, // <== 이 줄을 추가하세요! (다시 만났을 때 음성)
           btnText: '반갑게 인사 나누기 👋',
-          replayText: sp.stageNum === 1 ? '⛵ 깊은 곳으로! 다시하기' : `🔄 스테이지 ${sp.stageNum} 다시하기`,
+          replayText: `🔄 스테이지 ${sp.stageNum} 다시하기`,
           onReplay: launchThisStage
         });
       } else if (!allUnlocked && sp.stageNum > activeStageNum) {
@@ -11853,12 +10568,10 @@ function updateMiracleOpenWorldFrame(dt, now) {
           speaker: sp.introSpeaker,
           category: 'story',
           text: sp.introText,
-          audioUrl: sp.audioUrl,
+          audioUrl: sp.audioUrl, // <== 이 줄을 추가하세요! (처음 만났을 때 음성)
           showCancel: true,
           cancelText: '거절 (나중에 하기) ✕',
-          btnText: sp.stageNum === 5
-            ? '👑 감람산 승천·재림 언약 보기 ▶'
-            : (sp.stageNum === 1 ? '⛵ 깊은 곳으로! 시작하기 ▶' : `🚀 메인 스테이지 ${sp.stageNum} 시작하기 ▶`),
+          btnText: sp.stageNum === 5 ? '👑 감람산 승천·재림 언약 보기 ▶' : `🚀 메인 스테이지 ${sp.stageNum} 시작하기 ▶`,
           onConfirm: launchThisStage,
           onCancel: () => {
             sp._prompted = performance.now();
@@ -11869,24 +10582,7 @@ function updateMiracleOpenWorldFrame(dt, now) {
     }
   });
 
-  if (!isMpModeNow) miracleEventSpots.forEach((ev) => {
-    if (ev.isNightOnly) {
-      const keepVisible = isNightTimeNow || (isFieldMissionActive && miracleActiveFieldEvent.spot === ev);
-      if (ev.group) ev.group.visible = keepVisible;
-      if (ev.nightOilLamp) {
-        ev.nightOilLamp.group.visible = keepVisible;
-        if (keepVisible) ev.nightOilLamp.setLit(true, now, 2.3);
-      }
-      if (!isFieldMissionActive) {
-        if (ev.kneeAura) ev.kneeAura.visible = keepVisible;
-        if (ev.ring) ev.ring.visible = keepVisible;
-      }
-      if (!keepVisible) {
-        if (ev.label) ev.label.style.opacity = '0';
-        return;
-      }
-    }
-
+  miracleEventSpots.forEach((ev) => {
     const d = Math.hypot(playerPos.x - ev.pos.x, playerPos.z - ev.pos.z);
 
     const isWalkingHomeNpc = Array.isArray(window.miracleReturningNpcs) && window.miracleReturningNpcs.some(rn => rn.mesh === ev.npcMesh);
@@ -11958,7 +10654,7 @@ function updateMiracleOpenWorldFrame(dt, now) {
     }
   });
 
-  if (!isMpModeNow) miracleRumorNpcs.forEach((rn) => {
+  miracleRumorNpcs.forEach((rn) => {
     updateMiracleActorWalkAI(rn, dt, now, 3.4);
     rn.pos.set(rn.mesh.position.x, rn.mesh.position.y + 0.5, rn.mesh.position.z);
 
@@ -12035,16 +10731,7 @@ function updateMiracleOpenWorldFrame(dt, now) {
       }
       return best;
     };
-    if (fe.type === 'nicodemus_stealth') {
-      const nearestScroll = (fe.items && (fe.collected || 0) < (fe.required || 3)) ? pickNearest(fe.items) : null;
-      if (nearestScroll) {
-        guideTarget = nearestScroll.pos;
-        navLabel = '성경 두루마리';
-      } else if (fe.targetZone) {
-        guideTarget = fe.targetZone.pos;
-        navLabel = '비밀 집 예수님';
-      }
-    } else if (fe.type === 'collect_deliver') {
+    if (fe.type === 'collect_deliver') {
       const nearestItem = (fe.items && fe.carrying === 0) ? pickNearest(fe.items) : null;
       if (nearestItem) {
         guideTarget = nearestItem.pos;
@@ -12125,15 +10812,9 @@ function updateMiracleOpenWorldFrame(dt, now) {
     }
   }
 
-  const isSeniorEquivGuide = (typeof isEffectiveSeniorMode === 'function')
-    ? isEffectiveSeniorMode('miracle', currentMode)
-    : (currentMode === 'senior' || currentMode === 'timeattack');
-  if (!isMpMode && guideArrowGroup) {
-    guideArrowGroup.visible = !isSeniorEquivGuide;
-    if (guideArrowGroup.visible && guideTarget) {
-      const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
-      guideArrowGroup.rotation.y = Math.atan2(guideTarget.x - playerPos.x, guideTarget.z - playerPos.z) - baseFacing;
-    }
+  if (!isMpMode && guideArrowGroup && guideArrowGroup.visible && guideTarget) {
+    const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
+    guideArrowGroup.rotation.y = Math.atan2(guideTarget.x - playerPos.x, guideTarget.z - playerPos.z) - baseFacing;
   }
 
   // [소년반(senior)·타임어택(에피소드4 소년반 동일 구성) 및 멀티플레이 전용 초슬림 미니 나침반/거리 내비게이터]

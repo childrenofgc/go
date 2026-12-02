@@ -6,7 +6,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep3_st3_end = '3.26.0';
+window.__GAME_BUILD_VERSIONS__.ep3_st3_end = '4.9.0';
 
 // -------------------------------------------------------------------------
 // 1. 진행 중인 퀘스트 초소형 코너 배지 UI (모바일 세로모드 상단 안내창 겹침 자동 방지)
@@ -3056,7 +3056,7 @@ if (!window._davidPuzzleHookRegistered) {
 }
 
 REGISTER_EPISODE('david', {
-  locked: true,
+  locked: false,
   avatarIcon: '🪉',
   scripture: DAVID_SCRIPTURE,
   certMeta: {

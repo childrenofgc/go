@@ -5,7 +5,7 @@
 // - 멀티플레이 미션 1: 반석 위의 집 확장형 (돌 20 + 나무 20, 도끼질 5회 / 돌 캐기 5회, 완료 시 말씀 출력)
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_mp = '3.26.0';
+window.__GAME_BUILD_VERSIONS__.ep4_mp = '4.9.0';
 
 // [선택적 온라인 릴레이 설정] 무료 Firebase Realtime Database URL을 넣으면 서로 다른 기기 간 실시간 온라인 접속!
 // 예: window.MP_FIREBASE_DB_URL = 'https://your-church-game-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -59,27 +59,7 @@ const MiracleMultiplayer = {
   remotePlayers: new Map(), // peerId -> { name, preset, idx, mesh, label, bubble, targetPos, rotY, lastSeen, chopping, emote, emoteTimer, lastEmoteAt }
   particles: [],
   signalRings: [],
-  lightPillars: [],
   localEmote: { text: '', at: 0, timer: 0 },
-  _localPetTimer: 0,
-  _syncSeq: 0,
-  _playersPollInFlight: false,
-  _myStatePushInFlight: false,
-  _villageSyncInFlight: false,
-  _playersPollTimer: 0,
-  _myStatePushTimer: 0,
-  _villageSyncTimer: 0,
-  _bgHeartbeatId: null,
-  _serverTimeOffsetMs: 0,
-  _hasServerTimeOffset: false,
-  _peerCloudObs: new Map(),
-  _recentlySeenPeers: new Map(),
-  _localNightLamp: null,
-  _localNightLampHostRef: null,
-  _registeredLocalLampLight: false,
-  _localHarvestBag: null,
-  _localHarvestBagHostRef: null,
-  _localHarvestBagLastGood: undefined,
   questCollapsed: false,
   harvestCooldown: 0,
   nearestTarget: null, // { kind: 'wood'|'stone'|'deliver', node?, dist }
@@ -647,8 +627,8 @@ const MiracleMultiplayer = {
                     class="mp-char-flip-btn">↻ 뒷모습</button>
           </div>
           <div class="mp-char-meta">
-            <div class="mp-char-name font-jua text-xs sm:text-sm text-amber-950 truncate">${c.icon} ${c.name}</div>
-            <div class="mp-char-desc text-[10px] text-slate-600 truncate">${c.desc}</div>
+            <div class="font-jua text-xs sm:text-sm text-amber-950 truncate">${c.icon} ${c.name}</div>
+            <div class="text-[10px] text-slate-600 truncate">${c.desc}</div>
           </div>
         </div>
       </div>
@@ -672,7 +652,7 @@ const MiracleMultiplayer = {
         </div>
 
         <div class="mp-room-row bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-2 mb-2 text-left shrink-0">
-          <label for="mp-room-input" class="mp-room-label block font-jua text-xs text-amber-900 mb-1">🏠 방 이름<span class="mp-room-label-extra"> (같은 방 이름 입력 시 친구와 연결)</span></label>
+          <label for="mp-room-input" class="mp-room-label block font-jua text-xs text-amber-900 mb-1">🏠 함께 들어갈 방 이름 (같은 방 이름 입력 시 친구와 연결)</label>
           <input id="mp-room-input" type="text" maxlength="16" value="광릉내1방"
                  style="user-select: text; -webkit-user-select: text; touch-action: auto;"
                  class="w-full px-3 py-1.5 rounded-xl border-2 border-amber-400 bg-white font-bold text-slate-900 text-sm" />
@@ -701,8 +681,8 @@ const MiracleMultiplayer = {
         </div>
 
         <div class="mp-mission-banner p-2 rounded-2xl bg-sky-50 border border-sky-300 text-left text-[11px] text-sky-950 mb-2 leading-snug shrink-0">
-          <b>🏘️ 협동 온라인 마을 — 우리가 함께 세우는 성경 마을:</b>
-          나무(도끼질 5회)·돌(채굴 5회)을 모아 <b>대형 2층 반석 위의 집</b>과 <b>상점 4곳(양젖·생선·곡물·옷)</b>을 함께 짓고, <b>마을 일지</b>와 <b>중앙 게시판</b>에 발자취를 남겨 보세요!
+          <b>🏗️ 협동 미션 1 — 반석 위의 집 확장형:</b><br/>
+          외곽 나무(도끼질 5회 → 🪵나무 1)와 큼직한 바위(채굴 5회 → 🪨돌 1)를 캐서 <b>돌 20개 + 나무 20개</b>를 넓은 반석 위에 함께 모아 멋진 집을 세워 보세요!
         </div>
 
         <button id="mp-enter-world-btn" type="button" onclick="window.MiracleMultiplayer.enterMultiplayerWorld()"
@@ -714,76 +694,9 @@ const MiracleMultiplayer = {
     document.body.appendChild(modal);
     const track = document.getElementById('mp-char-track');
     this.bindCharTrackSwipeInteraction(track);
-    if (!this._entryLayoutResizeBound) {
-      this._entryLayoutResizeBound = true;
-      const scheduleLayout = () => {
-        if (this._entryLayoutRaf) cancelAnimationFrame(this._entryLayoutRaf);
-        this._entryLayoutRaf = (typeof requestAnimationFrame === 'function')
-          ? requestAnimationFrame(() => {
-              this._entryLayoutRaf = 0;
-              this.updateEntryModalLayout();
-            })
-          : 0;
-        if (!this._entryLayoutRaf) this.updateEntryModalLayout();
-      };
-      window.addEventListener('resize', scheduleLayout, { passive: true });
-      window.addEventListener('orientationchange', scheduleLayout, { passive: true });
-      if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
-        window.visualViewport.addEventListener('resize', scheduleLayout, { passive: true });
-      }
-      if (typeof ResizeObserver === 'function') {
-        const cardEl = modal.querySelector('.mp-entry-card');
-        if (cardEl) {
-          this._entryCardResizeObs = new ResizeObserver(scheduleLayout);
-          this._entryCardResizeObs.observe(cardEl);
-        }
-      }
-    }
     this.refreshAllCharacterPortraits();
     this.selectCharacter(this.selectedCharId, { scroll: true, instant: true, silent: true });
-    this.updateEntryModalLayout();
     return modal;
-  },
-
-  updateEntryModalLayout() {
-    const modal = document.getElementById('mp-entry-modal');
-    if (!modal || modal.classList.contains('hidden')) return;
-    const entryCard = modal.querySelector('.mp-entry-card');
-    const carouselWrap = modal.querySelector('.mp-char-carousel-wrap');
-    const track = document.getElementById('mp-char-track');
-    if (!entryCard || !carouselWrap || !track) return;
-
-    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 600;
-    const maxModalH = Math.max(180, Math.floor(vh * 0.95));
-    entryCard.style.maxHeight = maxModalH + 'px';
-
-    const wrapH = carouselWrap.clientHeight;
-    const wrapW = carouselWrap.clientWidth;
-    if (wrapH <= 0 || wrapW <= 0) return;
-
-    // 캐러셀 외 나머지 요소(헤더·방 입력·버튼 등)의 높이를 제외해 피드백 루프 없는 실제 가용 높이 계산
-    const modalCs = window.getComputedStyle ? window.getComputedStyle(modal) : null;
-    const outerPadY = modalCs ? ((parseFloat(modalCs.paddingTop) || 0) + (parseFloat(modalCs.paddingBottom) || 0)) : 16;
-    const chromeH = Math.max(0, entryCard.offsetHeight - wrapH);
-    const availH = Math.max(68, Math.min(vh - outerPadY, maxModalH) - chromeH);
-
-    const safeH = Math.max(62, availH - 16);
-    const metaH = (availH < 150) ? 20 : (availH < 205 ? 26 : 42);
-    const maxPortraitH = Math.max(44, safeH / 1.03 - metaH);
-    const wFromH = maxPortraitH * 0.8;
-    const wFromW = Math.max(60, wrapW * 0.46);
-    const cardW = Math.round(Math.max(58, Math.min(204, wFromH, wFromW)));
-
-    track.style.setProperty('--mp-card-w', cardW + 'px');
-    track.style.setProperty('--mp-card-scale', (cardW / 184).toFixed(3));
-    modal.classList.toggle('mp-entry-compact', cardW < 132);
-    modal.classList.toggle('mp-entry-mini', cardW < 104);
-
-    if (cardW !== this._lastEntryCardW || wrapW !== this._lastEntryWrapW) {
-      this._lastEntryCardW = cardW;
-      this._lastEntryWrapW = wrapW;
-      this.scrollToCharacter(this.selectedCharId, true);
-    }
   },
 
   toggleQuestCard() {
@@ -794,43 +707,7 @@ const MiracleMultiplayer = {
     if (tog) tog.textContent = this.questCollapsed ? '▾' : '▴';
   },
 
-  dockOnlineBadgeInTopHud() {
-    const badge = document.getElementById('mp-online-badge');
-    const progressBox = document.getElementById('hud-progress-box');
-    const miniNav = document.getElementById('miracle-mini-nav');
-    const isMpActive = Boolean(this.active || window.isMiracleMultiplayerMode);
-    if (progressBox) {
-      progressBox.classList.toggle('hidden', isMpActive);
-    }
-    if (!badge || !progressBox || !progressBox.parentElement) return false;
-    const row = progressBox.parentElement;
-    const badgeBeforeTarget = (isMpActive && miniNav && miniNav.parentElement === row) ? miniNav : progressBox;
-    if (badge.parentElement !== row || badge.nextElementSibling !== badgeBeforeTarget) {
-      row.insertBefore(badge, badgeBeforeTarget);
-    }
-    badge.classList.remove('fixed', 'right-2', 'sm:right-3', 'z-30');
-    badge.classList.add('flex', 'items-center', 'gap-1', 'sm:gap-1.5', 'px-2', 'sm:px-2.5', 'py-1', 'rounded-full', 'bg-slate-900/90', 'border', 'border-emerald-400', 'text-white', 'shadow-lg', 'backdrop-blur-sm', 'pointer-events-auto', 'shrink-0');
-    badge.style.top = '';
-    if (isMpActive && miniNav) {
-      if (miniNav.parentElement !== row || badge.nextElementSibling !== miniNav) {
-        row.insertBefore(miniNav, progressBox);
-      }
-      miniNav.style.cursor = 'pointer';
-      miniNav.title = '목표 방향과 거리 안내 (누르면 하늘 빛기둥 표시)';
-      if (!miniNav.dataset.mpClickBound) {
-        miniNav.dataset.mpClickBound = '1';
-        miniNav.addEventListener('click', () => {
-          if (window.MiracleMultiplayer && window.MiracleMultiplayer.active) {
-            window.MiracleMultiplayer.locateFocusedSite();
-          }
-        });
-      }
-    }
-    return true;
-  },
-
   positionRightHud() {
-    const docked = this.dockOnlineBadgeInTopHud();
     const badge = document.getElementById('mp-online-badge');
     const hud = document.getElementById('miracle-mp-hud');
     const hudTopRight = document.getElementById('hud-top-right');
@@ -839,41 +716,38 @@ const MiracleMultiplayer = {
       const r = hudTopRight.getBoundingClientRect();
       if (r && r.bottom > 0) safeTop = Math.max(44, Math.ceil(r.bottom) + 6);
     }
-    if (badge && !docked) {
+    if (badge) {
       badge.style.top = `${safeTop}px`;
     }
     if (hud) {
-      let hudTopY = safeTop;
-      if (!docked) {
-        hudTopY = safeTop + 32;
-        if (badge && !badge.classList.contains('hidden')) {
-          const br = badge.getBoundingClientRect();
-          if (br && br.bottom > 0) hudTopY = Math.ceil(br.bottom) + 6;
-        }
+      let hudTopY = safeTop + 32;
+      if (badge && !badge.classList.contains('hidden')) {
+        const br = badge.getBoundingClientRect();
+        if (br && br.bottom > 0) hudTopY = Math.ceil(br.bottom) + 6;
       }
       hud.style.top = `${hudTopY}px`;
     }
   },
 
   ensureMultiplayerHUD() {
-    // 1) 항상 화면에 고정되는 [접속자 수 · 방 이름] 전용 상단 배지 (우측 상단 첫 행에 네비게이터 왼쪽으로 도킹!)
+    // 1) 항상 화면에 고정되는 [접속자 수 · 방 이름] 전용 상단 배지 (퀘스트창을 접어도 항상 표시!)
     let badge = document.getElementById('mp-online-badge');
     if (!badge) {
       badge = document.createElement('div');
       badge.id = 'mp-online-badge';
-      badge.className = 'hidden flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-slate-900/90 border border-emerald-400 text-white shadow-lg backdrop-blur-sm pointer-events-auto shrink-0';
+      badge.className = 'hidden fixed right-2 sm:right-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/90 border border-emerald-400 text-white shadow-lg backdrop-blur-sm pointer-events-auto';
+      badge.style.top = '52px';
       badge.innerHTML = `
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-        <span id="mp-online-count-text" class="font-jua text-[10px] sm:text-[11px] text-emerald-200 whitespace-nowrap">접속 중 1명</span>
-        <span id="mp-online-room-text" class="text-[10px] text-slate-300 truncate max-w-[68px] sm:max-w-[84px]">· 광릉내1방</span>
+        <span id="mp-online-count-text" class="font-jua text-[11px] text-emerald-200 whitespace-nowrap">접속 중 1명</span>
+        <span id="mp-online-room-text" class="text-[10px] text-slate-300 truncate max-w-[78px]">· 광릉내1방</span>
         <button type="button" onclick="window.MiracleMultiplayer.exitToOpening()"
                 class="ml-0.5 px-1.5 py-0.5 rounded-full bg-slate-700 hover:bg-slate-600 text-[9px] font-jua text-slate-200 shrink-0">나가기</button>
       `;
       document.body.appendChild(badge);
     }
-    this.dockOnlineBadgeInTopHud();
 
-    // 2) 감정표현 · 인사 시그널 바 (공정 미니창 제거 — 우측 상단 네비게이터 바로 아래 2행 배치)
+    // 2) 컴팩트 공동 퀘스트 미니창 (접기/펼치기 지원 · 향후 다중 공동 퀘스트 확장 대비 구조) + 초소형 감정표현/인사 바
     let hud = document.getElementById('miracle-mp-hud');
     if (hud) {
       this.positionRightHud();
@@ -882,8 +756,29 @@ const MiracleMultiplayer = {
     hud = document.createElement('div');
     hud.id = 'miracle-mp-hud';
     hud.className = 'hidden fixed right-2 sm:right-3 z-20 flex flex-col items-end gap-1 pointer-events-auto';
-    hud.style.top = '50px';
+    hud.style.top = '84px';
     hud.innerHTML = `
+      <div class="w-[170px] sm:w-[186px] p-2 rounded-2xl bg-slate-900/86 border border-emerald-400/85 text-white shadow-lg backdrop-blur-sm text-left">
+        <div class="flex items-center justify-between gap-1 cursor-pointer" onclick="window.MiracleMultiplayer.toggleQuestCard()">
+          <span class="font-jua text-[11px] text-amber-300 truncate">🏗️ 공동#1 반석의 집</span>
+          <button id="mp-quest-toggle" type="button" class="text-[10px] text-slate-300 leading-none px-1">▴</button>
+        </div>
+        <div id="mp-quest-body" class="mt-1 space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-jua">
+            <span class="text-sky-300">🪨 <b id="mp-hud-stone">0/20</b></span>
+            <span class="text-amber-300">🪵 <b id="mp-hud-wood">0/20</b></span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="mp-hud-prog" class="h-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all duration-200" style="width:0%"></div>
+          </div>
+          <div class="flex items-center justify-between gap-1">
+            <span id="mp-hud-carry" class="text-[9px] text-emerald-200 font-bold truncate">🎒 🪨0 · 🪵0</span>
+            <button type="button" onclick="window.MiracleMultiplayer.teleportNearRockSite()"
+                    class="px-1.5 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 font-jua text-[9px] shrink-0">⛰️ 이동</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 초소형 감정표현 · 인사 시그널 바 (누르면 내 캐릭터와 상대방 화면 모두에 말풍선 + 신호 링 전송!) -->
       <div id="mp-emote-bar" class="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-900/85 border border-slate-600/80 shadow">
         <button type="button" title="안녕!" onclick="window.MiracleMultiplayer.sendEmote('👋 안녕!')" class="w-6 h-6 rounded-full hover:bg-slate-700 text-xs flex items-center justify-center">👋</button>
@@ -904,39 +799,23 @@ const MiracleMultiplayer = {
       document.body.appendChild(lb);
     }
 
-    // 4) 채집(나무 도끼질 5회 / 돌 캐기 5회) & 반석 재료 놓기 전용 액션 버튼 (모바일 엄지 조작을 위해 점프 버튼 바로 위 배치)
+    // 4) 채집(나무 도끼질 5회 / 돌 캐기 5회) & 반석 재료 놓기 전용 하단 액션 버튼
     let actWrap = document.getElementById('mp-harvest-btn-wrap');
     if (!actWrap) {
       actWrap = document.createElement('div');
       actWrap.id = 'mp-harvest-btn-wrap';
-      actWrap.className = 'hidden fixed bottom-[6.4rem] sm:bottom-[6.75rem] right-2 sm:right-4 z-30 pointer-events-none';
+      actWrap.className = 'hidden fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-30 pointer-events-auto';
       actWrap.innerHTML = `
         <button id="mp-harvest-btn" type="button"
-                onpointerdown="event.preventDefault(); event.stopPropagation(); if(window.MiracleMultiplayer){window.MiracleMultiplayer._lastHarvestPtrAt=Date.now(); window.MiracleMultiplayer.performContextAction();}"
-                onclick="if(window.MiracleMultiplayer){if(Date.now()-(window.MiracleMultiplayer._lastHarvestPtrAt||0)<350)return; window.MiracleMultiplayer.performContextAction();}"
-                class="mc-btn pointer-events-auto px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 border-2 border-white text-slate-950 font-jua text-xs sm:text-sm shadow-2xl max-w-[68vw] whitespace-nowrap">
+                onclick="window.MiracleMultiplayer.performContextAction()"
+                class="mc-btn px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl">
           🪓 나무 베기 (0/5)
         </button>
       `;
       document.body.appendChild(actWrap);
     }
-    this.dockHarvestBtnWrapNearJump();
     this.positionRightHud();
     return hud;
-  },
-
-  dockHarvestBtnWrapNearJump() {
-    const actWrap = document.getElementById('mp-harvest-btn-wrap');
-    if (!actWrap) return;
-    const az = document.getElementById('action-zone');
-    const jumpBtn = document.getElementById('jump-action-btn');
-    if (az && jumpBtn && actWrap.parentElement !== az) {
-      az.insertBefore(actWrap, jumpBtn);
-      actWrap.classList.remove('fixed', 'bottom-24', 'sm:bottom-28', 'left-1/2', '-translate-x-1/2', 'bottom-[6.4rem]', 'sm:bottom-[6.75rem]', 'right-2', 'sm:right-4', 'pointer-events-auto');
-      actWrap.classList.add('ingame-touch', 'pointer-events-none');
-      const btn = actWrap.querySelector('#mp-harvest-btn');
-      if (btn) btn.classList.add('pointer-events-auto');
-    }
   },
 
   openEntryModal() {
@@ -944,14 +823,7 @@ const MiracleMultiplayer = {
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     this.refreshAllCharacterPortraits();
-    this.updateEntryModalLayout();
     this.selectCharacter(this.selectedCharId, { scroll: true, instant: true, silent: true });
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => {
-        this.updateEntryModalLayout();
-        this.scrollToCharacter(this.selectedCharId, true);
-      });
-    }
   },
 
   closeEntryModal() {
@@ -976,12 +848,11 @@ const MiracleMultiplayer = {
 
     this.active = true;
     window.isMiracleMultiplayerMode = true;
-    if (window.MiracleDayNight) window.MiracleDayNight._qaTimeOverride = false;
 
-    // 멀티플레이 온라인 마을 방 상태 로드 & Pull-Before-Push 클라우드 동기화 시작
+    // 멀티플레이 방 미션 상태 초기화 또는 저장 상태 로드
     this.loadRoomMissionFromLocal();
 
-    // 화면 숨기고 에피소드 4 온라인 마을 입장
+    // 화면 숨기고 에피소드 4 오픈월드 입장 (전용 멀티플레이 모드!)
     ['screen-opening', 'screen-class', 'screen-map'].forEach(id => {
       const el = document.getElementById(id);
       if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
@@ -1012,27 +883,15 @@ const MiracleMultiplayer = {
     }
     if (typeof miracleIsPostResurrection !== 'undefined') miracleIsPostResurrection = true;
 
-    this._localNightLamp = null;
-    this._localNightLampHostRef = null;
-    this._localLampLightSrc = null;
-    window.__ep4PlayerHoldingNightLamp = false;
-    this._localHarvestBag = null;
-    this._localHarvestBagHostRef = null;
-    this._localHarvestBagLastGood = undefined;
-    window.__ep4PlayerHarvestBag = '';
-
     if (typeof buildMiracleOpenWorld === 'function') {
       buildMiracleOpenWorld(false);
     }
 
-    // 온라인 마을 북쪽 돌 아치문 앞 중앙 게시판 정면(0, -35.2)에 배치하고, 1세기 상점 거리를 정면으로 바라보게 정렬
-    const sx = 0.0, sz = -35.2;
+    // 멀티플레이 플레이어를 확장 반석 부지 근처(x=50, z=24)에 안전하게 배치
+    const sx = 50, sz = 24;
     const sy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(sx, sz) : 0.25;
     if (typeof playerPos !== 'undefined' && playerPos) {
       playerPos.set(sx, sy, sz);
-      if (typeof playerFacing !== 'undefined') playerFacing = 0;
-      if (typeof cameraYaw !== 'undefined') cameraYaw = Math.PI;
-      if (typeof cameraTargetYaw !== 'undefined') cameraTargetYaw = Math.PI;
       if (typeof playerGroup !== 'undefined' && playerGroup) playerGroup.position.copy(playerPos);
       if (typeof snapCameraToPlayer === 'function') snapCameraToPlayer();
     }
@@ -1043,13 +902,12 @@ const MiracleMultiplayer = {
     if (hud) hud.classList.remove('hidden');
     this.syncHUD();
     this.positionRightHud();
-    if (typeof window.syncMiracleTimeHUD === 'function') window.syncMiracleTimeHUD();
 
     if (typeof playSfx === 'function') playSfx('clear');
     if (typeof showToast === 'function') {
-      showToast(`📌 [${this.roomId}] 입장! 아치문 양쪽 벽면 게시판에서 공동 과업과 마을 소식을 확인하고, 상점 거리로 들어가 보세요!`);
+      showToast(`🌐 [${this.roomId}] 멀티플레이 입장! 나무(5회 도끼질)·돌(5회 채굴)을 각 20개 모아 반석 위의 집을 완성하세요!`);
     }
-    const mpWelcomeFallback = '온라인 마을에 오신 것을 환영해요! 아치문 게시판에서 공동 과업을 확인하고 친구들과 함께 마을을 세워 보세요!';
+    const mpWelcomeFallback = '온라인 마을에 오신 것을 환영해요! 친구들과 함께 나무와 돌을 모아 반석 위의 집을 세워 보세요!';
     if (typeof window.playEp4Voice === 'function') {
       window.playEp4Voice('mp_welcome_01', mpWelcomeFallback, { slot: '__activeNpcAudio' });
     } else if (typeof speakText === 'function') {
@@ -1067,53 +925,10 @@ const MiracleMultiplayer = {
     if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
     if (this.active) {
       this.broadcastMessage({ type: 'leave', peerId: this.peerId });
-      this.deleteMyPlayerFromFirebase(false);
     }
     this.active = false;
     window.isMiracleMultiplayerMode = false;
-    window.__ep4PlayerHoldingNightLamp = false;
-    if (this._localNightLamp && this._localNightLamp.group) {
-      this._localNightLamp.group.visible = false;
-      if (this._localNightLamp.group.parent) this._localNightLamp.group.parent.remove(this._localNightLamp.group);
-    }
-    this._localNightLamp = null;
-    this._localNightLampHostRef = null;
-    this._localLampLightSrc = null;
-    if (this._localHarvestBag) {
-      this._syncCharacterHarvestBagVisual(this._localHarvestBag, null);
-      if (this._localHarvestBag.group && this._localHarvestBag.group.parent) {
-        this._localHarvestBag.group.parent.remove(this._localHarvestBag.group);
-      }
-    }
-    this._localHarvestBag = null;
-    this._localHarvestBagHostRef = null;
-    this._localHarvestBagLastGood = undefined;
-    window.__ep4PlayerHarvestBag = '';
-    if (window.MiracleDayNight) window.MiracleDayNight._qaTimeOverride = false;
-    if (typeof window.syncMiracleTimeHUD === 'function') window.syncMiracleTimeHUD();
     window.selectedMiracleHeroPreset = { preset: 'hero', idx: 0 };
-    if (this._bgHeartbeatId) {
-      clearInterval(this._bgHeartbeatId);
-      this._bgHeartbeatId = null;
-    }
-    this._playersPollInFlight = false;
-    this._myStatePushInFlight = false;
-    this._villageSyncInFlight = false;
-    this._localPetTimer = 0;
-    this._peerCloudObs.clear();
-    if (window.MiracleMpVillage) {
-      if (typeof window.MiracleMpVillage.stopFishingMinigame === 'function') {
-        window.MiracleMpVillage.stopFishingMinigame({ skipReposition: true, skipCamSnap: true });
-      }
-      if (typeof window.MiracleMpVillage.cleanupRandomEventUiAndProps === 'function') {
-        window.MiracleMpVillage.cleanupRandomEventUiAndProps();
-      }
-      window.MiracleMpVillage.localLeadingSheepIds = [];
-      window.MiracleMpVillage.closeJournalModal();
-      window.MiracleMpVillage.closeBulletinModal();
-      if (typeof window.MiracleMpVillage.closeCraftShopModal === 'function') window.MiracleMpVillage.closeCraftShopModal();
-      if (typeof window.MiracleMpVillage.closeTempleOfferModal === 'function') window.MiracleMpVillage.closeTempleOfferModal();
-    }
 
     if (this.channel) {
       try { this.channel.close(); } catch (e) {}
@@ -1129,24 +944,9 @@ const MiracleMultiplayer = {
       if (sr.mesh && typeof worldGroup !== 'undefined' && worldGroup) worldGroup.remove(sr.mesh);
     });
     this.signalRings = [];
-    this.lightPillars.forEach(lp => {
-      if (lp.group && typeof worldGroup !== 'undefined' && worldGroup) worldGroup.remove(lp.group);
-    });
-    this.lightPillars = [];
 
     const badge = document.getElementById('mp-online-badge');
     if (badge) badge.classList.add('hidden');
-    const progressBox = document.getElementById('hud-progress-box');
-    if (progressBox) progressBox.classList.remove('hidden');
-    const miniNav = document.getElementById('miracle-mini-nav');
-    const hudTopRight = document.getElementById('hud-top-right');
-    if (miniNav) {
-      miniNav.style.cursor = '';
-      miniNav.title = '목표 방향과 거리 안내';
-      if (hudTopRight && miniNav.parentElement !== hudTopRight) {
-        hudTopRight.appendChild(miniNav);
-      }
-    }
     const lb = document.getElementById('mp-local-bubble');
     if (lb) lb.classList.add('hidden');
     const hud = document.getElementById('miracle-mp-hud');
@@ -1156,9 +956,6 @@ const MiracleMultiplayer = {
     if (typeof window.updateMiracleMiniNavigatorUI === 'function') {
       window.updateMiracleMiniNavigatorUI({ visible: false });
     }
-    if (typeof updateMiracleNotebookHudBadge === 'function') {
-      updateMiracleNotebookHudBadge();
-    }
   },
 
   getRoomStorageKey() {
@@ -1166,10 +963,6 @@ const MiracleMultiplayer = {
   },
 
   loadRoomMissionFromLocal() {
-    if (window.MiracleMpVillage && typeof window.MiracleMpVillage.initRoom === 'function') {
-      window.MiracleMpVillage.initRoom(this.roomId);
-      return;
-    }
     this.mission.stoneDeposited = 0;
     this.mission.woodDeposited = 0;
     this.mission.carryStone = 0;
@@ -1190,10 +983,6 @@ const MiracleMultiplayer = {
   },
 
   saveRoomMissionToLocal() {
-    if (window.MiracleMpVillage && typeof window.MiracleMpVillage.saveLocalState === 'function') {
-      window.MiracleMpVillage.saveLocalState();
-      return;
-    }
     try {
       localStorage.setItem(this.getRoomStorageKey(), JSON.stringify({
         stone: this.mission.stoneDeposited,
@@ -1205,10 +994,6 @@ const MiracleMultiplayer = {
   },
 
   resetRockHouseMission() {
-    if (window.MiracleMpVillage && typeof window.MiracleMpVillage.resetRoomVillage === 'function') {
-      window.MiracleMpVillage.resetRoomVillage();
-      return;
-    }
     this.mission.stoneDeposited = 0;
     this.mission.woodDeposited = 0;
     this.mission.carryStone = 0;
@@ -1249,36 +1034,6 @@ const MiracleMultiplayer = {
         }
       });
     }
-    if (!this._lifecycleBound) {
-      this._lifecycleBound = true;
-      window.addEventListener('pagehide', () => {
-        if (this.active) this.deleteMyPlayerFromFirebase(true);
-      });
-      if (typeof document !== 'undefined' && document.addEventListener) {
-        document.addEventListener('visibilitychange', () => {
-          if (this.active && !document.hidden && window.MP_FIREBASE_DB_URL && typeof fetch === 'function') {
-            this.pushMyPlayerStateToFirebase(true);
-            this.pollPlayersFromFirebase();
-          }
-        });
-      }
-    }
-    if (this._bgHeartbeatId) {
-      clearInterval(this._bgHeartbeatId);
-      this._bgHeartbeatId = null;
-    }
-    this._playersPollTimer = 0;
-    this._myStatePushTimer = 0;
-    this._villageSyncTimer = 0;
-    this._peerCloudObs.clear();
-    this._bgHeartbeatId = setInterval(() => {
-      if (this.active && window.MP_FIREBASE_DB_URL && typeof fetch === 'function') {
-        this.pushMyPlayerStateToFirebase(false);
-      }
-    }, 3000);
-    const v = window.MiracleMpVillage;
-    const myKey = v ? v.getMyPlayerKey() : this.peerId;
-    const myRec = v && v.contribs ? v.contribs[myKey] : null;
     this.broadcastMessage({
       type: 'hello',
       peerId: this.peerId,
@@ -1287,18 +1042,8 @@ const MiracleMultiplayer = {
       idx: (window.selectedMiracleHeroPreset && window.selectedMiracleHeroPreset.idx) || 0,
       stone: this.mission.stoneDeposited,
       wood: this.mission.woodDeposited,
-      completed: this.mission.completed,
-      resetEpoch: v ? v.resetEpoch : 0,
-      contribs: myRec ? { [myKey]: myRec } : undefined,
-      footprints: v ? v.footprints : undefined,
-      decorations: v ? v.decorations : undefined,
-      farm: v ? v.farm : undefined
+      completed: this.mission.completed
     });
-    if (window.MP_FIREBASE_DB_URL && typeof fetch === 'function') {
-      this.pushMyPlayerStateToFirebase(true);
-      this.pollPlayersFromFirebase();
-      this.pollVillageFromFirebase();
-    }
   },
 
   broadcastMessage(msg) {
@@ -1310,6 +1055,23 @@ const MiracleMultiplayer = {
     try {
       localStorage.setItem('ep4_mp_evt_' + this.roomId, JSON.stringify(payload));
     } catch (e) {}
+    const fbBase = String(window.MP_FIREBASE_DB_URL || '').replace(/\/+$/, '');
+    if (fbBase && msg && msg.type === 'mission_sync') {
+      const roomKey = encodeURIComponent(this.roomId);
+      try {
+        fetch(`${fbBase}/mp_rooms/${roomKey}/mission.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            stone: this.mission.stoneDeposited,
+            wood: this.mission.woodDeposited,
+            completed: this.mission.completed,
+            reset: Boolean(msg.reset),
+            ts: Date.now()
+          })
+        }).catch(() => {});
+      } catch (e) {}
+    }
   },
 
   handleIncomingMessage(msg) {
@@ -1340,8 +1102,6 @@ const MiracleMultiplayer = {
         const py = typeof msg.y === 'number' ? msg.y : ((typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(px, pz) : 0);
         mesh.position.set(px, py, pz);
         if (typeof worldGroup !== 'undefined' && worldGroup) worldGroup.add(mesh);
-        const nightOilLamp = this._attachNightOilLampToCharacter(mesh, 1.0);
-        const harvestBagProp = this._attachHarvestSlingBagToCharacter(mesh, 1.0);
         const lbl = (typeof createWorldLabel === 'function') ? createWorldLabel(`🟢 ${msg.name || '친구'}`) : null;
         const bub = document.createElement('div');
         bub.className = 'hidden fixed z-30 pointer-events-none px-2.5 py-1 rounded-2xl bg-white text-slate-950 border-2 border-emerald-400 font-jua text-xs shadow-lg whitespace-nowrap';
@@ -1353,44 +1113,18 @@ const MiracleMultiplayer = {
           preset: safePreset,
           idx: msg.idx || 0,
           mesh,
-          nightOilLamp,
-          harvestBagProp,
-          _nightLampLightSrc: null,
-          harvestBag: '',
-          _appliedHarvestBag: undefined,
           label: lbl,
           bubble: bub,
           targetPos: new THREE.Vector3(px, py, pz),
           rotY: msg.rotY || 0,
           chopping: false,
-          petting: false,
-          climbing: false,
-          _climbPhase: 0,
-          fromCloud: Boolean(msg.fromCloud),
           emote: '',
           emoteTimer: 0,
           lastEmoteAt: 0,
           lastSeen: performance.now()
         };
         this.remotePlayers.set(msg.peerId, rp);
-        if (nightOilLamp && window.MiracleDayNight && typeof window.MiracleDayNight.registerNightLightSource === 'function') {
-          rp._nightLampLightSrc = window.MiracleDayNight.registerNightLightSource({
-            getPos: () => (rp && rp.mesh ? rp.mesh.position : null),
-            yOffset: 1.38,
-            intensity: 1.35,
-            color: 0xffad42,
-            distance: 9.0,
-            castShadow: false,
-            phase: ((rp.idx || 0) * 1.1) + 0.7,
-            isActive: () => Boolean(this.active && this.remotePlayers.has(rp.peerId) && rp.nightOilLamp && rp.nightOilLamp.group && rp.nightOilLamp.group.visible)
-          });
-        }
-        const nowWall = Date.now();
-        const prevToastAt = this._recentlySeenPeers.get(msg.peerId) || 0;
-        this._recentlySeenPeers.set(msg.peerId, nowWall);
-        if (typeof showToast === 'function' && (nowWall - prevToastAt > 90000)) {
-          showToast(`👋 ${rp.name} 친구가 [${this.roomId}] 방에 합류했어요!`);
-        }
+        if (typeof showToast === 'function') showToast(`👋 ${rp.name} 친구가 [${this.roomId}] 방에 합류했어요!`);
         this.syncHUD();
       }
       if (typeof msg.x === 'number' && typeof msg.z === 'number') {
@@ -1398,12 +1132,6 @@ const MiracleMultiplayer = {
       }
       if (typeof msg.rotY === 'number') rp.rotY = msg.rotY;
       rp.chopping = Boolean(msg.chopping);
-      rp.petting = Boolean(msg.petting);
-      rp.climbing = Boolean(msg.climbing);
-      const rawHb = (typeof msg.harvestBag === 'string') ? msg.harvestBag : '';
-      rp.harvestBag = (rawHb === 'fish' || rawHb === 'wool' || rawHb === 'wheat' || rawHb === 'milk') ? rawHb : '';
-      rp.leadingSheepIds = Array.isArray(msg.leadingSheepIds) ? msg.leadingSheepIds.slice(0, 6).map(String) : [];
-      if (msg.fromCloud) rp.fromCloud = true;
       rp.lastSeen = performance.now();
 
       // Firebase/상태 패킷에 실려 온 상대방 감정표현 시그널 자동 감지 및 말풍선·링 출력!
@@ -1422,36 +1150,20 @@ const MiracleMultiplayer = {
       }
     }
 
-    if (msg.type === 'village_sync' || msg.type === 'hello') {
-      if (window.MiracleMpVillage && (msg.contribs || msg.footprints || msg.decorations || msg.farm || msg.feastParty || msg.rating || msg.news || typeof msg.resetEpoch === 'number')) {
-        window.MiracleMpVillage.applyRoomSnapshot(msg, { fromCloud: Boolean(msg.fromCloud) });
-      }
-    }
-
-    if (msg.type === 'village_news' && msg.item) {
-      if (window.MiracleMpVillage) {
-        window.MiracleMpVillage.applyRoomSnapshot({ news: [msg.item] }, { fromCloud: false });
-      }
-    }
-
     if (msg.type === 'mission_sync' || msg.type === 'hello') {
       if (typeof msg.stone === 'number' && typeof msg.wood === 'number') {
-        if (window.MiracleMpVillage && msg.fromCloud && !msg.contribs) {
-          window.MiracleMpVillage.applyRoomSnapshot({ mission: msg }, { fromCloud: true });
-        } else if (!window.MiracleMpVillage) {
-          const nextStone = msg.reset ? msg.stone : Math.max(this.mission.stoneDeposited, Math.min(this.mission.stoneReq, msg.stone));
-          const nextWood = msg.reset ? msg.wood : Math.max(this.mission.woodDeposited, Math.min(this.mission.woodReq, msg.wood));
-          const changed = (nextStone !== this.mission.stoneDeposited || nextWood !== this.mission.woodDeposited || Boolean(msg.reset));
-          this.mission.stoneDeposited = nextStone;
-          this.mission.woodDeposited = nextWood;
-          if (msg.reset) this.mission.completed = false;
-          if (changed) {
-            this.saveRoomMissionToLocal();
-            this.rebuildGrandRockHouseVisuals();
-            this.syncHUD();
-            if (!this.mission.completed && this.mission.stoneDeposited >= this.mission.stoneReq && this.mission.woodDeposited >= this.mission.woodReq) {
-              this.completeRockHouseMission();
-            }
+        const nextStone = msg.reset ? msg.stone : Math.max(this.mission.stoneDeposited, Math.min(this.mission.stoneReq, msg.stone));
+        const nextWood = msg.reset ? msg.wood : Math.max(this.mission.woodDeposited, Math.min(this.mission.woodReq, msg.wood));
+        const changed = (nextStone !== this.mission.stoneDeposited || nextWood !== this.mission.woodDeposited || Boolean(msg.reset));
+        this.mission.stoneDeposited = nextStone;
+        this.mission.woodDeposited = nextWood;
+        if (msg.reset) this.mission.completed = false;
+        if (changed) {
+          this.saveRoomMissionToLocal();
+          this.rebuildGrandRockHouseVisuals();
+          this.syncHUD();
+          if (!this.mission.completed && this.mission.stoneDeposited >= this.mission.stoneReq && this.mission.woodDeposited >= this.mission.woodReq) {
+            this.completeRockHouseMission();
           }
         }
       }
@@ -1468,79 +1180,6 @@ const MiracleMultiplayer = {
     this.signalRings.push({ mesh: ring, mat, life: 1.35, maxLife: 1.35 });
   },
 
-  isHereEmoteText(text) {
-    const s = String(text || '');
-    return s.includes('여기로') || s.includes('📍');
-  },
-
-  spawnHereLightPillar(pos, colorHex = 0xfacc15) {
-    if (!pos || typeof worldGroup === 'undefined' || !worldGroup) return null;
-    const pillarH = 42.0;
-    const grp = new THREE.Group();
-    grp.position.set(pos.x, pos.y || 0, pos.z);
-
-    const beamGroup = new THREE.Group();
-    const coreGeo = new THREE.CylinderGeometry(0.24, 0.46, pillarH, 10, 1, true);
-    coreGeo.translate(0, pillarH * 0.5, 0);
-    const coreMat = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.82,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-
-    const auraGeo = new THREE.CylinderGeometry(0.62, 1.08, pillarH, 12, 1, true);
-    auraGeo.translate(0, pillarH * 0.5, 0);
-    const auraMat = new THREE.MeshBasicMaterial({
-      color: colorHex,
-      transparent: true,
-      opacity: 0.36,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    const auraMesh = new THREE.Mesh(auraGeo, auraMat);
-    beamGroup.add(coreMesh, auraMesh);
-    beamGroup.scale.set(1, 0.02, 1);
-
-    const haloMat = new THREE.MeshBasicMaterial({
-      color: colorHex,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    const haloRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.38, 24), haloMat);
-    haloRing.rotation.x = -Math.PI * 0.5;
-    haloRing.position.y = 0.14;
-
-    const motes = [];
-    const moteGeo = new THREE.OctahedronGeometry(0.15, 0);
-    for (let i = 0; i < 6; i++) {
-      const mMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.88, depthWrite: false });
-      const mMesh = new THREE.Mesh(moteGeo, mMat);
-      grp.add(mMesh);
-      motes.push({ mesh: mMesh, mat: mMat, phase: i / 6, angle: (i / 6) * Math.PI * 2 });
-    }
-
-    grp.add(beamGroup, haloRing);
-    worldGroup.add(grp);
-    const entry = {
-      group: grp,
-      beamGroup,
-      coreMat,
-      auraMat,
-      haloMat,
-      haloRing,
-      motes,
-      life: 5.5,
-      maxLife: 5.5
-    };
-    this.lightPillars.push(entry);
-    return entry;
-  },
-
   triggerRemoteEmoteVisual(rp, text, atTs) {
     if (!rp || !text) return;
     rp.emote = text;
@@ -1551,12 +1190,8 @@ const MiracleMultiplayer = {
       rp.bubble.textContent = `💬 ${rp.name}: ${text}`;
       rp.bubble.classList.remove('hidden');
     }
-    const isHere = this.isHereEmoteText(text);
-    if (rp.mesh) {
-      this.spawnEmoteSignalRing(rp.mesh.position, isHere ? 0x38bdf8 : 0x34d399);
-      if (isHere) this.spawnHereLightPillar(rp.mesh.position, 0x38bdf8);
-    }
-    if (typeof playSfx === 'function') playSfx(isHere ? 'boost' : 'switch');
+    if (rp.mesh) this.spawnEmoteSignalRing(rp.mesh.position, 0x34d399);
+    if (typeof playSfx === 'function') playSfx('switch');
     if (typeof showToast === 'function') showToast(`💬 ${rp.name}: ${text}`);
   },
 
@@ -1574,7 +1209,6 @@ const MiracleMultiplayer = {
     if (!this.active) return;
     const nowAt = Date.now();
     const myName = (typeof explorerDisplayName !== 'undefined' && explorerDisplayName) ? explorerDisplayName : (window.explorerName || '대원');
-    const isHere = this.isHereEmoteText(text);
     this.localEmote = { text: String(text || ''), at: nowAt, timer: 3.8 };
     if (window.ep4CharacterAnimator && typeof window.ep4CharacterAnimator.triggerEmote === 'function') {
       window.ep4CharacterAnimator.triggerEmote(this._mapEmoteTextToAnimKind(text), 1.65);
@@ -1586,148 +1220,51 @@ const MiracleMultiplayer = {
     }
     if (typeof playerPos !== 'undefined' && playerPos) {
       this.spawnEmoteSignalRing(playerPos, 0xfacc15);
-      if (isHere) this.spawnHereLightPillar(playerPos, 0xfacc15);
     }
-    if (typeof playSfx === 'function') playSfx(isHere ? 'boost' : 'switch');
-    if (typeof showToast === 'function') {
-      showToast(isHere ? `✨ 하늘에 위치 빛기둥 신호를 띄웠어요! (${myName}: ${text})` : `📡 신호 전송 · ${myName}: ${text}`);
-    }
+    if (typeof playSfx === 'function') playSfx('switch');
+    if (typeof showToast === 'function') showToast(`📡 신호 전송 · ${myName}: ${text}`);
     this.broadcastMessage({ type: 'emote', peerId: this.peerId, name: myName, text, at: nowAt });
-    // Firebase 온라인 릴레이에도 즉시 전송해 다른 기기 친구들이 바로 말풍선과 빛기둥을 볼 수 있게 함!
+    // Firebase 온라인 릴레이에도 즉시 전송해 다른 기기 친구들이 바로 말풍선과 신호를 볼 수 있게 함!
     if (window.MP_FIREBASE_DB_URL && typeof fetch === 'function') {
-      this.pushMyPlayerStateToFirebase(true);
+      this.syncWithFirebaseRelay();
     }
   },
 
   getNavigatorTarget() {
     if (!this.active) return null;
-    const v = window.MiracleMpVillage;
-    if (v) {
-      // 1) 들고 있는 상점 판매용 생산품(양젖/물고기/밀단/양털)이 있으면 해당 상점으로 즉시 안내
-      if (v.GOODS_ORDER && v.GOODS_META) {
-        for (let i = 0; i < v.GOODS_ORDER.length; i++) {
-          const gid = v.GOODS_ORDER[i];
-          if ((v.bag[gid] || 0) > 0) {
-            const meta = v.GOODS_META[gid];
-            const shopProj = v.PROJECTS[meta.shopId];
-            if (shopProj && v.getBuildProgress(meta.shopId).completed) {
-              const sy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(shopProj.pos.x, shopProj.pos.z) : 0.25;
-              return { pos: new THREE.Vector3(shopProj.pos.x, sy, shopProj.pos.z), label: `${shopProj.icon} ${shopProj.name} 납품` };
-            }
-          }
-        }
-      }
-
-      // 2) 성전이 미완공이고 보유 공동기금 달란트가 있으면 성전 헌금함 안내
-      const econ = (typeof v.getEconomySummary === 'function') ? v.getEconomySummary() : null;
-      if (v.areAllBuildsCompleted() && econ) {
-        if (!econ.templeCompleted && econ.availableTalents > 0) {
-          const oPos = v.ACTIVITY_SPOTS.temple.offerPos;
-          const oy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(oPos.x, oPos.z) : 0.25;
-          return { pos: new THREE.Vector3(oPos.x, oy, oPos.z), label: '⛪ 성전 헌금함' };
-        }
-        if (v.isActivityUnlocked('farm')) {
-          const st = v.farm ? (v.farm.step || 0) : 0;
-          if (st === 3 && (v.bag.waterBucket || 0) <= 0) {
-            const wPos = v.ACTIVITY_SPOTS.well.pos;
-            const wy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(wPos.x, wPos.z) : 0.25;
-            return { pos: new THREE.Vector3(wPos.x, wy, wPos.z), label: '💧 야곱의 우물' };
-          }
-          if (st === 2 && (v.bag.seed || 0) <= 0) {
-            const cs = v.ACTIVITY_SPOTS.craft_shop.interactPos;
-            const cy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(cs.x, cs.z) : 0.25;
-            return { pos: new THREE.Vector3(cs.x, cy, cs.z), label: '🪑 공방 (씨앗 구입)' };
-          }
-          const fm = v.ACTIVITY_SPOTS.farm.pos;
-          const fy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(fm.x, fm.z) : 0.25;
-          if (st === 4 && typeof v.getFarmGrowthInfo === 'function') {
-            const gi = v.getFarmGrowthInfo();
-            return { pos: new THREE.Vector3(fm.x, fy, fm.z), label: gi.isRipe ? '🌾 황금 밀 수확!' : `🌱 곡식 자람 (${gi.pct}%)` };
-          }
-          return { pos: new THREE.Vector3(fm.x, fy, fm.z), label: '🌱 5단계 농사 밭' };
-        }
-        const bPos = v.BULLETIN_POS;
-        const by = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(bPos.x, bPos.z) : 0.25;
-        return { pos: new THREE.Vector3(bPos.x, by, bPos.z), label: '📋 아치문 벽면 게시판' };
-      }
-
-      let fid = v.getNextIncompleteBuildId();
-      let proj = v.PROJECTS[fid] || v.PROJECTS.rock_house;
-      let pr = v.getBuildProgress(fid);
-      if ((v.bag.wood > 0 && pr.wood < pr.woodReq) || (v.bag.stone > 0 && pr.stone < pr.stoneReq)) {
-        const sy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(proj.pos.x, proj.pos.z) : 0.25;
-        return { pos: new THREE.Vector3(proj.pos.x, sy, proj.pos.z), label: `${proj.icon} ${proj.name}` };
-      }
-      // 포커스된 현장 외 다른 미완공 현장에 현재 들고 있는 재료가 필요하면 가장 가까운 현장으로 안내
-      if (v.bag.wood > 0 || v.bag.stone > 0) {
-        for (let i = 0; i < v.PROJECT_ORDER.length; i++) {
-          const cid = v.PROJECT_ORDER[i];
-          const cp = v.getBuildProgress(cid);
-          if (!cp.completed && ((v.bag.wood > 0 && cp.wood < cp.woodReq) || (v.bag.stone > 0 && cp.stone < cp.stoneReq))) {
-            const cProj = v.PROJECTS[cid];
-            const cy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(cProj.pos.x, cProj.pos.z) : 0.25;
-            return { pos: new THREE.Vector3(cProj.pos.x, cy, cProj.pos.z), label: `${cProj.icon} ${cProj.name}` };
-          }
-        }
-      }
-      const needStone = Math.max(0, pr.stoneReq - pr.stone);
-      const needWood = Math.max(0, pr.woodReq - pr.wood);
-      const preferKind = (needStone > needWood) ? 'stone' : (needWood > 0 ? 'wood' : 'stone');
-      const nodes = Array.isArray(window.miracleHarvestNodes) ? window.miracleHarvestNodes : [];
-      let best = null, bestD = Infinity;
-      for (let i = 0; i < nodes.length; i++) {
-        const nd = nodes[i];
-        if (!nd || nd.depleted) continue;
-        if (needStone > 0 && needWood > 0 && nd.kind !== preferKind) continue;
-        if (needStone === 0 && nd.kind === 'stone') continue;
-        if (needWood === 0 && nd.kind === 'wood') continue;
-        const d = Math.hypot(playerPos.x - nd.x, playerPos.z - nd.z);
-        if (d < bestD) { bestD = d; best = nd; }
-      }
-      if (best) {
-        return {
-          pos: new THREE.Vector3(best.x, best.y || 0.25, best.z),
-          label: best.kind === 'wood' ? '🪵 가까운 나무' : '🪨 가까운 바위'
-        };
-      }
-      const sy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(proj.pos.x, proj.pos.z) : 0.25;
-      return { pos: new THREE.Vector3(proj.pos.x, sy, proj.pos.z), label: `${proj.icon} ${proj.name}` };
-    }
     const site = window.MIRACLE_GRAND_BEDROCK_POS || { x: 63, z: 18 };
     const sy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(site.x, site.z) : 0.25;
-    return { pos: new THREE.Vector3(site.x, sy, site.z), label: '⛰️ 반석 집터' };
-  },
-
-  locateFocusedSite() {
-    if (!this.active) return;
-    const v = window.MiracleMpVillage;
-    if (v && typeof v.locateBuilding === 'function') {
-      if (v.areAllBuildsCompleted()) {
-        const econ = v.getEconomySummary();
-        if (!econ.templeCompleted) {
-          v.locateBuilding('temple');
-          return;
-        }
-        v.locateBuilding('bulletin');
-        return;
-      }
-      const fid = v.getNextIncompleteBuildId();
-      v.locateBuilding(fid);
-      return;
+    if (this.mission.completed || this.mission.carryStone > 0 || this.mission.carryWood > 0) {
+      return {
+        pos: new THREE.Vector3(site.x, sy, site.z),
+        label: this.mission.completed ? '🏠 반석 위의 집' : '⛰️ 반석 집터'
+      };
     }
-    this.teleportNearRockSite();
-  },
-
-  teleportNearFocusedSite() {
-    return this.locateFocusedSite();
+    const needStone = Math.max(0, this.mission.stoneReq - this.mission.stoneDeposited);
+    const needWood = Math.max(0, this.mission.woodReq - this.mission.woodDeposited);
+    const preferKind = (needStone > needWood) ? 'stone' : (needWood > 0 ? 'wood' : 'stone');
+    const nodes = Array.isArray(window.miracleHarvestNodes) ? window.miracleHarvestNodes : [];
+    let best = null, bestD = Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      const nd = nodes[i];
+      if (!nd || nd.depleted) continue;
+      if (needStone > 0 && needWood > 0 && nd.kind !== preferKind) continue;
+      if (needStone === 0 && nd.kind === 'stone') continue;
+      if (needWood === 0 && nd.kind === 'wood') continue;
+      const d = Math.hypot(playerPos.x - nd.x, playerPos.z - nd.z);
+      if (d < bestD) { bestD = d; best = nd; }
+    }
+    if (best) {
+      return {
+        pos: new THREE.Vector3(best.x, best.y || 0.25, best.z),
+        label: best.kind === 'wood' ? '🪵 가까운 나무' : '🪨 가까운 바위'
+      };
+    }
+    return { pos: new THREE.Vector3(site.x, sy, site.z), label: '⛰️ 반석 집터' };
   },
 
   teleportNearRockSite() {
     if (!this.active) return;
-    if (window.MiracleMpVillage) {
-      window.MiracleMpVillage.teleportToProject('rock_house');
-      return;
-    }
     const site = window.MIRACLE_GRAND_BEDROCK_POS || { x: 63, z: 18 };
     const tx = site.x - 10.5, tz = site.z + 4.0;
     const ty = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(tx, tz) : 0.25;
@@ -1742,19 +1279,42 @@ const MiracleMultiplayer = {
 
   onOpenWorldBuilt() {
     if (!this.active) return;
-    if (window.MiracleMpVillage && typeof window.MiracleMpVillage.onOpenWorldBuilt === 'function') {
-      window.MiracleMpVillage.onOpenWorldBuilt();
-      this.mission.siteGroup = window.MiracleMpVillage.houseSiteGroup;
-      this.mission.houseGroup = window.MiracleMpVillage.houseGroup;
-      this.mission.siteRing = window.MiracleMpVillage.houseRing;
-      this.mission.siteLabel = window.MiracleMpVillage.houseLabel;
-    }
+    const site = window.MIRACLE_GRAND_BEDROCK_POS || { x: 63, z: 18 };
+    const by = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(site.x, site.z) : 0.25;
+
+    const siteGrp = new THREE.Group();
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(6.8, 7.6, 32),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.80 })
+    );
+    ring.rotation.x = -Math.PI * 0.5;
+    ring.position.y = 0.86;
+    siteGrp.add(ring);
+
+    const houseGrp = new THREE.Group();
+    houseGrp.position.y = 0.80;
+    siteGrp.add(houseGrp);
+
+    siteGrp.position.set(site.x, by, site.z);
+    if (typeof worldGroup !== 'undefined' && worldGroup) worldGroup.add(siteGrp);
+
+    if (this.mission.siteLabel) this.mission.siteLabel.remove();
+    const sLbl = (typeof createWorldLabel === 'function')
+      ? createWorldLabel(`🏗️ [협동] 반석 위의 집 (🪨${this.mission.stoneDeposited}/20 · 🪵${this.mission.woodDeposited}/20)`)
+      : null;
+
+    this.mission.siteGroup = siteGrp;
+    this.mission.houseGroup = houseGrp;
+    this.mission.siteRing = ring;
+    this.mission.siteLabel = sLbl;
+    this.mission.builtStage = -1;
 
     // 기존 접속 친구들 메시 다시 부착
     this.remotePlayers.forEach(rp => {
       if (rp.mesh && typeof worldGroup !== 'undefined' && worldGroup) worldGroup.add(rp.mesh);
     });
 
+    this.rebuildGrandRockHouseVisuals();
     this.ensureMultiplayerHUD();
     const badge = document.getElementById('mp-online-badge');
     if (badge) badge.classList.remove('hidden');
@@ -1767,15 +1327,81 @@ const MiracleMultiplayer = {
     if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) {
       guideArrowGroup.visible = false;
     }
-    if (typeof updateMiracleNotebookHudBadge === 'function') {
-      updateMiracleNotebookHudBadge();
-    }
     this.syncHUD();
   },
 
   rebuildGrandRockHouseVisuals() {
-    if (window.MiracleMpVillage && typeof window.MiracleMpVillage.rebuildGrandRockHouseVisuals === 'function') {
-      window.MiracleMpVillage.rebuildGrandRockHouseVisuals();
+    const hGrp = this.mission.houseGroup;
+    if (!hGrp) return;
+    const total = this.mission.stoneDeposited + this.mission.woodDeposited;
+    const done = (this.mission.stoneDeposited >= this.mission.stoneReq && this.mission.woodDeposited >= this.mission.woodReq);
+    const stage = done ? 5 : (total >= 32 ? 4 : (total >= 22 ? 3 : (total >= 12 ? 2 : (total >= 4 ? 1 : 0))));
+    if (stage === this.mission.builtStage) return;
+    this.mission.builtStage = stage;
+
+    while (hGrp.children.length > 0) hGrp.remove(hGrp.children[0]);
+
+    const mkOrg = (w, h, d, col, x, y, z, seed) => {
+      const geo = (typeof createOrganicBoxGeo === 'function')
+        ? createOrganicBoxGeo(w, h, d, seed, 0.06, 0.96, 2)
+        : new THREE.BoxGeometry(w, h, d);
+      return createLowPolyMesh(geo, col, x, y, z, true);
+    };
+
+    // Stage 1: 반석 주춧돌 기초 & 네 모서리 석조 기둥
+    if (stage >= 1) {
+      hGrp.add(mkOrg(8.8, 0.65, 7.2, '#b8a993', 0, 0.32, 0, 910));
+      [[-4.0, -3.2], [4.0, -3.2], [-4.0, 3.2], [4.0, 3.2]].forEach(([px, pz], i) => {
+        hGrp.add(mkOrg(0.95, 2.2, 0.95, '#d4bc94', px, 1.4, pz, 915 + i));
+      });
+    }
+    // Stage 2: 1층 견고한 비정형 석재 벽체 & 아치 목재 문
+    if (stage >= 2) {
+      hGrp.add(mkOrg(8.2, 3.4, 6.6, '#ead8b8', 0, 2.2, 0, 920));
+      hGrp.add(mkOrg(1.9, 2.5, 0.35, '#6b3818', 0, 1.75, 3.35, 922));
+      [-2.6, 2.6].forEach((wx, wi) => {
+        const win = createLowPolyMesh(new THREE.BoxGeometry(1.1, 1.1, 0.22), '#f59e0b', wx, 2.35, 3.32, false);
+        win.userData._emissiveGlow = true;
+        hGrp.add(win);
+      });
+    }
+    // Stage 3: 백향목 지붕 들보 + 1층 옥상 난간 + 측면 석재 계단
+    if (stage >= 3) {
+      hGrp.add(mkOrg(8.8, 0.36, 7.2, '#cfa972', 0, 4.05, 0, 925));
+      for (let b = -3; b <= 3; b++) {
+        const beam = createLowPolyMesh(new THREE.CylinderGeometry(0.12, 0.13, 7.45, 5), '#6b4226', b * 1.15, 3.84, 0, false);
+        beam.rotation.x = Math.PI * 0.5;
+        hGrp.add(beam);
+      }
+      // 동측 외벽 돌계단
+      for (let s = 0; s < 6; s++) {
+        hGrp.add(mkOrg(1.25, 0.42, 0.85, '#c6aa80', 4.85, 0.55 + s * 0.58, 2.2 - s * 0.72, 930 + s));
+      }
+    }
+    // Stage 4: 2층 햇살 다락방 & 아마포 차양
+    if (stage >= 4) {
+      hGrp.add(mkOrg(5.4, 2.8, 4.4, '#f3e5cb', -1.2, 5.55, -0.8, 940));
+      hGrp.add(mkOrg(5.8, 0.32, 4.8, '#d4bc94', -1.2, 7.05, -0.8, 942));
+      const upWin = createLowPolyMesh(new THREE.BoxGeometry(1.3, 1.0, 0.22), '#fde047', -1.2, 5.65, 1.45, false);
+      upWin.userData._emissiveGlow = true;
+      hGrp.add(upWin);
+      if (typeof createOrganicLinenAwningGroup === 'function' && typeof MIRACLE_LINEN_SHADES !== 'undefined') {
+        const awn = createOrganicLinenAwningGroup(3.4, 1.8, MIRACLE_LINEN_SHADES[2], '#6b4226', 945, 0.18, true, 2.3);
+        awn.position.set(2.2, 5.9, 1.2);
+        hGrp.add(awn);
+      }
+    }
+    // Stage 5: 완공된 영광의 반석 위의 집 (황금 지붕 테두리 + 등불 + 감람나무 화분)
+    if (stage >= 5) {
+      hGrp.add(mkOrg(6.0, 0.22, 5.0, '#eab308', -1.2, 7.28, -0.8, 950));
+      [-3.8, 3.8].forEach((lx) => {
+        const pot = createLowPolyMesh(new THREE.CylinderGeometry(0.32, 0.24, 0.45, 6), '#b86232', lx, 0.78, 3.9, false);
+        const bush = createLowPolyMesh(new THREE.DodecahedronGeometry(0.42, 0), '#4d7c0f', lx, 1.24, 3.9, false);
+        hGrp.add(pot, bush);
+      });
+      if (this.mission.siteRing && this.mission.siteRing.material) {
+        this.mission.siteRing.material.color.setHex(0xfacc15);
+      }
     }
   },
 
@@ -1805,179 +1431,40 @@ const MiracleMultiplayer = {
     if (this.harvestCooldown > 0) return;
 
     const tgt = this.nearestTarget;
-    const v = window.MiracleMpVillage;
-    if (v && v.mpFishing && v.mpFishing.active) return;
-    if (tgt.kind === 'bulletin' && v) {
-      if (tgt.boardKind === 'tasks') v.openJournalModal('coop');
-      else v.openBulletinModal();
-      this.harvestCooldown = 0.25;
-      return;
-    }
-
-    if (tgt.kind === 'craft_shop' && v) {
-      if (typeof v.openCraftShopModal === 'function') v.openCraftShopModal();
-      this.harvestCooldown = 0.25;
-      return;
-    }
-
-    if ((tgt.kind === 'deliver_build' || tgt.kind === 'deliver') && v) {
-      const bid = tgt.buildId || 'rock_house';
-      const proj = tgt.project || v.PROJECTS[bid];
-      const res = v.recordDeposit(bid, v.bag.wood, v.bag.stone);
-      if (res.addWood <= 0 && res.addStone <= 0) {
-        if (typeof showToast === 'function') showToast('✨ 이 현장의 필요한 재료를 이미 모두 모았어요!');
+    if (tgt.kind === 'deliver') {
+      const addStone = Math.min(this.mission.carryStone, this.mission.stoneReq - this.mission.stoneDeposited);
+      const addWood = Math.min(this.mission.carryWood, this.mission.woodReq - this.mission.woodDeposited);
+      if (addStone <= 0 && addWood <= 0) {
+        if (typeof showToast === 'function') showToast('✨ 필요한 재료를 모두 모았어요!');
         return;
       }
+      this.mission.stoneDeposited += addStone;
+      this.mission.woodDeposited += addWood;
+      this.mission.carryStone = Math.max(0, this.mission.carryStone - addStone);
+      this.mission.carryWood = Math.max(0, this.mission.carryWood - addWood);
       if (typeof playerChopAnimTimer !== 'undefined') playerChopAnimTimer = 0.35;
       if (typeof playSfx === 'function') playSfx('build');
-      const pos = (proj && proj.pos) ? proj.pos : { x: 63, z: 18 };
-      const py = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(pos.x, pos.z) : 0.25;
-      this.spawnHitParticles(pos.x, py + 1.0, pos.z, '#facc15');
-      if (typeof showToast === 'function' && !res.justCompleted) {
-        const pr = v.getBuildProgress(bid);
-        showToast(`${proj.icon} ${proj.name}에 쌓았어요! (🪵${pr.wood}/${pr.woodReq} · 🪨${pr.stone}/${pr.stoneReq})`);
+      const site = window.MIRACLE_GRAND_BEDROCK_POS || { x: 63, z: 18 };
+      this.spawnHitParticles(site.x, getMiracleOpenWorldGroundHeight(site.x, site.z) + 1.0, site.z, '#facc15');
+      this.saveRoomMissionToLocal();
+      this.rebuildGrandRockHouseVisuals();
+      this.syncHUD();
+      this.broadcastMessage({
+        type: 'mission_sync',
+        peerId: this.peerId,
+        stone: this.mission.stoneDeposited,
+        wood: this.mission.woodDeposited,
+        completed: this.mission.completed
+      });
+
+      if (typeof showToast === 'function') {
+        showToast(`🏗️ 반석 위에 재료를 쌓았어요! (🪨 ${this.mission.stoneDeposited}/20 · 🪵 ${this.mission.woodDeposited}/20)`);
       }
-      this.updateHarvestButtonUI();
+
+      if (!this.mission.completed && this.mission.stoneDeposited >= this.mission.stoneReq && this.mission.woodDeposited >= this.mission.woodReq) {
+        this.completeRockHouseMission();
+      }
       this.harvestCooldown = 0.25;
-      return;
-    }
-
-    if (tgt.kind === 'deliver_goods' && v) {
-      v.deliverGoodsToShop(tgt.shopId);
-      const pos = (tgt.project && tgt.project.pos) ? tgt.project.pos : { x: 0, z: 0 };
-      const py = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(pos.x, pos.z) : 0.25;
-      if (typeof playerChopAnimTimer !== 'undefined') playerChopAnimTimer = 0.28;
-      this.spawnHitParticles(pos.x, py + 1.0, pos.z, '#34d399');
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.25;
-      return;
-    }
-
-    if (tgt.kind === 'offer_temple' && v) {
-      if (typeof v.openTempleOfferModal === 'function') {
-        v.openTempleOfferModal();
-      } else {
-        const res = v.offerTalentsToTemple();
-        if (res.offered > 0) {
-          const op = v.ACTIVITY_SPOTS.temple.offerPos;
-          const oy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(op.x, op.z) : 0.25;
-          this.spawnHitParticles(op.x, oy + 1.2, op.z, '#facc15');
-        }
-      }
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.28;
-      return;
-    }
-
-    if (tgt.kind === 'offer_dorcas' && v) {
-      if (typeof v.openDorcasOfferModal === 'function') {
-        v.openDorcasOfferModal();
-      }
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.28;
-      return;
-    }
-
-    if (tgt.kind === 'fish_spot' && v) {
-      if (typeof v.startFishingMinigame === 'function') {
-        v.startFishingMinigame();
-      } else {
-        const res = v.performFishingAction();
-        if (res.ok) {
-          const fp = v.ACTIVITY_SPOTS.fishing.pos;
-          this.spawnHitParticles(fp.x - 2.2, 0.2, fp.z, '#38bdf8');
-        }
-      }
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.28;
-      return;
-    }
-
-    if (tgt.kind === 'draw_water' && v) {
-      const res = v.performWellWaterAction();
-      if (res.ok) {
-        const wp = v.ACTIVITY_SPOTS.well.pos;
-        const wy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(wp.x, wp.z) : 0.25;
-        this.spawnHitParticles(wp.x, wy + 1.0, wp.z, '#38bdf8');
-      }
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.28;
-      return;
-    }
-
-    if (tgt.kind === 'feast_invite' && v) {
-      v.inviteFeastNeighbors();
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.35;
-      return;
-    }
-
-    if (tgt.kind === 'farm_plot' && v) {
-      const res = v.performFarmAction();
-      if (res.ok) {
-        const fm = v.ACTIVITY_SPOTS.farm.pos;
-        const fy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(fm.x, fm.z) : 0.25;
-        if (typeof playerChopAnimTimer !== 'undefined') playerChopAnimTimer = 0.28;
-        this.spawnHitParticles(fm.x, fy + 0.5, fm.z, tgt.step === 3 ? '#38bdf8' : '#eab308');
-      }
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.26;
-      return;
-    }
-
-    if (tgt.kind === 'sheep_scatter_dropoff' && v) {
-      if (typeof v.deliverLeadingSheepToPen === 'function') {
-        v.deliverLeadingSheepToPen();
-      }
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.28;
-      return;
-    }
-
-    if (tgt.kind === 'sheep_scatter_catch' && v) {
-      const res = (typeof v.catchScatteredSheep === 'function') ? v.catchScatteredSheep(tgt.sheep) : { ok: false };
-      if (res && res.ok && tgt.sheep && tgt.sheep.mesh) {
-        const mp = tgt.sheep.mesh.position;
-        if (typeof playerFacing !== 'undefined' && typeof playerPos !== 'undefined' && playerPos) {
-          playerFacing = Math.atan2(mp.x - playerPos.x, mp.z - playerPos.z);
-        }
-        this._localPetTimer = 0.65;
-        if (window.ep4CharacterAnimator && typeof window.ep4CharacterAnimator.triggerEmote === 'function') {
-          window.ep4CharacterAnimator.triggerEmote('pet_sheep', 0.65);
-        }
-        this.spawnHitParticles(mp.x, mp.y + 0.7, mp.z, '#fde047');
-      }
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.25;
-      return;
-    }
-
-    if (tgt.kind === 'sheep_care' && v) {
-      const res = v.performPastureAction(tgt.sheep);
-      if (res.ok && tgt.sheep && tgt.sheep.mesh) {
-        const mp = tgt.sheep.mesh.position;
-        if (typeof playerFacing !== 'undefined' && typeof playerPos !== 'undefined' && playerPos) {
-          playerFacing = Math.atan2(mp.x - playerPos.x, mp.z - playerPos.z);
-        }
-        // 도끼질 대신 양을 부드럽게 어루만지며 돌보는 모션 재생
-        this._localPetTimer = 1.05;
-        if (window.ep4CharacterAnimator && typeof window.ep4CharacterAnimator.triggerEmote === 'function') {
-          window.ep4CharacterAnimator.triggerEmote('pet_sheep', 1.05);
-        }
-        this.spawnHitParticles(mp.x, mp.y + 0.7, mp.z, tgt.careKind === 'milk' ? '#f8fafc' : '#fbcfe8');
-      }
-      this.syncHUD();
-      this.updateHarvestButtonUI();
-      this.harvestCooldown = 0.28;
       return;
     }
 
@@ -1986,18 +1473,13 @@ const MiracleMultiplayer = {
     if (!node || node.depleted) return;
 
     const isWood = (node.kind === 'wood');
-    const maxWood = v ? v.maxCarryWood : this.mission.maxCarryEach;
-    const maxStone = v ? v.maxCarryStone : this.mission.maxCarryEach;
-    const curWood = v ? v.bag.wood : this.mission.carryWood;
-    const curStone = v ? v.bag.stone : this.mission.carryStone;
-
-    if (isWood && curWood >= maxWood) {
-      if (typeof showToast === 'function') showToast(`🎒 나무를 가득(${maxWood}개) 들었어요! 반석이나 상점 터에 먼저 쌓아 보세요!`);
+    if (isWood && this.mission.carryWood >= this.mission.maxCarryEach) {
+      if (typeof showToast === 'function') showToast('🎒 나무를 가득(5개) 들었어요! 넓은 반석 부지에 먼저 가져다 놓으세요!');
       if (typeof playSfx === 'function') playSfx('wrong');
       return;
     }
-    if (!isWood && curStone >= maxStone) {
-      if (typeof showToast === 'function') showToast(`🎒 돌을 가득(${maxStone}개) 들었어요! 반석이나 상점 터에 먼저 쌓아 보세요!`);
+    if (!isWood && this.mission.carryStone >= this.mission.maxCarryEach) {
+      if (typeof showToast === 'function') showToast('🎒 돌을 가득(5개) 들었어요! 넓은 반석 부지에 먼저 가져다 놓으세요!');
       if (typeof playSfx === 'function') playSfx('wrong');
       return;
     }
@@ -2007,6 +1489,7 @@ const MiracleMultiplayer = {
     if (typeof playerChopAnimTimer !== 'undefined') playerChopAnimTimer = 0.28;
     if (typeof playSfx === 'function') playSfx(isWood ? 'axe' : 'hammer');
 
+    // 타격 시 나무/바위가 움찔거리는 탄성 피드백 + 파편 파티클
     node.hp = Math.max(0, node.hp - 1);
     const doneHits = node.maxHp - node.hp;
     if (node.mesh) {
@@ -2020,13 +1503,13 @@ const MiracleMultiplayer = {
       node.respawnTimer = 22.0;
       if (node.mesh) node.mesh.visible = false;
       if (isWood) {
-        if (v) { v.bag.wood++; v.saveBagLocal(); } else { this.mission.carryWood++; }
+        this.mission.carryWood++;
         if (typeof playSfx === 'function') playSfx('rescue');
-        if (typeof showToast === 'function') showToast(`🪵 나무 1개 획득! (가방 🪵${v ? v.bag.wood : this.mission.carryWood}/${maxWood}) · 반석·상점 터에 쌓으세요!`);
+        if (typeof showToast === 'function') showToast(`🪵 나무 1개 획득! (들고 있음 🪵${this.mission.carryWood}/${this.mission.maxCarryEach}) · 반석 부지에 쌓으세요!`);
       } else {
-        if (v) { v.bag.stone++; v.saveBagLocal(); } else { this.mission.carryStone++; }
+        this.mission.carryStone++;
         if (typeof playSfx === 'function') playSfx('rescue');
-        if (typeof showToast === 'function') showToast(`🪨 돌 1개 획득! (가방 🪨${v ? v.bag.stone : this.mission.carryStone}/${maxStone}) · 반석·상점 터에 쌓으세요!`);
+        if (typeof showToast === 'function') showToast(`🪨 돌 1개 획득! (들고 있음 🪨${this.mission.carryStone}/${this.mission.maxCarryEach}) · 반석 부지에 쌓으세요!`);
       }
       this.syncHUD();
     } else {
@@ -2038,17 +1521,45 @@ const MiracleMultiplayer = {
   },
 
   completeRockHouseMission() {
-    if (window.MiracleMpVillage) {
-      window.MiracleMpVillage.showCompletionVerseDialog('rock_house');
+    this.mission.completed = true;
+    this.saveRoomMissionToLocal();
+    this.rebuildGrandRockHouseVisuals();
+    this.syncHUD();
+    this.broadcastMessage({
+      type: 'mission_sync',
+      peerId: this.peerId,
+      stone: this.mission.stoneDeposited,
+      wood: this.mission.woodDeposited,
+      completed: true
+    });
+
+    // 완공된 대형 반석 위의 집 안에 갇히지 않도록 전면 안전 지대로 이동
+    const site = window.MIRACLE_GRAND_BEDROCK_POS || { x: 63, z: 18 };
+    const safeX = site.x - 10.5, safeZ = site.z + 5.5;
+    if (typeof playerPos !== 'undefined' && playerPos && Math.hypot(playerPos.x - site.x, playerPos.z - site.z) < 9.0) {
+      playerPos.set(safeX, getMiracleOpenWorldGroundHeight(safeX, safeZ), safeZ);
+      if (typeof playerGroup !== 'undefined' && playerGroup) playerGroup.position.copy(playerPos);
+      if (typeof snapCameraToPlayer === 'function') snapCameraToPlayer();
+    }
+
+    if (typeof playSfx === 'function') playSfx('clear');
+    if (typeof openMiracleDialog === 'function') {
+      openMiracleDialog({
+        speaker: '예수님 · 반석 위의 집 완성!',
+        category: 'word',
+        badgeLabel: '📖 멀티플레이 협동 미션 완료 말씀',
+        text: '"그러므로 누구든지 나의 이 말을 듣고 행하는 자는 그 집을 반석 위에 지은 지혜로운 사람 같으리니 비가 내리고 창수가 나고 바람이 불어 그 집에 부딪치되 무너지지 아니하나니 이는 주추를 반석 위에 놓은 까닭이요" (마태복음 7장 24~25절)',
+        voiceKey: 'mp_rock_house_01',
+        btnText: '🙌 아멘! 반석 위의 집 감상하기',
+        replayText: '🔄 다시 함께 짓기',
+        onReplay: () => this.resetRockHouseMission()
+      });
     }
   },
 
   syncHUD() {
     const cntEl = document.getElementById('mp-online-count-text');
     const rmEl = document.getElementById('mp-online-room-text');
-    const titleEl = document.getElementById('mp-hud-focus-title');
-    const stLblEl = document.getElementById('mp-hud-stone-lbl');
-    const wdLblEl = document.getElementById('mp-hud-wood-lbl');
     const stEl = document.getElementById('mp-hud-stone');
     const wdEl = document.getElementById('mp-hud-wood');
     const progEl = document.getElementById('mp-hud-prog');
@@ -2056,188 +1567,38 @@ const MiracleMultiplayer = {
     const onlineCount = 1 + this.remotePlayers.size;
     if (cntEl) cntEl.textContent = `접속 중 ${onlineCount}명`;
     if (rmEl) rmEl.textContent = `· ${this.roomId}`;
-
-    const v = window.MiracleMpVillage;
-    if (v) {
-      const econ = (typeof v.getEconomySummary === 'function') ? v.getEconomySummary() : { offeredToTemple: 0, templePct: 0, availableTalents: 0, templeCompleted: false };
-      if (v.areAllBuildsCompleted()) {
-        if (titleEl) titleEl.textContent = econ.templeCompleted ? '⛪ 예루살렘 대성전 완공!' : `⛪ 예루살렘 성전 (${econ.templeStage}/${v.TEMPLE_MAX_STAGE || 30}공정)`;
-        if (stLblEl) stLblEl.textContent = '🪙';
-        if (wdLblEl) wdLblEl.textContent = '💰';
-        if (stEl) stEl.textContent = `${econ.offeredToTemple}/${v.TEMPLE_TARGET_TALENTS}`;
-        if (wdEl) wdEl.textContent = `${econ.availableTalents}달란트`;
-        if (progEl) progEl.style.width = `${econ.templePct}%`;
-        if (crEl) {
-          crEl.textContent = `🎒 🐟${v.bag.fish} 🌾${v.bag.wheat} 🥛${v.bag.milk} 🧶${v.bag.wool}`;
-        }
-      } else {
-        const fid = v.getNextIncompleteBuildId();
-        const proj = v.PROJECTS[fid] || v.PROJECTS.rock_house;
-        const pr = v.getBuildProgress(fid);
-        if (titleEl) titleEl.textContent = `${proj.icon} ${proj.name}`;
-        if (stLblEl) stLblEl.textContent = '🪨';
-        if (wdLblEl) wdLblEl.textContent = '🪵';
-        if (stEl) stEl.textContent = `${pr.stone}/${pr.stoneReq}`;
-        if (wdEl) wdEl.textContent = `${pr.wood}/${pr.woodReq}`;
-        if (progEl) progEl.style.width = `${pr.pct}%`;
-        if (crEl) {
-          crEl.textContent = `🎒 🪵${v.bag.wood} 🪨${v.bag.stone} · 🪙${econ.availableTalents}`;
-        }
-      }
-      v.updateAllWorldLabels();
-    } else {
-      if (stLblEl) stLblEl.textContent = '🪨';
-      if (wdLblEl) wdLblEl.textContent = '🪵';
-      if (stEl) stEl.textContent = `${this.mission.stoneDeposited}/${this.mission.stoneReq}`;
-      if (wdEl) wdEl.textContent = `${this.mission.woodDeposited}/${this.mission.woodReq}`;
-      if (progEl) {
-        const pct = Math.min(100, Math.round(((this.mission.stoneDeposited + this.mission.woodDeposited) / (this.mission.stoneReq + this.mission.woodReq)) * 100));
-        progEl.style.width = `${pct}%`;
-      }
-      if (crEl) {
-        crEl.textContent = this.mission.completed
-          ? '🎉 완공 완료!'
-          : `🎒 🪨${this.mission.carryStone} · 🪵${this.mission.carryWood}`;
-      }
+    if (stEl) stEl.textContent = `${this.mission.stoneDeposited}/${this.mission.stoneReq}`;
+    if (wdEl) wdEl.textContent = `${this.mission.woodDeposited}/${this.mission.woodReq}`;
+    if (progEl) {
+      const pct = Math.min(100, Math.round(((this.mission.stoneDeposited + this.mission.woodDeposited) / (this.mission.stoneReq + this.mission.woodReq)) * 100));
+      progEl.style.width = `${pct}%`;
+    }
+    if (crEl) {
+      crEl.textContent = this.mission.completed
+        ? '🎉 완공 완료!'
+        : `🎒 🪨${this.mission.carryStone} · 🪵${this.mission.carryWood}`;
+    }
+    if (this.mission.siteLabel) {
+      this.mission.siteLabel.innerHTML = this.mission.completed
+        ? '🏠✨ [완공] 반석 위에 세운 지혜로운 집!'
+        : `🏗️ [협동] 반석 위의 집 (🪨${this.mission.stoneDeposited}/20 · 🪵${this.mission.woodDeposited}/20)`;
     }
     this.positionRightHud();
   },
 
   updateHarvestButtonUI() {
-    this.dockHarvestBtnWrapNearJump();
     const wrap = document.getElementById('mp-harvest-btn-wrap');
     const btn = document.getElementById('mp-harvest-btn');
     if (!wrap || !btn) return;
-    const v = window.MiracleMpVillage;
-    if (!this.active || !this.nearestTarget || (v && v.mpFishing && v.mpFishing.active) || (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active)) {
+    if (!this.active || !this.nearestTarget || (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active)) {
       wrap.classList.add('hidden');
       return;
     }
     wrap.classList.remove('hidden');
     const tgt = this.nearestTarget;
-    if (tgt.kind === 'bulletin') {
-      btn.textContent = (tgt.boardKind === 'tasks') ? '📋 마을 공동 과업 게시판 보기' : '💬 현재 마을 소식 게시판 보기';
-      btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-amber-300 hover:bg-amber-200 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl';
-    } else if (tgt.kind === 'craft_shop') {
-      btn.textContent = '🪑 [마을살림 공방] 꾸미기·가구·잔치집 구입';
-      btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-amber-300 hover:bg-amber-200 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-pulse';
-    } else if (tgt.kind === 'deliver_build' || tgt.kind === 'deliver') {
-      const proj = tgt.project || (v && v.PROJECTS.rock_house);
-      const cw = v ? v.bag.wood : this.mission.carryWood;
-      const cs = v ? v.bag.stone : this.mission.carryStone;
-      btn.textContent = `${proj ? proj.icon : '🏗️'} ${proj ? proj.name : '반석 위'}에 쌓기! (🪵+${cw} 🪨+${cs})`;
+    if (tgt.kind === 'deliver') {
+      btn.textContent = `🏗️ 반석 위에 쌓기! (🪨+${this.mission.carryStone} 🪵+${this.mission.carryWood})`;
       btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-pulse';
-    } else if (tgt.kind === 'deliver_goods') {
-      const unitPrice = (v && typeof v.getGoodUnitPrice === 'function') ? v.getGoodUnitPrice(tgt.goodId) : tgt.good.price;
-      const isNightShop = Boolean(v && typeof v.isNightTimeNow === 'function' && v.isNightTimeNow());
-      const priceTag = (isNightShop && unitPrice !== tgt.good.price) ? `밤 🪙${unitPrice}` : `개당 🪙${unitPrice}`;
-      btn.textContent = `${tgt.good.icon} ${tgt.project.name}에 납품하기! (${tgt.qty}개 · ${priceTag})`;
-      btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-pulse';
-    } else if (tgt.kind === 'offer_temple') {
-      if (tgt.templeCompleted) {
-        btn.textContent = '⛪ 예루살렘 대성전 완공 완료!';
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-amber-200 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl';
-      } else {
-        btn.textContent = `🪙 성전 헌금하기 (금액 선택 · 보유 🪙${tgt.availableTalents})`;
-        btn.className = tgt.canOffer
-          ? 'mc-btn px-5 py-2.5 rounded-2xl bg-yellow-300 hover:bg-yellow-200 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-pulse'
-          : 'mc-btn px-5 py-2.5 rounded-2xl bg-amber-200 hover:bg-amber-100 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl';
-      }
-    } else if (tgt.kind === 'offer_dorcas') {
-      const dStatus = tgt.status || tgt.dorcasStatus || 'active';
-      const dOffered = Number.isFinite(Number(tgt.offered)) ? Number(tgt.offered) : (Number(tgt.dorcasCycleOffered) || 0);
-      const dTarget = Number.isFinite(Number(tgt.target)) ? Number(tgt.target) : 900;
-      const dDays = Math.max(1, Number(tgt.daysLeft || tgt.dorcasDaysLeft) || 1);
-      const dTalents = Number(tgt.availableTalents) || 0;
-      if (dStatus === 'healed') {
-        btn.textContent = `💝 완치 완료! 다음 도움까지 ${dDays}일 남음`;
-        btn.className = 'mc-btn px-4 py-2.5 rounded-2xl bg-emerald-200 border-2 border-white text-emerald-950 font-jua text-xs sm:text-sm shadow-2xl';
-      } else {
-        btn.textContent = `💝 도르가 헌금하기 (🪙${dOffered}/${dTarget} · 보유 🪙${dTalents})`;
-        btn.className = tgt.canOffer
-          ? 'mc-btn px-4 py-2.5 rounded-2xl bg-rose-400 hover:bg-rose-300 border-2 border-white text-white font-jua text-xs sm:text-sm shadow-2xl animate-pulse'
-          : 'mc-btn px-4 py-2.5 rounded-2xl bg-rose-200 hover:bg-rose-100 border-2 border-white text-rose-950 font-jua text-xs sm:text-sm shadow-2xl';
-      }
-    } else if (tgt.kind === 'fish_spot') {
-      if (!tgt.unlocked) {
-        btn.textContent = '🔒 생선 가게 완공 시 낚시터 해금';
-        btn.className = 'mc-btn px-4 py-2.5 rounded-2xl bg-slate-300 border-2 border-white text-slate-800 font-jua text-xs sm:text-sm shadow-2xl max-w-[68vw] whitespace-nowrap';
-      } else if (tgt.isNight) {
-        btn.textContent = '🌙🎣 갈릴리 밤바다 대어 낚시! (더 빨리 · 2~3마리!)';
-        btn.className = 'mc-btn px-4 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 border-2 border-amber-200 text-white font-jua text-xs sm:text-sm shadow-2xl max-w-[68vw] whitespace-nowrap animate-pulse';
-      } else {
-        btn.textContent = '🎣 갈릴리 바다 낚시 시작!';
-        btn.className = 'mc-btn px-4 py-2.5 rounded-2xl bg-sky-400 hover:bg-sky-300 border-2 border-white text-slate-950 font-jua text-xs sm:text-sm shadow-2xl max-w-[68vw] whitespace-nowrap';
-      }
-    } else if (tgt.kind === 'draw_water') {
-      btn.textContent = tgt.unlocked
-        ? `💧 야곱의 우물 물 긷기 (보유 ${v ? v.bag.waterBucket : 0}/${v ? v.maxCarryWater : 3})`
-        : '🔒 곡물 가게 완공 시 농사용 우물 해금';
-      btn.className = `mc-btn px-5 py-2.5 rounded-2xl ${tgt.unlocked ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' : 'bg-slate-300 text-slate-800'} border-2 border-white font-jua text-sm sm:text-base shadow-2xl`;
-    } else if (tgt.kind === 'feast_invite') {
-      if (tgt.isNight) {
-        btn.textContent = '🌙 밤에는 잔치 손님들이 집에서 쉬고 있어요 (낮에 초청!)';
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-slate-300 border-2 border-white text-slate-800 font-jua text-sm sm:text-base shadow-2xl';
-      } else {
-        btn.textContent = tgt.activeNow
-          ? `🎊 더 많은 이웃 추가 초청하기 (🪙${tgt.cost || 20})`
-          : `🎊 잔치집에 이웃 사람들 초청하기! (🪙${tgt.cost || 20})`;
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-rose-400 hover:bg-rose-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-pulse';
-      }
-    } else if (tgt.kind === 'farm_plot') {
-      if (!tgt.unlocked) {
-        btn.textContent = '🔒 곡물 가게 완공 시 5단계 농사 해금';
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-slate-300 border-2 border-white text-slate-800 font-jua text-sm sm:text-base shadow-2xl';
-      } else {
-        const sub = tgt.subProgress || 0;
-        const gi = (v && typeof v.getFarmGrowthInfo === 'function') ? v.getFarmGrowthInfo() : { isRipe: true, pct: 100, remainSec: 0 };
-        const step4Label = gi.isRipe
-          ? '🌾 황금빛 밀단 수확하기!'
-          : `🌱 곡식 자연 성장 중 (${gi.pct}% · ${gi.remainSec}초 남음)`;
-        const labels = [
-          `🪨 밭 돌 골라내기 (${sub}/3)`,
-          `🌿 가시 넝쿨 치우기 (${sub}/3)`,
-          (v && v.bag.seed > 0) ? `🌱 씨앗 심기 (${sub}/3 · 씨앗 ${v.bag.seed})` : '🪑 마을살림 공방에서 밀 씨앗을 구입해 오세요!',
-          (v && v.bag.waterBucket > 0) ? `💧 우물 물주기 (${sub}/3 · 물 ${v.bag.waterBucket})` : '💧 야곱의 우물에서 물을 길어 오세요!',
-          step4Label
-        ];
-        btn.textContent = labels[tgt.step] || labels[0];
-        btn.className = (tgt.step === 4 && !gi.isRipe)
-          ? 'mc-btn px-5 py-2.5 rounded-2xl bg-lime-200 border-2 border-white text-slate-900 font-jua text-sm sm:text-base shadow-2xl'
-          : 'mc-btn px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl';
-      }
-    } else if (tgt.kind === 'sheep_scatter_dropoff') {
-      btn.textContent = `🐑 언덕 위 목자에게 데려다 주기! (${tgt.count || 1}마리)`;
-      btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-pulse';
-    } else if (tgt.kind === 'sheep_scatter_catch') {
-      const leadCnt = tgt.leadingCount || 0;
-      const maxLead = tgt.maxLead || 4;
-      if (leadCnt >= maxLead) {
-        btn.textContent = `🐑 최대 ${maxLead}마리 인솔 중! 언덕 위 목자에게 데려가세요`;
-        btn.className = 'mc-btn px-4 py-2.5 rounded-2xl bg-amber-200 border-2 border-white text-slate-900 font-jua text-xs sm:text-sm shadow-2xl';
-      } else {
-        btn.textContent = `🐑 길 잃은 양 부르기! (인솔 ${leadCnt}/${maxLead})`;
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-amber-300 hover:bg-amber-200 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-bounce';
-      }
-    } else if (tgt.kind === 'sheep_care') {
-      if (!tgt.unlocked) {
-        btn.textContent = tgt.careKind === 'milk' ? '🔒 양젖 가게 완공 시 해금' : '🔒 옷가게 완공 시 해금';
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-slate-300 border-2 border-white text-slate-800 font-jua text-sm sm:text-base shadow-2xl';
-      } else if (tgt.isNight && tgt.careKind === 'milk') {
-        btn.textContent = '🌙💤 잠든 양 (낮에 양젖 짜기 가능)';
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-slate-700 border-2 border-slate-300 text-slate-100 font-jua text-xs sm:text-sm shadow-2xl';
-      } else if (tgt.sheep && tgt.sheep.cooldown > 0) {
-        btn.textContent = `🐑 쉬는 중 (${Math.ceil(tgt.sheep.cooldown)}초)`;
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-slate-200 border-2 border-white text-slate-700 font-jua text-sm sm:text-base shadow-2xl';
-      } else if (tgt.isNight && tgt.careKind === 'wool') {
-        btn.textContent = tgt.nightWait
-          ? '🌙 조심조심 깎는 중...'
-          : `🌙🧶 잠든 양털 천천히 깎기 (${tgt.nightHits || 0}/3)`;
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-indigo-400 hover:bg-indigo-300 border-2 border-white text-slate-950 font-jua text-xs sm:text-sm shadow-2xl';
-      } else {
-        btn.textContent = tgt.careKind === 'milk' ? '🥛 신선한 양젖 짜기!' : '🧶 포근한 양털 깎기!';
-        btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-amber-300 hover:bg-amber-200 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl';
-      }
     } else if (tgt.kind === 'wood') {
       const done = tgt.node.maxHp - tgt.node.hp;
       btn.textContent = `🪓 나무 도끼질 (${done}/5)`;
@@ -2247,133 +1608,12 @@ const MiracleMultiplayer = {
       btn.textContent = `⛏️ 바위 돌 캐기 (${done}/5)`;
       btn.className = 'mc-btn px-5 py-2.5 rounded-2xl bg-sky-400 hover:bg-sky-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl';
     }
-    btn.classList.add('pointer-events-auto');
-  },
-
-  _attachNightOilLampToCharacter(charRoot, scale = 1.0, rig = null) {
-    if (typeof window.createAncientOilLampProp !== 'function') return null;
-    const rArm = (rig && rig.rArm) || (charRoot && typeof charRoot.getObjectByName === 'function' ? charRoot.getObjectByName('rArm') : null);
-    const rGrip = (rig && rig.rGrip) || (rArm && typeof rArm.getObjectByName === 'function' ? rArm.getObjectByName('gripPoint') : null);
-    const rWrist = (rig && rig.rWrist) || (rArm && typeof rArm.getObjectByName === 'function' ? rArm.getObjectByName('wristPivot') : null);
-    const host = rGrip || rWrist || rArm;
-    if (!host) return null;
-    const lamp = window.createAncientOilLampProp(scale);
-    if (host === rGrip) {
-      lamp.group.position.set(0.01, -0.02, 0.09);
-      lamp.group.rotation.x = 0.68;
-    } else if (host === rWrist) {
-      lamp.group.position.set(0.01, -0.06, 0.09);
-      lamp.group.rotation.x = 0.68;
-    } else {
-      lamp.group.position.set(0.02, -0.44, 0.14);
-      lamp.group.rotation.x = 0.72;
-    }
-    lamp.group.visible = false;
-    host.add(lamp.group);
-    return lamp;
-  },
-
-  _ensureLocalPlayerNightLamp() {
-    if (!this.active || typeof playerLimbs === 'undefined' || !playerLimbs) return;
-    const host = playerLimbs.rGrip || playerLimbs.rWrist || playerLimbs.rArm;
-    if (!host) return;
-    if (!this._localNightLamp || this._localNightLampHostRef !== host) {
-      if (this._localNightLamp && this._localNightLamp.group && this._localNightLamp.group.parent) {
-        this._localNightLamp.group.parent.remove(this._localNightLamp.group);
-      }
-      this._localNightLamp = this._attachNightOilLampToCharacter(null, 1.0, playerLimbs);
-      this._localNightLampHostRef = host;
-    }
-    const dn = window.MiracleDayNight;
-    if (dn && typeof dn.registerNightLightSource === 'function') {
-      const registered = Array.isArray(dn.lightSources) && this._localLampLightSrc && dn.lightSources.includes(this._localLampLightSrc);
-      if (!registered) {
-        this._localLampLightSrc = dn.registerNightLightSource({
-          getPos: () => (typeof playerPos !== 'undefined' && playerPos) ? playerPos : new THREE.Vector3(0, 0, 0),
-          yOffset: 1.38,
-          intensity: 1.85,
-          color: 0xffad42,
-          distance: 11.5,
-          castShadow: false,
-          phase: 0.4,
-          isActive: () => Boolean(this.active && this._localNightLamp && this._localNightLamp.group && this._localNightLamp.group.visible)
-        });
-      }
-    }
-  },
-
-  _attachHarvestSlingBagToCharacter(charRoot, scale = 1.0, rig = null) {
-    if (typeof window.createHarvestSlingBagProp !== 'function') return null;
-    const torsoPivot = (rig && rig.torsoPivot) || (charRoot && typeof charRoot.getObjectByName === 'function' ? charRoot.getObjectByName('torsoPivot') : null);
-    const torsoContent =
-      (torsoPivot && typeof torsoPivot.getObjectByName === 'function' ? torsoPivot.getObjectByName('torsoPivotContent') : null) ||
-      (charRoot && typeof charRoot.getObjectByName === 'function' ? charRoot.getObjectByName('torsoPivotContent') : null) ||
-      (rig && rig.stanceRoot) ||
-      charRoot;
-    if (!torsoContent) return null;
-
-    const bagProp = window.createHarvestSlingBagProp(scale);
-    torsoContent.add(bagProp.group);
-    const searchRoot = torsoPivot || charRoot || torsoContent;
-    bagProp._heroCrossStrap = (searchRoot && typeof searchRoot.getObjectByName === 'function') ? searchRoot.getObjectByName('heroCrossStrap') : null;
-    bagProp._heroHipPouch = (searchRoot && typeof searchRoot.getObjectByName === 'function') ? searchRoot.getObjectByName('heroHipPouch') : null;
-    bagProp.setContent(null);
-    return bagProp;
-  },
-
-  _syncCharacterHarvestBagVisual(bagProp, goodId) {
-    if (!bagProp || typeof bagProp.setContent !== 'function') return null;
-    const activeKey = bagProp.setContent(goodId);
-    const hideDefaultHeroBag = Boolean(activeKey);
-    if (bagProp._heroCrossStrap) bagProp._heroCrossStrap.visible = !hideDefaultHeroBag;
-    if (bagProp._heroHipPouch) bagProp._heroHipPouch.visible = !hideDefaultHeroBag;
-    return activeKey;
-  },
-
-  _ensureLocalPlayerHarvestBag() {
-    if (!this.active || typeof playerLimbs === 'undefined' || !playerLimbs) return;
-    const charRoot = (typeof playerGroup !== 'undefined' && playerGroup) ? playerGroup : null;
-    const torsoPivot = playerLimbs.torsoPivot || (charRoot && typeof charRoot.getObjectByName === 'function' ? charRoot.getObjectByName('torsoPivot') : null);
-    const torsoContent =
-      (torsoPivot && typeof torsoPivot.getObjectByName === 'function' ? torsoPivot.getObjectByName('torsoPivotContent') : null) ||
-      playerLimbs.stanceRoot ||
-      charRoot;
-    if (!torsoContent) return;
-    if (!this._localHarvestBag || this._localHarvestBagHostRef !== torsoContent) {
-      if (this._localHarvestBag) {
-        this._syncCharacterHarvestBagVisual(this._localHarvestBag, null);
-        if (this._localHarvestBag.group && this._localHarvestBag.group.parent) {
-          this._localHarvestBag.group.parent.remove(this._localHarvestBag.group);
-        }
-      }
-      this._localHarvestBag = this._attachHarvestSlingBagToCharacter(charRoot, 1.0, playerLimbs);
-      this._localHarvestBagHostRef = torsoContent;
-      this._localHarvestBagLastGood = undefined;
-    }
   },
 
   updateFrame(dt, now) {
     if (!this.active) return;
 
-    const v = window.MiracleMpVillage;
-    this._ensureLocalPlayerNightLamp();
-    this._ensureLocalPlayerHarvestBag();
-    const activeHarvestGood = (v && typeof v.getActiveHarvestBagGood === 'function') ? (v.getActiveHarvestBagGood() || '') : '';
-    if (this._localHarvestBag && this._localHarvestBagLastGood !== activeHarvestGood) {
-      this._localHarvestBagLastGood = activeHarvestGood;
-      this._syncCharacterHarvestBagVisual(this._localHarvestBag, activeHarvestGood || null);
-    }
-    window.__ep4PlayerHarvestBag = activeHarvestGood;
-    const lampLit = Boolean(window.MiracleDayNight && window.MiracleDayNight.nightFactor > 0.12);
-    const showLocalLamp = lampLit && !(v && v.mpFishing && v.mpFishing.active);
-    if (this._localNightLamp) {
-      this._localNightLamp.group.visible = showLocalLamp;
-      if (showLocalLamp) this._localNightLamp.setLit(true, now, 0.4);
-    }
-    window.__ep4PlayerHoldingNightLamp = showLocalLamp;
-
     if (this.harvestCooldown > 0) this.harvestCooldown = Math.max(0, this.harvestCooldown - dt);
-    if (this._localPetTimer > 0) this._localPetTimer = Math.max(0, this._localPetTimer - dt);
 
     // 1) 채집 파티클 물리 업데이트
     for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -2390,7 +1630,7 @@ const MiracleMultiplayer = {
       }
     }
 
-    // 1-B) 감정표현 신호 링 & '여기로!' 하늘 빛기둥 애니메이션 & 내 말풍선 화면 투영 위치 갱신
+    // 1-B) 감정표현 신호 링 애니메이션 & 내 말풍선 화면 투영 위치 갱신
     for (let i = this.signalRings.length - 1; i >= 0; i--) {
       const sr = this.signalRings[i];
       sr.life -= dt;
@@ -2401,39 +1641,6 @@ const MiracleMultiplayer = {
       if (sr.life <= 0) {
         if (typeof worldGroup !== 'undefined' && worldGroup) worldGroup.remove(sr.mesh);
         this.signalRings.splice(i, 1);
-      }
-    }
-    for (let i = this.lightPillars.length - 1; i >= 0; i--) {
-      const lp = this.lightPillars[i];
-      lp.life -= dt;
-      const elapsed = lp.maxLife - Math.max(0, lp.life);
-      const riseT = Math.min(1, elapsed / 0.45);
-      const easeRise = 1 - Math.pow(1 - riseT, 3);
-      const fadeT = (lp.life < 1.15) ? Math.max(0, lp.life / 1.15) : 1.0;
-      const pulse = 1.0 + Math.sin(elapsed * 5.2) * 0.12;
-      if (lp.beamGroup) {
-        lp.beamGroup.scale.set(pulse, 0.02 + 0.98 * easeRise, pulse);
-      }
-      if (lp.coreMat) lp.coreMat.opacity = 0.82 * fadeT;
-      if (lp.auraMat) lp.auraMat.opacity = 0.36 * fadeT;
-      if (lp.haloMat) lp.haloMat.opacity = 0.85 * fadeT;
-      if (lp.haloRing) {
-        const hSc = 1.0 + (elapsed % 1.2) * 0.45;
-        lp.haloRing.scale.set(hSc, hSc, 1);
-      }
-      if (Array.isArray(lp.motes)) {
-        lp.motes.forEach(mt => {
-          const cyc = (mt.phase + elapsed * 0.55) % 1.0;
-          const a = mt.angle + elapsed * 2.2;
-          const rad = 0.42 + Math.sin(cyc * Math.PI) * 0.24;
-          mt.mesh.position.set(Math.cos(a) * rad, cyc * 18.0 * easeRise + 0.4, Math.sin(a) * rad);
-          mt.mesh.rotation.y += dt * 4.0;
-          mt.mat.opacity = Math.sin(cyc * Math.PI) * 0.90 * fadeT;
-        });
-      }
-      if (lp.life <= 0) {
-        if (lp.group && typeof worldGroup !== 'undefined' && worldGroup) worldGroup.remove(lp.group);
-        this.lightPillars.splice(i, 1);
       }
     }
     const localBub = document.getElementById('mp-local-bubble');
@@ -2453,56 +1660,53 @@ const MiracleMultiplayer = {
       if (this.localEmote.timer <= 0 && localBub) localBub.classList.add('hidden');
     }
 
-    // 2) 채집 노드(나무/외곽 바위) 재생성 & 흔들림 복구 + 온라인 마을 객체 프레임 업데이트 + 가장 가까운 인터랙션 대상 탐색
-    if (v && typeof v.updateFrame === 'function') {
-      v.updateFrame(dt, now);
-    }
-
+    // 2) 채집 노드(나무/외곽 바위) 재생성 & 흔들림 복구 + 가장 가까운 인터랙션 대상 탐색
     const nodes = Array.isArray(window.miracleHarvestNodes) ? window.miracleHarvestNodes : [];
-    const hasBuildsRemaining = v ? !v.areAllBuildsCompleted() : !this.mission.completed;
-    let bestTarget = v ? v.findNearestActionTarget() : null;
-    let bestEdgeDist = Infinity;
+    let bestTarget = null;
+    let bestDist = 4.2;
 
-    for (let i = 0; i < nodes.length; i++) {
-      const nd = nodes[i];
-      if (nd._shakeTimer > 0) {
-        nd._shakeTimer -= dt;
-        if (nd._shakeTimer <= 0 && nd.mesh) {
-          nd.mesh.scale.set(nd.baseScaleX, nd.baseScaleY, nd.baseScaleZ);
-        }
-      }
-      if (nd.depleted) {
-        nd.respawnTimer -= dt;
-        if (nd.respawnTimer <= 0) {
-          nd.depleted = false;
-          nd.hp = nd.maxHp;
-          if (nd.mesh) {
-            nd.mesh.visible = true;
+    // 반석 위의 집 재료 전달 범위 체크 우선 (반석 기반 충돌 외곽 바로 앞에서 쾌적하게 전달!)
+    const site = window.MIRACLE_GRAND_BEDROCK_POS || { x: 63, z: 18 };
+    const distSite = Math.hypot(playerPos.x - site.x, playerPos.z - site.z);
+    if (this.mission.siteLabel && typeof updateWorldLabelPos === 'function') {
+      const sy = getMiracleOpenWorldGroundHeight(site.x, site.z);
+      updateWorldLabelPos(this.mission.siteLabel, new THREE.Vector3(site.x, sy + 2.4, site.z), distSite < 32.0);
+    }
+    if (!this.mission.completed && distSite < 10.6 && (this.mission.carryStone > 0 || this.mission.carryWood > 0)) {
+      bestTarget = { kind: 'deliver', dist: distSite };
+    } else if (!this.mission.completed) {
+      for (let i = 0; i < nodes.length; i++) {
+        const nd = nodes[i];
+        if (nd._shakeTimer > 0) {
+          nd._shakeTimer -= dt;
+          if (nd._shakeTimer <= 0 && nd.mesh) {
             nd.mesh.scale.set(nd.baseScaleX, nd.baseScaleY, nd.baseScaleZ);
           }
         }
-        continue;
-      }
-      if (!bestTarget && hasBuildsRemaining) {
-        const d = Math.hypot(playerPos.x - nd.x, playerPos.z - nd.z);
-        const hRad = nd.hitRadius || (nd.kind === 'stone' ? 1.5 : 0.6);
-        const maxD = (nd.kind === 'stone')
-          ? Math.max(2.35, hRad + 1.20)
-          : Math.min(2.45, Math.max(1.95, hRad + 1.45));
-        if (d < maxD) {
-          const edgeDist = Math.max(0, d - hRad);
-          if (edgeDist < bestEdgeDist) {
-            bestEdgeDist = edgeDist;
-            bestTarget = { kind: nd.kind, node: nd, dist: d };
+        if (nd.depleted) {
+          nd.respawnTimer -= dt;
+          if (nd.respawnTimer <= 0) {
+            nd.depleted = false;
+            nd.hp = nd.maxHp;
+            if (nd.mesh) {
+              nd.mesh.visible = true;
+              nd.mesh.scale.set(nd.baseScaleX, nd.baseScaleY, nd.baseScaleZ);
+            }
           }
+          continue;
+        }
+        const d = Math.hypot(playerPos.x - nd.x, playerPos.z - nd.z);
+        if (d < bestDist) {
+          bestDist = d;
+          bestTarget = { kind: nd.kind, node: nd, dist: d };
         }
       }
     }
     this.nearestTarget = bestTarget;
     this.updateHarvestButtonUI();
 
-    // 3) 원격 접속 친구들 아바타 보간 & 타임아웃 정리 (여유 28초 타임아웃)
-    const staleMs = 28000;
+    // 3) 원격 접속 친구들 아바타 보간 & 타임아웃 정리
+    const staleMs = 12000;
     let countChanged = false;
     this.remotePlayers.forEach((rp, pid) => {
       if (now - rp.lastSeen > staleMs) {
@@ -2510,50 +1714,16 @@ const MiracleMultiplayer = {
         if (rp.label) rp.label.remove();
         if (rp.bubble) rp.bubble.remove();
         this.remotePlayers.delete(pid);
-        const obs = this._peerCloudObs.get(pid);
-        if (obs) obs.expired = true;
         countChanged = true;
         return;
       }
       if (rp.mesh) {
-        const prevX = rp.mesh.position.x, prevY = rp.mesh.position.y, prevZ = rp.mesh.position.z;
+        const prevX = rp.mesh.position.x, prevZ = rp.mesh.position.z;
         rp.mesh.position.lerp(rp.targetPos, Math.min(1, dt * 8.0));
         rp.mesh.rotation.y = (typeof lerpAngle === 'function') ? lerpAngle(rp.mesh.rotation.y, rp.rotY, dt * 10.0) : rp.rotY;
         const spd = Math.hypot(rp.mesh.position.x - prevX, rp.mesh.position.z - prevZ) / Math.max(0.001, dt);
-        const vy = (rp.mesh.position.y - prevY) / Math.max(0.001, dt);
-        if (rp.climbing) {
-          if (Math.abs(vy) > 0.08) rp._climbPhase = (rp._climbPhase || 0) + vy * dt * 2.35;
-          const cs = Math.sin(rp._climbPhase || 0);
-          const cc = Math.cos(rp._climbPhase || 0);
-          const u = rp.mesh.userData || {};
-          if (u.lArm) {
-            u.lArm.rotation.x = -1.95 - cs * 0.58;
-            u.lArm.rotation.z = -0.14;
-            if (u.lElbow) u.lElbow.rotation.x = -0.72 + cs * 0.38;
-          }
-          if (u.rArm) {
-            u.rArm.rotation.x = -1.95 + cs * 0.58;
-            u.rArm.rotation.z = 0.14;
-            if (u.rElbow) u.rElbow.rotation.x = -0.72 - cs * 0.38;
-          }
-          if (u.lLeg) {
-            u.lLeg.rotation.x = -0.34 + cs * 0.44;
-            if (u.lKnee) u.lKnee.rotation.x = 0.52 - cs * 0.48;
-          }
-          if (u.rLeg) {
-            u.rLeg.rotation.x = -0.34 - cs * 0.44;
-            if (u.rKnee) u.rKnee.rotation.x = 0.52 + cs * 0.48;
-          }
-          if (u.torsoPivot) {
-            u.torsoPivot.rotation.set(0.10, -cs * 0.10, cc * 0.05);
-          }
-          if (u.head) {
-            u.head.rotation.set(-0.16, cs * 0.06, 0);
-          }
-        } else if (rp.chopping && typeof window.updateDiscipleSmoothPose === 'function') {
+        if (rp.chopping && typeof window.updateDiscipleSmoothPose === 'function') {
           window.updateDiscipleSmoothPose(rp.mesh, dt, now, 'chop', { skipBodyOffset: true });
-        } else if (rp.petting && typeof window.updateDiscipleSmoothPose === 'function') {
-          window.updateDiscipleSmoothPose(rp.mesh, dt, now, 'pet_sheep', { skipBodyOffset: true });
         } else if (rp.emoteTimer > 2.2 && typeof window.updateDiscipleSmoothPose === 'function') {
           window.updateDiscipleSmoothPose(rp.mesh, dt, now, this._mapEmoteTextToAnimKind(rp.emote), { skipBodyOffset: true });
         } else if (typeof window.applyMiracleNpcLimbAnimation === 'function') {
@@ -2572,40 +1742,6 @@ const MiracleMultiplayer = {
             u.lArm.rotation.x = rp.chopping ? (-1.6 + Math.sin(now * 0.045) * 0.9) : (-sw * 0.55);
             u.rArm.rotation.x = sw * 0.55;
           }
-        }
-        if (rp.nightOilLamp) {
-          const dn = window.MiracleDayNight;
-          if (dn && typeof dn.registerNightLightSource === 'function') {
-            const rpReg = Array.isArray(dn.lightSources) && rp._nightLampLightSrc && dn.lightSources.includes(rp._nightLampLightSrc);
-            if (!rpReg) {
-              rp._nightLampLightSrc = dn.registerNightLightSource({
-                getPos: () => (rp && rp.mesh ? rp.mesh.position : null),
-                yOffset: 1.38,
-                intensity: 1.35,
-                color: 0xffad42,
-                distance: 9.0,
-                castShadow: false,
-                phase: ((rp.idx || 0) * 1.1) + 0.7,
-                isActive: () => Boolean(this.active && this.remotePlayers.has(rp.peerId) && rp.nightOilLamp && rp.nightOilLamp.group && rp.nightOilLamp.group.visible)
-              });
-            }
-          }
-          rp.nightOilLamp.group.visible = lampLit;
-          if (lampLit) {
-            rp.nightOilLamp.setLit(true, now, (rp.idx || 0) * 1.1);
-            if (!rp.climbing && !rp.chopping && !rp.petting && !(rp.emoteTimer > 2.2) && rp.mesh) {
-              const rArmNode = (rp.mesh.userData && rp.mesh.userData.rArm) || (typeof rp.mesh.getObjectByName === 'function' ? rp.mesh.getObjectByName('rArm') : null);
-              if (rArmNode) {
-                rArmNode.rotation.x = -0.56;
-                const rElb = typeof rArmNode.getObjectByName === 'function' ? rArmNode.getObjectByName('elbowPivot') : null;
-                if (rElb) rElb.rotation.x = -0.34;
-              }
-            }
-          }
-        }
-        if (rp.harvestBagProp && rp._appliedHarvestBag !== rp.harvestBag) {
-          rp._appliedHarvestBag = rp.harvestBag;
-          this._syncCharacterHarvestBagVisual(rp.harvestBagProp, rp.harvestBag || null);
         }
         if (rp.emoteTimer > 0) {
           rp.emoteTimer -= dt;
@@ -2633,7 +1769,7 @@ const MiracleMultiplayer = {
     });
     if (countChanged) this.syncHUD();
 
-    // 4) 내 위치·상태 주기적 송신 (BroadcastChannel 120ms + 독립 3채널 Firebase REST 동기화)
+    // 4) 내 위치·상태 주기적 송신 (BroadcastChannel 120ms 주기 + 선택적 Firebase REST 450ms 주기)
     this.syncTimer += dt;
     if (this.syncTimer >= 0.12) {
       this.syncTimer = 0;
@@ -2649,258 +1785,52 @@ const MiracleMultiplayer = {
         y: Number(playerPos.y.toFixed(2)),
         z: Number(playerPos.z.toFixed(2)),
         rotY: Number((typeof playerFacing !== 'undefined' ? playerFacing : 0).toFixed(2)),
-        chopping: Boolean(typeof playerChopAnimTimer !== 'undefined' && playerChopAnimTimer > 0),
-        petting: Boolean(this._localPetTimer > 0),
-        climbing: Boolean(typeof window !== 'undefined' && window.__ep4LadderState),
-        harvestBag: activeHarvestGood,
-        leadingSheepIds: (v && Array.isArray(v.localLeadingSheepIds)) ? v.localLeadingSheepIds.slice(0, 6) : []
+        chopping: Boolean(typeof playerChopAnimTimer !== 'undefined' && playerChopAnimTimer > 0)
       });
     }
 
+    // 선택적 Firebase Realtime DB 온라인 동기화 (MP_FIREBASE_DB_URL 설정 시 자동 작동)
     if (window.MP_FIREBASE_DB_URL && typeof fetch === 'function') {
-      this._myStatePushTimer += dt;
-      if (this._myStatePushTimer >= 0.50) {
-        this._myStatePushTimer = 0;
-        this.pushMyPlayerStateToFirebase(false);
-      }
-      this._playersPollTimer += dt;
-      if (this._playersPollTimer >= 0.55) {
-        this._playersPollTimer = 0;
-        this.pollPlayersFromFirebase();
-      }
-      this._villageSyncTimer += dt;
-      if (this._villageSyncTimer >= 3.0) {
-        this._villageSyncTimer = 0;
-        this.pollVillageFromFirebase();
+      this.remoteSyncTimer += dt;
+      if (this.remoteSyncTimer >= 0.45) {
+        this.remoteSyncTimer = 0;
+        this.syncWithFirebaseRelay();
       }
     }
-  },
-
-  async _fetchWithTimeout(url, options = {}, timeoutMs = 5500) {
-    if (typeof fetch !== 'function') return null;
-    if (typeof AbortController === 'undefined') {
-      return fetch(url, options);
-    }
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => {
-      try { ctrl.abort(); } catch (e) {}
-    }, timeoutMs);
-    try {
-      return await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
-    } finally {
-      clearTimeout(timer);
-    }
-  },
-
-  _updateServerTimeOffsetFromHeader(res) {
-    try {
-      const hdr = res && res.headers && typeof res.headers.get === 'function' ? res.headers.get('Date') : null;
-      if (!hdr) return;
-      const srvMs = Date.parse(hdr);
-      if (Number.isFinite(srvMs)) {
-        this._serverTimeOffsetMs = srvMs - Date.now();
-        this._hasServerTimeOffset = true;
-      }
-    } catch (e) {}
-  },
-
-  _updateServerTimeOffsetFromServerTs(serverTs) {
-    if (typeof serverTs === 'number' && Number.isFinite(serverTs) && serverTs > 1000000000000) {
-      this._serverTimeOffsetMs = serverTs - Date.now();
-      this._hasServerTimeOffset = true;
-    }
-  },
-
-  async pushMyPlayerStateToFirebase(force = false) {
-    const base = String(window.MP_FIREBASE_DB_URL || '').replace(/\/+$/, '');
-    if (!base || !this.active || typeof fetch !== 'function') return false;
-    if (this._myStatePushInFlight) return false;
-    this._myStatePushInFlight = true;
-    try {
-      const roomKey = encodeURIComponent(this.roomId);
-      const myName = (typeof explorerDisplayName !== 'undefined' && explorerDisplayName) ? explorerDisplayName : (window.explorerName || '대원');
-      const sel = window.selectedMiracleHeroPreset || { preset: 'hero', idx: 0 };
-      this._syncSeq = (this._syncSeq || 0) + 1;
-      const payload = {
-        name: myName,
-        preset: sel.preset,
-        idx: sel.idx,
-        x: Number((typeof playerPos !== 'undefined' && playerPos ? playerPos.x : 0).toFixed(2)),
-        y: Number((typeof playerPos !== 'undefined' && playerPos ? playerPos.y : 0).toFixed(2)),
-        z: Number((typeof playerPos !== 'undefined' && playerPos ? playerPos.z : 0).toFixed(2)),
-        rotY: Number((typeof playerFacing !== 'undefined' ? playerFacing : 0).toFixed(2)),
-        chopping: Boolean(typeof playerChopAnimTimer !== 'undefined' && playerChopAnimTimer > 0),
-        petting: Boolean(this._localPetTimer > 0),
-        climbing: Boolean(typeof window !== 'undefined' && window.__ep4LadderState),
-        harvestBag: (typeof window !== 'undefined' && window.__ep4PlayerHarvestBag) ? window.__ep4PlayerHarvestBag : '',
-        leadingSheepIds: (window.MiracleMpVillage && Array.isArray(window.MiracleMpVillage.localLeadingSheepIds)) ? window.MiracleMpVillage.localLeadingSheepIds.slice(0, 6) : [],
-        lastEmote: (this.localEmote && this.localEmote.at) ? { text: this.localEmote.text, at: this.localEmote.at } : null,
-        seq: this._syncSeq,
-        clientTs: Date.now(),
-        ts: { '.sv': 'timestamp' }
-      };
-      const res = await this._fetchWithTimeout(`${base}/mp_rooms/${roomKey}/players/${this.peerId}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }, force ? 6500 : 5000);
-      if (res && res.ok) {
-        this._updateServerTimeOffsetFromHeader(res);
-        try {
-          const saved = await res.json();
-          if (saved && typeof saved.ts === 'number') {
-            this._updateServerTimeOffsetFromServerTs(saved.ts);
-          }
-        } catch (e) {}
-        return true;
-      }
-      return false;
-    } catch (e) {
-      return false;
-    } finally {
-      this._myStatePushInFlight = false;
-    }
-  },
-
-  async pollPlayersFromFirebase() {
-    const base = String(window.MP_FIREBASE_DB_URL || '').replace(/\/+$/, '');
-    if (!base || !this.active || typeof fetch !== 'function') return false;
-    if (this._playersPollInFlight) return false;
-    this._playersPollInFlight = true;
-    try {
-      const roomKey = encodeURIComponent(this.roomId);
-      const res = await this._fetchWithTimeout(`${base}/mp_rooms/${roomKey}/players.json`, {}, 5500);
-      if (!res || !res.ok) return false;
-      this._updateServerTimeOffsetFromHeader(res);
-      const playersObj = await res.json();
-      if (!this.active) return false;
-      const liveMap = (playersObj && typeof playersObj === 'object') ? playersObj : {};
-
-      const serverNow = this._hasServerTimeOffset ? (Date.now() + this._serverTimeOffsetMs) : null;
-      Object.keys(liveMap).forEach(pid => {
-        const p = liveMap[pid];
-        if (!p || typeof p !== 'object' || pid === this.peerId) return;
-
-        const leadKey = Array.isArray(p.leadingSheepIds) ? p.leadingSheepIds.join(',') : '';
-        const posKey = `${p.x}|${p.y}|${p.z}|${p.rotY}|${p.chopping ? 1 : 0}|${p.petting ? 1 : 0}|${leadKey}|${p.lastEmote ? p.lastEmote.at : 0}`;
-        const obs = this._peerCloudObs.get(pid);
-        const wasExpired = Boolean(obs && obs.expired);
-        const changed = Boolean(obs && (
-          (p.seq !== undefined && p.seq !== obs.lastSeq) ||
-          (typeof p.ts === 'number' && p.ts !== obs.lastTs) ||
-          posKey !== obs.lastPosKey
-        ));
-        this._peerCloudObs.set(pid, {
-          lastSeq: p.seq,
-          lastTs: p.ts,
-          lastPosKey: posKey,
-          missingPolls: 0,
-          expired: wasExpired && !changed
-        });
-
-        let freshByServerClock = false;
-        if (typeof p.ts === 'number') {
-          if (serverNow !== null) {
-            freshByServerClock = Math.abs(serverNow - p.ts) <= 24000;
-          } else {
-            freshByServerClock = Math.abs(Date.now() - p.ts) <= 22000;
-          }
-        }
-
-        // 기기 시계가 틀려도 seq/posKey가 갱신되면 즉시 생존 판정; 한번 만료된 미갱신 좀비는 재소환 차단
-        if (changed || (!wasExpired && freshByServerClock)) {
-          if (this.remotePlayers.has(pid) && !changed) {
-            // 기존 피어가 이미 존재하고 직전 폴링과 완전히 동일하다면 lastSeen 강제 연장 없이 위치만 반영
-            return;
-          }
-          this.handleIncomingMessage(Object.assign({
-            type: 'state',
-            peerId: pid,
-            roomId: this.roomId,
-            fromCloud: true
-          }, p));
-        }
-      });
-
-      // 명시적 퇴장(DELETE)으로 사라진 클라우드 피어는 2회 연속 부재 시 즉시 정리
-      let removedAny = false;
-      const toRemove = [];
-      this.remotePlayers.forEach((rp, pid) => {
-        if (rp.fromCloud && !(pid in liveMap)) {
-          const obs = this._peerCloudObs.get(pid) || { missingPolls: 0 };
-          obs.missingPolls = (obs.missingPolls || 0) + 1;
-          this._peerCloudObs.set(pid, obs);
-          if (obs.missingPolls >= 2) {
-            toRemove.push(pid);
-          }
-        }
-      });
-      toRemove.forEach(pid => {
-        const rp = this.remotePlayers.get(pid);
-        if (rp) {
-          if (rp.mesh && typeof worldGroup !== 'undefined' && worldGroup) worldGroup.remove(rp.mesh);
-          if (rp.label) rp.label.remove();
-          if (rp.bubble) rp.bubble.remove();
-          this.remotePlayers.delete(pid);
-          this._peerCloudObs.delete(pid);
-          removedAny = true;
-        }
-      });
-      if (removedAny) this.syncHUD();
-      return true;
-    } catch (e) {
-      return false;
-    } finally {
-      this._playersPollInFlight = false;
-    }
-  },
-
-  async pollVillageFromFirebase() {
-    const base = String(window.MP_FIREBASE_DB_URL || '').replace(/\/+$/, '');
-    if (!base || !this.active || typeof fetch !== 'function') return false;
-    if (this._villageSyncInFlight) return false;
-    this._villageSyncInFlight = true;
-    try {
-      const roomKey = encodeURIComponent(this.roomId);
-      const v = window.MiracleMpVillage;
-      const res = await this._fetchWithTimeout(`${base}/mp_rooms/${roomKey}.json`, {}, 6500);
-      const data = res && res.ok ? await res.json() : null;
-      if (data && v && typeof v.applyRoomSnapshot === 'function') {
-        v.applyRoomSnapshot(data, { fromCloud: true });
-      } else if (v) {
-        v.firebaseHydrated = true;
-      }
-      if (data && data.mission) {
-        this.handleIncomingMessage(Object.assign({ type: 'mission_sync', peerId: 'relay', roomId: this.roomId, fromCloud: true }, data.mission));
-      }
-      if (v && v.firebaseHydrated && v.contribDirty) {
-        await v.syncMyContribToCloud();
-      }
-      return true;
-    } catch (e) {
-      return false;
-    } finally {
-      this._villageSyncInFlight = false;
-    }
-  },
-
-  deleteMyPlayerFromFirebase(useKeepalive = false) {
-    const base = String(window.MP_FIREBASE_DB_URL || '').replace(/\/+$/, '');
-    if (!base || typeof fetch !== 'function') return;
-    try {
-      const roomKey = encodeURIComponent(this.roomId);
-      fetch(`${base}/mp_rooms/${roomKey}/players/${this.peerId}.json`, {
-        method: 'DELETE',
-        keepalive: Boolean(useKeepalive)
-      }).catch(() => {});
-    } catch (e) {}
   },
 
   async syncWithFirebaseRelay() {
-    await Promise.all([
-      this.pushMyPlayerStateToFirebase(true),
-      this.pollPlayersFromFirebase()
-    ]);
+    const base = String(window.MP_FIREBASE_DB_URL || '').replace(/\/+$/, '');
+    if (!base) return;
+    const roomKey = encodeURIComponent(this.roomId);
+    const myName = (typeof explorerDisplayName !== 'undefined' && explorerDisplayName) ? explorerDisplayName : (window.explorerName || '대원');
+    const sel = window.selectedMiracleHeroPreset || { preset: 'hero', idx: 0 };
+    try {
+      await fetch(`${base}/mp_rooms/${roomKey}/players/${this.peerId}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: myName, preset: sel.preset, idx: sel.idx,
+          x: Number(playerPos.x.toFixed(2)), y: Number(playerPos.y.toFixed(2)), z: Number(playerPos.z.toFixed(2)),
+          rotY: Number((typeof playerFacing !== 'undefined' ? playerFacing : 0).toFixed(2)),
+          chopping: Boolean(typeof playerChopAnimTimer !== 'undefined' && playerChopAnimTimer > 0),
+          lastEmote: (this.localEmote && this.localEmote.at) ? { text: this.localEmote.text, at: this.localEmote.at } : null,
+          ts: Date.now()
+        })
+      });
+      const res = await fetch(`${base}/mp_rooms/${roomKey}.json`);
+      const data = await res.json();
+      if (data && data.players) {
+        Object.keys(data.players).forEach(pid => {
+          const p = data.players[pid];
+          if (!p || pid === this.peerId || Date.now() - (p.ts || 0) > 15000) return;
+          this.handleIncomingMessage(Object.assign({ type: 'state', peerId: pid, roomId: this.roomId }, p));
+        });
+      }
+      if (data && data.mission) {
+        this.handleIncomingMessage(Object.assign({ type: 'mission_sync', peerId: 'relay', roomId: this.roomId }, data.mission));
+      }
+    } catch (e) {}
   }
 };
 window.MiracleMultiplayer = MiracleMultiplayer;
