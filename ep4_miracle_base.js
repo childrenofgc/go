@@ -4,8 +4,26 @@
 // - 확장된 오픈월드 지형 고도 계산기(넓어진 골고다 언덕 포함) 및 소프트 로우 폴리곤 자연물 팩토리
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_base = '3.5.3';
-window.EP4_VOICE_VOLUME = 0.75; // <== 추가 (0.0 ~ 1.0 사이로 조절)
+window.__GAME_BUILD_VERSIONS__.ep4_base = '3.26.0';
+window.EP4_VOICE_VOLUME = 0.75;
+window.EP4_VOICE_CONFIG = window.EP4_VOICE_CONFIG || {
+  mode: 'auto', // 'auto' | 'manifest'
+  basePath: 'assets/voice/',
+  missingUrls: new Set(),
+  readyKeys: new Set()
+};
+window.__ep4VoicePlayToken = window.__ep4VoicePlayToken || 0;
+
+window.resolveEp4VoiceUrl = function (voiceKeyOrUrl) {
+  if (!voiceKeyOrUrl) return null;
+  const raw = String(voiceKeyOrUrl).trim();
+  if (!raw) return null;
+  if (raw.includes('/') || /\.(mp3|ogg|wav|m4a)(\?.*)?$/i.test(raw)) {
+    return raw;
+  }
+  const basePath = (window.EP4_VOICE_CONFIG && window.EP4_VOICE_CONFIG.basePath) || 'assets/voice/';
+  return basePath + raw + '.mp3';
+};
 
 // =========================================================================
 // 🎬 [에피소드 4 오프닝 · 엔딩 영상 주소 설정]
@@ -31,11 +49,23 @@ const MIRACLE_SCRIPTURE = {
       ans: 0
     }
   },
+  '1_night': {
+    title: '야간 스테이지 1 클리어! 바람과 바다도 순종하는 분!',
+    desc: '깊은 밤 거센 갈릴리 풍랑 속에서 배의 균형을 지키며 주무시던 예수님을 깨워, 말씀 한마디로 바람과 바다를 잠잠하게 하시는 기적을 목격했어요!',
+    verse: '"예수께서 깨어 바람을 꾸짖으시며 바다더러 이르시되 잠잠하라 고요하라 하시니 바람이 그치고 아주 잔잔하여지더라" (마가복음 4장 39절)',
+    audioUrl: 'assets/voice/ep4_stage01_bible.mp3',
+    btnText: '🗺️ 오픈월드로 돌아가기 ▶',
+    quiz: {
+      q: '퀴즈! 거센 폭풍우가 몰아치던 갈릴리 바다를 예수님은 어떻게 잠잠하게 하셨나요?',
+      opts: ['말씀으로 바람을 꾸짖으시며 잠잠하라 하셨다', '제자들에게 노를 더 빨리 저으라고 하셨다', '비가 그칠 때까지 며칠을 기다리셨다'],
+      ans: 0
+    }
+  },
   2: {
     title: '메인 스테이지 2 클리어! 오병이어로 오천 명을 먹이셨어요!',
     desc: '벳새다 언덕에서 어린아이의 보리떡 5개와 물고기 2마리를 찾아 예수님께 드리고, 모두가 배불리 먹은 뒤 남은 조각 열두 광주리를 거두었어요!',
     verse: '"예수께서 떡을 가져 축사하신 후에 앉아 있는 자들에게 나눠 주시고 물고기도 그렇게 그들의 원대로 주시니라" (요한복음 6장 11절)',
-    audioUrl: 'assets/voice/ep4_stage02_bible.mp3', // ◀◀◀ 1. 여기에 스테이지 2 성경절 음성 추가!
+    audioUrl: 'assets/voice/ep4_stage02_bible.mp3',
     btnText: '🗺️ 오픈월드로 나가 다음 여정 찾기 ▶',
     quiz: {
       q: '퀴즈! 오병이어 기적에서 어린아이가 예수님께 드린 도시락은 무엇이었나요?',
@@ -47,7 +77,7 @@ const MIRACLE_SCRIPTURE = {
     title: '메인 스테이지 3 클리어! 예수님과 함께 걸은 십자가의 길!',
     desc: '예루살렘 거리에서 예수님이 가시는 길을 찾아내고, 지치신 예수님을 대신하여 골고다 언덕까지 십자가를 함께 지고 올라갔어요!',
     verse: '"마침 알렉산더와 루포의 아버지인 구레네 사람 시몬이 시골로부터 와서 지나가는데 그들이 그를 억지로 같이 가게 하여 예수의 십자가를 지우고" (마가복음 15장 21절)',
-    audioUrl: 'assets/voice/ep4_stage03_bible.mp3', // ◀◀◀ 1. 여기에 스테이지 3 성경절 음성 추가!
+    audioUrl: 'assets/voice/ep4_stage03_bible.mp3',
     btnText: '🌅 새벽의 빈 무덤 찾으러 가기 ▶',
     quiz: {
       q: '퀴즈! 골고다 언덕으로 가는 길에 예수님의 십자가를 대신 지고 걸어간 사람은 누구인가요?',
@@ -59,7 +89,7 @@ const MIRACLE_SCRIPTURE = {
     title: '메인 스테이지 4 클리어! 예수님이 다시 살아나셨어요!',
     desc: '안개 낀 새벽 마을 미로에서 사람들의 단서를 모아 무덤을 찾아내고, 돌문이 열린 빈 무덤에서 부활의 기쁜 소식을 들었어요!',
     verse: '"천사가 여자들에게 말하여 이르되 너희는 무서워하지 말라 십자가에 못 박히신 예수를 너희가 찾는 줄을 내가 아노라 그가 여기 계시지 않고 그가 말씀하시던 대로 살아나셨느니라" (마태복음 28장 5~6절)',
-    audioUrl: 'assets/voice/ep4_stage04_bible.mp3', // ◀◀◀ 1. 여기에 스테이지 4 성경절 음성 추가!
+    audioUrl: 'assets/voice/ep4_stage04_bible.mp3',
     btnText: '✨ 부활 이후의 오픈월드 체험하기! ▶',
     quiz: {
       q: '퀴즈! 빈 무덤에 있던 천사는 예수님이 어떻게 되셨다고 알려주었나요?',
@@ -135,7 +165,8 @@ const MIRACLE_NOTEBOOK_DB = (typeof window !== 'undefined' && window.BIBLE_GAME_
     { id: 'mir_loaves',    title: '오병이어로 오천 명을 먹이시다',     verse: '요한복음 6:1~13',   desc: '보리떡 5개와 물고기 2마리로 오천 명을 배불리 먹이고 열두 광주리를 남기신 기적.' },
     { id: 'mir_lepers',    title: '열 명의 나병환자를 깨끗하게 하시다', verse: '누가복음 17:11~19', desc: '제사장에게 보이라 하신 말씀에 순종해 가던 중 열 명이 모두 깨끗함을 받은 기적.' },
     { id: 'mir_fish',      title: '깊은 데로 가서 그물을 내리라',     verse: '누가복음 5:4~7',    desc: '밤새 한 마리도 못 잡았으나 말씀에 의지해 그물을 내리자 배에 가득 차게 잡힌 기적.' },
-    { id: 'mir_resurrect', title: '사망을 이기시고 부활하시다',       verse: '마태복음 28:5~6',   desc: '십자가에서 죽으신 지 사흘 만에 돌무덤을 열고 말씀하신 대로 다시 살아나신 최고의 기적.' }
+    { id: 'mir_resurrect', title: '사망을 이기시고 부활하시다',       verse: '마태복음 28:5~6',   desc: '십자가에서 죽으신 지 사흘 만에 돌무덤을 열고 말씀하신 대로 다시 살아나신 최고의 기적.' },
+    { id: 'mir_nicodemus', title: '밤에 찾아온 니고데모 (거듭남)',   verse: '요한복음 3:3~16',   desc: '로마 군인의 야간 순찰을 피해 밤중에 예수님을 찾아온 니고데모에게 거듭남과 하나님의 사랑을 들려주신 사건.' }
   ],
   parables: [
     { id: 'par_sower',   title: '[비유] 씨 뿌리는 사람의 네 가지 땅', verse: '마태복음 13:1~9',  desc: '길가, 돌밭, 가시떨기, 좋은 땅에 떨어진 씨앗을 통해 하나님의 말씀을 듣는 마음가짐을 가르쳐 주신 비유.' },
@@ -166,14 +197,13 @@ let miracleCollectedIds = new Set();
 let miracleCompletedMissionIds = new Set();
 let _miracleExtraMissionIds = [];
 
-// 에피소드 4 누적 완료 집계 대상 (game_catalog.js 우선 로드 + 폴백)
 const MIRACLE_TRACKED_MISSION_IDS = (typeof window !== 'undefined' && window.BIBLE_GAME_CATALOG && Array.isArray(window.BIBLE_GAME_CATALOG.miracleMissions))
   ? window.BIBLE_GAME_CATALOG.miracleMissions.map(m => m.id)
   : [
   'main_1', 'main_2', 'main_3', 'main_4',
   'ev_cana', 'ev_paralytic', 'ev_children', 'ev_well', 'ev_zacchaeus',
   'ev_samaritan', 'ev_lepers', 'ev_palm', 'ev_washfeet', 'ev_widow',
-  'par_sower', 'par_sheep', 'par_builder', 'par_mustard',
+  'par_sower', 'par_sheep', 'par_builder', 'par_mustard', 'ev_nicodemus',
   'post_emmaus', 'post_thomas', 'post_breakfast'
 ];
 
@@ -193,6 +223,7 @@ const MIRACLE_LEGACY_MISSION_NOTEBOOK_MAP = (typeof window !== 'undefined' && wi
   par_sheep: 'par_sheep',
   par_builder: 'par_builder',
   par_mustard: 'par_mustard',
+  ev_nicodemus: 'mir_nicodemus',
   post_emmaus: 'test_emmaus',
   post_thomas: 'test_thomas',
   post_breakfast: 'test_breakfast'
@@ -255,14 +286,15 @@ function loadMiracleNotebookProgress() {
     if (mc >= 1) miracleMainStagesCleared[1] = true;
     if (mc >= 2) miracleMainStagesCleared[2] = true;
     if (mc >= 3) miracleMainStagesCleared[3] = true;
-    if (mc >= 4 || mp.completed) {
+    if (mc >= 4) miracleMainStagesCleared[4] = true;
+    if (mp.completed || mp.certIssued) {
       miracleMainStagesCleared[1] = true;
       miracleMainStagesCleared[2] = true;
       miracleMainStagesCleared[3] = true;
       miracleMainStagesCleared[4] = true;
       miracleIsPostResurrection = true;
+      miracleAscensionSeen = true;
     }
-    if (mp.completed) miracleAscensionSeen = true;
   }
   // 기존 기록 하위 호환 백필 (소문 NPC와 겹치는 ev_palm 제외)
   [1, 2, 3, 4].forEach(n => {
@@ -378,18 +410,13 @@ function recordMiracleMissionCompleted(missionId, opts = {}) {
 }
 window.recordMiracleMissionCompleted = recordMiracleMissionCompleted;
 
-// 4개 메인 스테이지를 모두 해금(클리어)한 플레이어는 2회차부터 모든 스테이지에 자유 접근
+// 에피소드 4 완주자(또는 멀티플레이)에게만 전체 스테이지·승천 자유 해금 허용
 function isMiracleAllStagesUnlocked() {
-  const allCleared = Boolean(
-    miracleMainStagesCleared[1] &&
-    miracleMainStagesCleared[2] &&
-    miracleMainStagesCleared[3] &&
-    miracleMainStagesCleared[4]
-  );
-  if (allCleared || miracleAscensionSeen) return true;
+  if (window.__mpAdminBypassUnlock === true || window.isMiracleMultiplayerMode === true) return true;
+  if (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen) return true;
   if (typeof playerProgressData !== 'undefined' && playerProgressData.miracle) {
     const mp = playerProgressData.miracle;
-    if (mp.completed || (mp.maxClearedStage || 0) >= 4) return true;
+    if (mp.completed || mp.certIssued) return true;
   }
   return false;
 }
@@ -416,12 +443,13 @@ function unlockMiracleNotebookEntry(entryId, silent = false) {
     }
     if (foundItem) {
       playSfx('clock');
-      showToast(`${catLabel} 추가! [${foundItem.title}] (수첩 ${miracleCollectedIds.size}/36)`);
+      showToast(`${catLabel} 추가! [${foundItem.title}] (수첩 ${miracleCollectedIds.size}/${getMiracleNotebookTotalCount()})`);
     }
   }
   return true;
 }
 
+window.getMiracleNotebookTotalCount = getMiracleNotebookTotalCount;
 function getMiracleNotebookTotalCount() {
   return (
     MIRACLE_NOTEBOOK_DB.rumors.length +
@@ -435,11 +463,8 @@ function getMiracleNotebookTotalCount() {
 // -------------------------------------------------------------------------
 // 3. [자동 폴백 & 화면 진단 포함] 오픈월드 BGM 오디오 시스템
 // -------------------------------------------------------------------------
-let _miracleOpenWorldOgg = null;
-let _miracleOggUnlockBound = false;
-let _miracleOggCandidateIdx = 0;
 
-// 숨겨진 이중 확장자나 대소문자, 대체 포맷까지 자동으로 순서대로 시도
+// 낮(기본) BGM 후보
 const MIRACLE_BGM_CANDIDATES = [
   'assets/music/miracle01.ogg',
   'assets/music/miracle01.ogg.mp3',
@@ -448,12 +473,30 @@ const MIRACLE_BGM_CANDIDATES = [
   'assets/music/Miracle01.ogg'
 ];
 
+// 🌙 밤 전용 BGM 후보 추가
+const MIRACLE_NIGHT_BGM_CANDIDATES = [
+  'assets/music/miracle02.ogg',
+  'assets/music/miracle02.mp3',
+  'assets/music/miracle02.wav'
+];
+
+// 변수 중복 선언(Syntax Error) 해결 및 깔끔한 정리
+let _miracleOpenWorldOgg = null;
+let _miracleOggCandidateIdx = 0;
+let _miracleOggUnlockBound = false;
 let _miracleOggBackgroundPaused = false;
 let _miracleOggVisibilityBound = false;
 
+let _miracleNightOgg = null;
+let _miracleNightOggCandidateIdx = 0;
+
+// 오디오 페이드 전환 상태를 관리할 변수 추가
+let _audioFadeInterval = null;
+let _currentBgmType = null;
+
 function canPlayMiracleOpenWorldOgg() {
   if (typeof document !== 'undefined' && document.hidden) return false;
-  if (window.__ep4OpeningVideoActive || window.__ep4EndingVideoActive) return false; // 영상 재생 중에는 터치해도 BGM 켜짐 원천 차단
+  if (window.__ep4OpeningVideoActive || window.__ep4EndingVideoActive) return false;
   if (typeof currentEpisode !== 'undefined' && currentEpisode !== 'miracle') return false;
   if (miracleSubMode !== 'openworld') return false;
   if (typeof isPlaying !== 'undefined' && !isPlaying) return false;
@@ -462,6 +505,7 @@ function canPlayMiracleOpenWorldOgg() {
   return true;
 }
 
+// ☀️ 낮 BGM 오디오 인스턴스 생성 함수
 function getMiracleOpenWorldOgg() {
   if (!_miracleOpenWorldOgg) {
     _miracleOggCandidateIdx = 0;
@@ -471,30 +515,113 @@ function getMiracleOpenWorldOgg() {
     _miracleOpenWorldOgg.volume = 0.65;
 
     _miracleOpenWorldOgg.addEventListener('error', () => {
-      const failedPath = MIRACLE_BGM_CANDIDATES[_miracleOggCandidateIdx];
-      const errCode = _miracleOpenWorldOgg.error ? _miracleOpenWorldOgg.error.code : 0;
-      console.warn(`[EP4 BGM] 로드 실패 (${failedPath}), 에러코드: ${errCode}`);
-
-      // 다음 후보 파일 경로가 있으면 자동으로 재시도
       if (_miracleOggCandidateIdx + 1 < MIRACLE_BGM_CANDIDATES.length) {
         _miracleOggCandidateIdx++;
         _miracleOpenWorldOgg.src = MIRACLE_BGM_CANDIDATES[_miracleOggCandidateIdx];
         _miracleOpenWorldOgg.load();
-        if (canPlayMiracleOpenWorldOgg()) {
+        if (canPlayMiracleOpenWorldOgg() && _currentBgmType === 'day') {
+          _miracleOpenWorldOgg.volume = 0.65; // ⚠️ 에러 복구 시 볼륨 0 고정 방지
           _miracleOpenWorldOgg.play().catch(() => {});
-        }
-      } else {
-        // 모든 후보 경로가 실패했을 때 인게임 화면에 정확한 원인 표시
-        const reason = (errCode === 3 || errCode === 4)
-          ? '파일이 없거나(404) 정식 Ogg 코덱이 아닙니다(확장자만 바꾼 파일인지 확인)'
-          : `오디오 에러코드 ${errCode}`;
-        if (typeof showToast === 'function' && canPlayMiracleOpenWorldOgg()) {
-          showToast(`⚠️ BGM 재생 실패: ${reason} [assets/music/miracle01.ogg]`);
         }
       }
     });
   }
   return _miracleOpenWorldOgg;
+}
+
+// 🌙 밤 BGM 오디오 인스턴스 생성 함수
+function getMiracleNightOgg() {
+  if (!_miracleNightOgg) {
+    _miracleNightOggCandidateIdx = 0;
+    _miracleNightOgg = new Audio(MIRACLE_NIGHT_BGM_CANDIDATES[0]);
+    _miracleNightOgg.loop = true;
+    _miracleNightOgg.preload = 'auto';
+    _miracleNightOgg.volume = 0.65;
+
+    _miracleNightOgg.addEventListener('error', () => {
+      if (_miracleNightOggCandidateIdx + 1 < MIRACLE_NIGHT_BGM_CANDIDATES.length) {
+        _miracleNightOggCandidateIdx++;
+        _miracleNightOgg.src = MIRACLE_NIGHT_BGM_CANDIDATES[_miracleNightOggCandidateIdx];
+        _miracleNightOgg.load();
+        if (canPlayMiracleOpenWorldOgg() && _currentBgmType === 'night') {
+          _miracleNightOgg.volume = 0.65; // ⚠️ 에러 복구 시 볼륨 0 고정 방지
+          _miracleNightOgg.play().catch(() => {});
+        }
+      }
+    });
+  }
+  return _miracleNightOgg;
+}
+
+function playMiracleOpenWorldOgg() {
+  bindMiracleOggUserGestureUnlock();
+
+  if (!canPlayMiracleOpenWorldOgg()) {
+    stopMiracleOpenWorldOgg(false);
+    return;
+  }
+
+  const isNightTime = window.MiracleDayNight && typeof window.MiracleDayNight.isNight === 'function' 
+                      ? window.MiracleDayNight.isNight() 
+                      : false;
+
+  const targetType = isNightTime ? 'night' : 'day';
+  const targetAudio = isNightTime ? getMiracleNightOgg() : getMiracleOpenWorldOgg();
+  const fadingAudio = isNightTime ? getMiracleOpenWorldOgg() : getMiracleNightOgg();
+
+  // 이미 목표 음악이 재생 중이거나 전환 중이면 무시
+  if (_currentBgmType === targetType && !targetAudio.paused) {
+    return;
+  }
+  _currentBgmType = targetType;
+
+  const MAX_VOLUME = 0.65;
+  const FADE_DURATION = 2000;
+  const FADE_STEPS = 50;
+  const totalSteps = FADE_DURATION / FADE_STEPS;
+  const volStep = MAX_VOLUME / totalSteps;
+
+  if (_audioFadeInterval) {
+    clearInterval(_audioFadeInterval);
+    _audioFadeInterval = null;
+  }
+
+  // 목표 음악은 0부터 재생 시작
+  if (targetAudio.paused) {
+    targetAudio.volume = 0;
+    targetAudio.play().catch(err => console.debug('[EP4 BGM] 터치 후 재생 대기:', err.name));
+  }
+
+  let step = 0;
+  _audioFadeInterval = setInterval(() => {
+    step++;
+    
+    // 1) 기존 음악 서서히 줄이기 (재생 중일 때만 작동)
+    if (!fadingAudio.paused) {
+      let nextOut = fadingAudio.volume - volStep;
+      if (nextOut <= 0 || step >= totalSteps) {
+        fadingAudio.pause();
+        fadingAudio.volume = MAX_VOLUME; // 다음번을 위해 볼륨 0.65로 원복
+      } else {
+        fadingAudio.volume = nextOut;
+      }
+    }
+
+    // 2) 목표 음악 서서히 키우기 
+    // ⚠️ 핵심: play() 비동기 딜레이로 인해 paused가 일시적으로 true일 수 있으므로 조건문 없이 무조건 볼륨 상승!
+    let nextIn = targetAudio.volume + volStep;
+    if (nextIn >= MAX_VOLUME || step >= totalSteps) {
+      targetAudio.volume = MAX_VOLUME;
+    } else {
+      targetAudio.volume = nextIn;
+    }
+
+    // 페이드 종료
+    if (step >= totalSteps) {
+      clearInterval(_audioFadeInterval);
+      _audioFadeInterval = null;
+    }
+  }, FADE_STEPS);
 }
 
 function bindMiracleOggVisibilityHandlers() {
@@ -505,9 +632,15 @@ function bindMiracleOggVisibilityHandlers() {
     if (_miracleOpenWorldOgg && !_miracleOpenWorldOgg.paused) {
       _miracleOggBackgroundPaused = true;
       _miracleOpenWorldOgg.pause();
-    } else if (canPlayMiracleOpenWorldOgg()) {
+    }
+    if (_miracleNightOgg && !_miracleNightOgg.paused) {
+      _miracleOggBackgroundPaused = true;
+      _miracleNightOgg.pause();
+    }
+    if (canPlayMiracleOpenWorldOgg()) {
       _miracleOggBackgroundPaused = true;
     }
+    if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
   };
 
   const resumeFromBackground = () => {
@@ -563,26 +696,92 @@ function playMiracleOpenWorldOgg() {
     return;
   }
 
-  const audio = getMiracleOpenWorldOgg();
-  if (audio.paused) {
-    const playPromise = audio.play();
-    if (playPromise !== undefined) {
-      playPromise.catch((err) => {
-        console.debug('[EP4 BGM] 터치 후 재생 대기:', err.name);
-      });
-    }
+  // 현재 밤인지 판별
+  const isNightTime = window.MiracleDayNight && typeof window.MiracleDayNight.isNight === 'function' 
+                      ? window.MiracleDayNight.isNight() 
+                      : false;
+
+  const targetType = isNightTime ? 'night' : 'day';
+  const targetAudio = isNightTime ? getMiracleNightOgg() : getMiracleOpenWorldOgg();
+  const fadingAudio = isNightTime ? getMiracleOpenWorldOgg() : getMiracleNightOgg();
+
+  // 이미 목표 음악이 재생 중이거나 전환 중이면 중복 실행 방지
+  if (_currentBgmType === targetType && !targetAudio.paused) {
+    return;
   }
+  _currentBgmType = targetType;
+
+  // 크로스페이드(서서히 전환) 설정 값
+  const MAX_VOLUME = 0.65;
+  const FADE_DURATION = 2000; // 2초 동안 전환
+  const FADE_STEPS = 50;      // 50ms마다 볼륨 조정
+  const totalSteps = FADE_DURATION / FADE_STEPS;
+  
+  const fadeOutAmount = fadingAudio.volume / totalSteps;
+  const fadeInAmount = MAX_VOLUME / totalSteps;
+
+  if (_audioFadeInterval) {
+    clearInterval(_audioFadeInterval);
+    _audioFadeInterval = null;
+  }
+
+  // 목표 음악 재생 시작
+  if (targetAudio.paused) {
+    targetAudio.volume = 0;
+    targetAudio.play().catch(err => console.debug('[EP4 BGM] 터치 후 재생 대기:', err.name));
+  }
+
+  let step = 0;
+  _audioFadeInterval = setInterval(() => {
+    step++;
+    
+    if (!fadingAudio.paused) {
+      let nextVol = fadingAudio.volume - fadeOutAmount;
+      if (nextVol <= 0 || step >= totalSteps) {
+        fadingAudio.pause();
+        fadingAudio.volume = MAX_VOLUME; // 복원
+      } else {
+        fadingAudio.volume = nextVol;
+      }
+    }
+
+    if (!targetAudio.paused) {
+      let nextVol = targetAudio.volume + fadeInAmount;
+      if (nextVol >= MAX_VOLUME || step >= totalSteps) {
+        targetAudio.volume = MAX_VOLUME;
+      } else {
+        targetAudio.volume = nextVol;
+      }
+    }
+
+    if (step >= totalSteps) {
+      clearInterval(_audioFadeInterval);
+      _audioFadeInterval = null;
+    }
+  }, FADE_STEPS);
 }
 
 function stopMiracleOpenWorldOgg(resetTime = false) {
   if (resetTime) _miracleOggBackgroundPaused = false;
-  if (!_miracleOpenWorldOgg) return;
-  if (!_miracleOpenWorldOgg.paused) {
+  
+  if (_audioFadeInterval) {
+    clearInterval(_audioFadeInterval);
+    _audioFadeInterval = null;
+  }
+  
+  if (_miracleOpenWorldOgg && !_miracleOpenWorldOgg.paused) {
     _miracleOpenWorldOgg.pause();
+    _miracleOpenWorldOgg.volume = 0.65;
+    if (resetTime) _miracleOpenWorldOgg.currentTime = 0;
   }
-  if (resetTime) {
-    _miracleOpenWorldOgg.currentTime = 0;
+  
+  if (_miracleNightOgg && !_miracleNightOgg.paused) {
+    _miracleNightOgg.pause();
+    _miracleNightOgg.volume = 0.65;
+    if (resetTime) _miracleNightOgg.currentTime = 0;
   }
+  
+  _currentBgmType = null;
 }
 window.playMiracleOpenWorldOgg = playMiracleOpenWorldOgg;
 window.stopMiracleOpenWorldOgg = stopMiracleOpenWorldOgg;
@@ -608,12 +807,6 @@ const MIRACLE_BASE_RHYTHM = [
 ];
 
 function scheduleMiracleBgmBeat(ctx, step, st, mode, playing, timeRem, toFreq) {
-  // [추가] 영상 재생 중에는 코드 기반 BGM 스케줄링 자체를 휴면 상태로 강제 전환하여 소리 겹침 방지
-  if (window.__ep4OpeningVideoActive || window.__ep4EndingVideoActive) {
-    stopMiracleOpenWorldOgg(false);
-    return 2500; // 2.5초 대기
-  }
-
   // ✅ [핵심] 오픈월드에서는 Web Audio 오실레이터를 전혀 생성하지 않고 .ogg 스트리밍만 유지!
   if (miracleSubMode === 'openworld') {
     if (!playing || !canPlayMiracleOpenWorldOgg()) {
@@ -691,9 +884,9 @@ function scheduleMiracleBgmBeat(ctx, step, st, mode, playing, timeRem, toFreq) {
     return stepMs;
   }
 
-  // 1-B) 갈릴리 바다 폭풍우(스테이지 1) 긴장 테마
+  // 1-B) 갈릴리 바다 폭풍우(스테이지 1 야간) 및 만선 긴장 테마
   const isStormTension =
-    (miracleSubMode === 'main1_galilee' &&
+    ((miracleSubMode === 'main1_storm_night' || miracleSubMode === 'main1_galilee') &&
       (miracleActiveMiniState.phase === 'storm' || miracleActiveMiniState.phase === 'storm_balance'));
 
   if (isStormTension) {
@@ -771,7 +964,9 @@ function matLowPoly(hexColor, isEmissive = false, opacity = 1.0) {
   if (!miracleLowPolyMatCache[key]) {
     const params = {
       color: hexColor,
-      flatShading: true
+      flatShading: true,
+      shininess: 0,
+      specular: 0x000000
     };
     if (isEmissive) {
       params.emissive = hexColor;
@@ -781,7 +976,7 @@ function matLowPoly(hexColor, isEmissive = false, opacity = 1.0) {
       params.transparent = true;
       params.opacity = opacity;
     }
-    const m = new THREE.MeshLambertMaterial(params);
+    const m = new THREE.MeshPhongMaterial(params);
     m.userData = { _cached: true };
     miracleLowPolyMatCache[key] = m;
   }
@@ -2099,24 +2294,30 @@ function getMiracleMergedVColorMat(bucket) {
   if (!_miracleMergedVColorMats[bucket]) {
     let m;
     if (bucket === 'emissive') {
-      m = new THREE.MeshLambertMaterial({
+      m = new THREE.MeshPhongMaterial({
         color: 0xffffff,
         emissive: 0x452c08,
         vertexColors: true,
-        flatShading: true
+        flatShading: true,
+        shininess: 0,
+        specular: 0x000000
       });
     } else if (bucket === 'doubleSide') {
-      m = new THREE.MeshLambertMaterial({
+      m = new THREE.MeshPhongMaterial({
         color: 0xffffff,
         vertexColors: true,
         flatShading: true,
+        shininess: 0,
+        specular: 0x000000,
         side: THREE.DoubleSide
       });
     } else {
-      m = new THREE.MeshLambertMaterial({
+      m = new THREE.MeshPhongMaterial({
         color: 0xffffff,
         vertexColors: true,
-        flatShading: true
+        flatShading: true,
+        shininess: 0,
+        specular: 0x000000
       });
     }
     m.userData = { _cached: true };
@@ -2521,6 +2722,151 @@ function createBuildingAmphoraProp(scale = 1.0, bodyHex = '#c26533', rimHex = '#
   g.add(foot, belly, neck, rim);
   return g;
 }
+
+// 1세기 목재 보관함 공용 생성기 (닫힌 보관함 & 슬라이딩 뚜껑이 열려 천·토기가 담긴 열린 보관함 지원)
+function createAncientWoodenChestGroup(opts = {}) {
+  const isOpen = Boolean(opts && opts.open);
+  const s = Number(opts && opts.scale) > 0 ? Number(opts.scale) : 1.0;
+  const seed = (opts && typeof opts.seed === 'number') ? opts.seed : 501;
+
+  const g = new THREE.Group();
+  const woodLight = '#be854c';
+  const woodPlank1 = '#a96e3b';
+  const woodPlank2 = '#9a602e';
+  const woodPost = '#7f4c24';
+  const woodDark = '#5b3418';
+  const notchCol = '#472711';
+
+  const mkBox = (bw, bh, bd, col, lx, ly, lz, sd, cast = true) => {
+    const geo = (typeof createOrganicBoxGeo === 'function')
+      ? createOrganicBoxGeo(bw * s, bh * s, bd * s, sd, 0.032, 0.97, 1)
+      : new THREE.BoxGeometry(bw * s, bh * s, bd * s);
+    return createLowPolyMesh(geo, col, lx * s, ly * s, lz * s, cast);
+  };
+
+  // 공통 바닥 4발(다리) + 4모서리 기둥 + 나무 못 + 하단 테두리 프레임 + 측면 손잡이 홈
+  const w = 1.18, d = 0.78, wallH = 0.66;
+  const footH = 0.11;
+  const bodyBaseY = footH;
+
+  [
+    [-w * 0.5 + 0.08, -d * 0.5 + 0.08],
+    [ w * 0.5 - 0.08, -d * 0.5 + 0.08],
+    [-w * 0.5 + 0.08,  d * 0.5 - 0.08],
+    [ w * 0.5 - 0.08,  d * 0.5 - 0.08]
+  ].forEach(([fx, fz], fi) => {
+    g.add(mkBox(0.14, footH + 0.02, 0.14, woodPost, fx, footH * 0.5, fz, seed + fi, true));
+    g.add(mkBox(0.13, wallH + 0.04, 0.13, woodPost, fx, bodyBaseY + wallH * 0.5, fz, seed + 10 + fi, true));
+    // 모서리 위아래 나무 못
+    [bodyBaseY + 0.12, bodyBaseY + wallH - 0.12].forEach((py, pi) => {
+      const szSign = fz >= 0 ? 1 : -1;
+      g.add(createLowPolyMesh(
+        new THREE.BoxGeometry(0.045 * s, 0.045 * s, 0.035 * s),
+        woodDark,
+        fx * s, py * s, (fz + szSign * 0.068) * s, false
+      ));
+    });
+  });
+
+  // 바닥판 & 측면 손잡이 홈(좌우 양 끝)
+  g.add(mkBox(w - 0.08, 0.07, d - 0.08, woodPost, 0, bodyBaseY + 0.035, 0, seed + 20, false));
+  [-1, 1].forEach((sxSign, si) => {
+    g.add(createLowPolyMesh(
+      new THREE.BoxGeometry(0.04 * s, 0.11 * s, 0.24 * s),
+      notchCol,
+      sxSign * (w * 0.5 - 0.015) * s, (bodyBaseY + wallH * 0.64) * s, 0, false
+    ));
+  });
+
+  if (!isOpen) {
+    // [닫힌 보관함] 3단 수평 목재 판재 + 정면 뚜껑 홈 + 다판재 평뚜껑 + 상단 가로 보강대 2줄
+    for (let r = 0; r < 3; r++) {
+      const ry = bodyBaseY + 0.11 + r * 0.21;
+      const rCol = (r % 2 === 0) ? woodPlank1 : woodPlank2;
+      g.add(mkBox(w - 0.04, 0.195, d - 0.06, rCol, 0, ry, 0, seed + 30 + r, true));
+    }
+    // 정면 손잡이 홈
+    g.add(createLowPolyMesh(
+      new THREE.BoxGeometry(0.28 * s, 0.065 * s, 0.04 * s),
+      notchCol,
+      0, (bodyBaseY + wallH - 0.06) * s, (d * 0.5 - 0.012) * s, false
+    ));
+    // 상단 뚜껑 판재 + 가로 보강대 2개 + 나무 못 4개
+    const lidY = bodyBaseY + wallH + 0.038;
+    g.add(mkBox(w + 0.05, 0.078, d + 0.05, woodLight, 0, lidY, 0, seed + 40, true));
+    [-0.36, 0.36].forEach((bx, bi) => {
+      g.add(mkBox(0.11, 0.052, d + 0.07, woodPlank2, bx, lidY + 0.052, 0, seed + 45 + bi, true));
+      [-d * 0.38, d * 0.38].forEach((pz) => {
+        g.add(createLowPolyMesh(
+          new THREE.BoxGeometry(0.045 * s, 0.03 * s, 0.045 * s),
+          woodDark,
+          bx * s, (lidY + 0.082) * s, pz * s, false
+        ));
+      });
+    });
+  } else {
+    // [열린 보관함] 속이 빈 목재 상자 + 오른쪽으로 밀린 슬라이딩 뚜껑 + 개어둔 천·토기 그릇·물병
+    const wallT = 0.085;
+    g.add(
+      // 어두운 내부 바닥
+      mkBox(w - 0.18, 0.05, d - 0.18, woodDark, 0, bodyBaseY + 0.08, 0, seed + 50, false),
+      // 4면 외벽 (앞벽·뒷벽·좌벽·우벽)
+      mkBox(w - 0.06, wallH, wallT, woodPlank1, 0, bodyBaseY + wallH * 0.5,  d * 0.5 - wallT * 0.5 - 0.02, seed + 51, true),
+      mkBox(w - 0.06, wallH, wallT, woodPlank2, 0, bodyBaseY + wallH * 0.5, -d * 0.5 + wallT * 0.5 + 0.02, seed + 52, true),
+      mkBox(wallT, wallH, d - 0.08, woodPlank1, -w * 0.5 + wallT * 0.5 + 0.02, bodyBaseY + wallH * 0.5, 0, seed + 53, true),
+      mkBox(wallT, wallH, d - 0.08, woodPlank2,  w * 0.5 - wallT * 0.5 - 0.02, bodyBaseY + wallH * 0.5, 0, seed + 54, true)
+    );
+    // 정면 손잡이 U자 홈 표시
+    g.add(createLowPolyMesh(
+      new THREE.BoxGeometry(0.28 * s, 0.06 * s, (wallT + 0.02) * s),
+      notchCol,
+      0, (bodyBaseY + wallH - 0.04) * s, (d * 0.5 - wallT * 0.5 - 0.015) * s, false
+    ));
+
+    // 오른쪽으로 약 45% 밀려 열린 슬라이딩 뚜껑
+    const slideX = 0.50;
+    const sLidY = bodyBaseY + wallH + 0.034;
+    g.add(mkBox(w * 0.94, 0.068, d * 0.96, woodLight, slideX, sLidY, 0, seed + 56, true));
+    g.add(createLowPolyMesh(
+      new THREE.BoxGeometry(0.16 * s, 0.032 * s, 0.07 * s),
+      notchCol,
+      (slideX + 0.34) * s, (sLidY + 0.028) * s, 0, false
+    ));
+
+    // 상자 내부 수납품: (1) 개어둔 천 3겹, (2) 테라코타 그릇, (3) 손잡이 물병
+    const floorInY = bodyBaseY + 0.11;
+    const clothCols = ['#dcd0b5', '#eae0ca', '#f2ead8'];
+    clothCols.forEach((cc, ci) => {
+      g.add(mkBox(0.42 - ci * 0.015, 0.085, 0.46 - ci * 0.015, cc, -0.25, floorInY + 0.045 + ci * 0.082, 0.01, seed + 60 + ci, false));
+    });
+    // 테라코타 토기 그릇
+    const bowlY = floorInY + 0.07;
+    g.add(
+      createLowPolyMesh(new THREE.CylinderGeometry(0.145 * s, 0.095 * s, 0.14 * s, 8), '#c86c3e', 0.07 * s, bowlY * s, 0.13 * s, false),
+      createLowPolyMesh(new THREE.CylinderGeometry(0.115 * s, 0.115 * s, 0.03 * s, 8), '#6b3218', 0.07 * s, (bowlY + 0.062) * s, 0.13 * s, false)
+    );
+    // 손잡이 작은 테라코타 물병
+    const jugX = 0.16, jugZ = -0.11;
+    const jugBelly = createLowPolyMesh(new THREE.DodecahedronGeometry(0.115 * s, 0), '#b95e34', jugX * s, (floorInY + 0.13) * s, jugZ * s, false);
+    jugBelly.scale.set(0.95, 1.24, 0.95);
+    const jugNeck = createLowPolyMesh(new THREE.CylinderGeometry(0.052 * s, 0.068 * s, 0.11 * s, 7), '#c4683c', jugX * s, (floorInY + 0.27) * s, jugZ * s, false);
+    const jugRim = createLowPolyMesh(new THREE.TorusGeometry(0.058 * s, 0.016 * s, 4, 7), '#9e4c25', jugX * s, (floorInY + 0.32) * s, jugZ * s, false);
+    jugRim.rotation.x = Math.PI * 0.5;
+    const jugHdl = createLowPolyMesh(new THREE.TorusGeometry(0.062 * s, 0.014 * s, 4, 6, Math.PI), '#9e4c25', (jugX + 0.085) * s, (floorInY + 0.20) * s, jugZ * s, false);
+    jugHdl.rotation.z = -Math.PI * 0.45;
+    g.add(jugBelly, jugNeck, jugRim, jugHdl);
+  }
+
+  g.userData._ancientChest = {
+    open: isOpen,
+    scale: s,
+    width: w * s,
+    height: (isOpen ? (bodyBaseY + wallH) : (bodyBaseY + wallH + 0.08)) * s,
+    depth: d * s
+  };
+  return g;
+}
+window.createAncientWoodenChestGroup = createAncientWoodenChestGroup;
 
 // 비정형 돌벽돌 조적 외벽 생성기 (건물 전체를 손다듬 비정형 석재·점토 벽돌 단층으로 쌓아 올림)
 function buildIrregularStackedBrickWallShell(parentGrp, w, h, d, baseY, seed, offsetX = 0, offsetZ = 0, doorCutoutX = null) {
@@ -3349,9 +3695,10 @@ function addWalkableJerichoInn(cx, cz) {
   patient.scale.set(0.84, 0.84, 0.84);
   patient.rotation.x = -Math.PI * 0.5;
   patient.position.set(0, 0.12, 0.90);
+  let patientBandage = null;
   if (patient.userData && patient.userData.head) {
-    const bandage = createLowPolyMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 8), '#f8fafc', 0, 0.10, 0, false);
-    patient.userData.head.add(bandage);
+    patientBandage = createLowPolyMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 8), '#f8fafc', 0, 0.10, 0, false);
+    patient.userData.head.add(patientBandage);
   }
   patientWrap.rotation.y = -Math.PI * 0.5;
   patientWrap.add(patient);
@@ -3394,7 +3741,12 @@ function addWalkableJerichoInn(cx, cz) {
     group: innGrp,
     bedWorldPos: new THREE.Vector3(cx + bedX - 0.6, by, cz + bedZ + 0.9),
     doorWorldPos: new THREE.Vector3(cx, by, cz + d * 0.5 + 1.4),
-    patientWrap
+    patientWrap,
+    patient,
+    bandage: patientBandage,
+    bedLocalPos: { x: bedX, y: 0.78, z: bedZ },
+    innCenter: { x: cx, y: by, z: cz },
+    innSize: { w, h, d }
   };
 }
 
@@ -3675,11 +4027,20 @@ function addCapernaumParalyticHouse(cx, cz) {
   const houseGrp = new THREE.Group();
   const staticGrp = new THREE.Group();
 
+  const holeLocalX = doorX + 0.08;
+  const holeLocalZ = 0.15;
+  const holeW = 2.00;
+  const holeD = 2.30;
+  const hxMin = holeLocalX - holeW * 0.5;
+  const hxMax = holeLocalX + holeW * 0.5;
+  const hzMin = holeLocalZ - holeD * 0.5;
+  const hzMax = holeLocalZ + holeD * 0.5;
+
   // 기초석 & 실내 바닥 + 따뜻한 실내 카펫
   const foundationPlinth = createLowPolyMesh(new THREE.BoxGeometry(w + 0.14, 1.4, d + 0.14), trimCol, 0, -0.68, 0, false);
   const interiorFloor = createLowPolyMesh(createOrganicBoxGeo(w - 0.35, 0.18, d - 0.35, seed + 1, 0.02, 0.99, 1), '#d6c19e', 0, 0.08, 0, false);
-  const interiorRug = createLowPolyMesh(new THREE.BoxGeometry(4.4, 0.05, 3.2), '#9a3412', doorX + 0.25, 0.19, -0.45, false);
-  const interiorRugIn = createLowPolyMesh(new THREE.BoxGeometry(3.6, 0.06, 2.5), '#d97706', doorX + 0.25, 0.195, -0.45, false);
+  const interiorRug = createLowPolyMesh(new THREE.BoxGeometry(4.4, 0.05, 3.4), '#9a3412', holeLocalX + 0.05, 0.19, -0.25, false);
+  const interiorRugIn = createLowPolyMesh(new THREE.BoxGeometry(3.6, 0.06, 2.7), '#d97706', holeLocalX + 0.05, 0.195, -0.25, false);
   staticGrp.add(foundationPlinth, interiorFloor, interiorRug, interiorRugIn);
 
   // 북/서/동 3면 외벽 (내부가 비어 있어 열린 문 너머로 실내가 보임!)
@@ -3731,16 +4092,32 @@ function addCapernaumParalyticHouse(cx, cz) {
     staticGrp.add(lampShelf, lampBowl, lampGlow);
   });
 
-  // 지붕 슬래브 + 상단 띠장 + 옥상 파라펫 난간 (동쪽 계단 입구만 개방, 기존 가버나움 집과 동일!)
-  const roofSlab = createLowPolyMesh(createOrganicBoxGeo(w - 0.24, 0.22, d - 0.24, seed + 20, 0.03, 1.0, 2), trimCol, 0, h + 0.04, 0, true);
-  const beltCourse = createLowPolyMesh(createOrganicBoxGeo(w + 0.34, 0.24, d + 0.34, seed + 21, 0.04, 1.0, 2), trimCol, 0, h - 0.06, 0, true);
+  // 지붕 슬래브(중앙 2.0x2.3 개방 구멍 제외 4분할 영구 슬래브) + 외곽 테두리 띠장 + 옥상 파라펫 난간
+  const slabXMin = -(w - 0.24) * 0.5;
+  const slabXMax =  (w - 0.24) * 0.5;
+  const slabZMin = -(d - 0.24) * 0.5;
+  const slabZMax =  (d - 0.24) * 0.5;
+  const roofNorthD = hzMin - slabZMin;
+  const roofSouthD = slabZMax - hzMax;
+  const roofWestW  = hxMin - slabXMin;
+  const roofEastW  = slabXMax - hxMax;
+  const roofSlabN = createLowPolyMesh(createOrganicBoxGeo(w - 0.24, 0.22, roofNorthD, seed + 20, 0.02, 1.0, 2), trimCol, 0, h + 0.04, (slabZMin + hzMin) * 0.5, true);
+  const roofSlabS = createLowPolyMesh(createOrganicBoxGeo(w - 0.24, 0.22, roofSouthD, seed + 120, 0.02, 1.0, 2), trimCol, 0, h + 0.04, (hzMax + slabZMax) * 0.5, true);
+  const roofSlabW = createLowPolyMesh(createOrganicBoxGeo(roofWestW, 0.22, holeD, seed + 121, 0.02, 1.0, 2), trimCol, (slabXMin + hxMin) * 0.5, h + 0.04, holeLocalZ, true);
+  const roofSlabE = createLowPolyMesh(createOrganicBoxGeo(roofEastW, 0.22, holeD, seed + 122, 0.02, 1.0, 2), trimCol, (hxMax + slabXMax) * 0.5, h + 0.04, holeLocalZ, true);
+
+  const corniceN = createLowPolyMesh(createOrganicBoxGeo(w + 0.34, 0.24, 0.72, seed + 21, 0.03, 1.0, 2), trimCol, 0, h - 0.06, -d * 0.5 + 0.19, true);
+  const corniceS = createLowPolyMesh(createOrganicBoxGeo(w + 0.34, 0.24, 0.72, seed + 123, 0.03, 1.0, 2), trimCol, 0, h - 0.06,  d * 0.5 - 0.19, true);
+  const corniceW = createLowPolyMesh(createOrganicBoxGeo(0.72, 0.24, d - 1.10, seed + 124, 0.03, 1.0, 2), trimCol, -w * 0.5 + 0.19, h - 0.06, 0, true);
+  const corniceE = createLowPolyMesh(createOrganicBoxGeo(0.72, 0.24, d - 1.10, seed + 125, 0.03, 1.0, 2), trimCol,  w * 0.5 - 0.19, h - 0.06, 0, true);
+
   const pH = 0.72, pT = 0.38;
   const paraBack = createLowPolyMesh(createOrganicBoxGeo(w + 0.10, pH, pT, seed + 22, 0.06, 0.94, 2), wallCol, 0, h + pH * 0.5, -d * 0.5 + pT * 0.5, true);
   const paraFront = createLowPolyMesh(createOrganicBoxGeo(w + 0.10, pH, pT, seed + 23, 0.06, 0.94, 2), wallCol, 0, h + pH * 0.5,  d * 0.5 - pT * 0.5, true);
   const paraLeft = createLowPolyMesh(createOrganicBoxGeo(pT, pH, d, seed + 24, 0.06, 0.94, 2), wallCol, -w * 0.5 + pT * 0.5, h + pH * 0.5, 0, true);
   const closedLen = d * 0.52;
   const paraRightPart = createLowPolyMesh(createOrganicBoxGeo(pT, pH, closedLen, seed + 25, 0.06, 0.94, 2), wallCol, w * 0.5 - pT * 0.5, h + pH * 0.5, d * 0.5 - closedLen * 0.5, true);
-  staticGrp.add(roofSlab, beltCourse, paraBack, paraFront, paraLeft, paraRightPart);
+  staticGrp.add(roofSlabN, roofSlabS, roofSlabW, roofSlabE, corniceN, corniceS, corniceW, corniceE, paraBack, paraFront, paraLeft, paraRightPart);
 
   // 외벽 비정형 돌출 벽돌 (열린 정면 출입구 영역을 피해 배치)
   [
@@ -3793,8 +4170,8 @@ function addCapernaumParalyticHouse(cx, cz) {
     rafter.position.set(bx, h - 0.35, d * 0.5 + 0.14);
     staticGrp.add(rafter);
   }
-  // 옥상 서쪽 모서리에 건조 돗자리 (옥상 중앙 중풍병자 지붕 뚫기 지점을 비워둠)
-  const matRoof = createLowPolyMesh(createOrganicBoxGeo(1.9, 0.09, 1.5, seed + 66, 0.06, 0.98, 1), linenSpec.trim, -2.55, h + 0.17, -1.65, false);
+  // 옥상 북서쪽 구석 건조 돗자리 (지붕 뚫기 구멍·작업 공간과 겹치지 않게 배치)
+  const matRoof = createLowPolyMesh(createOrganicBoxGeo(1.45, 0.09, 1.25, seed + 66, 0.05, 0.98, 1), linenSpec.trim, -3.05, h + 0.17, -2.05, false);
   staticGrp.add(matRoof);
 
   // 동쪽(+X) 외부 돌계단 (옥상 연결, 기존 가버나움 집과 동일!)
@@ -3831,9 +4208,76 @@ function addCapernaumParalyticHouse(cx, cz) {
   mergeStaticLowPolyGroupToVertexColor(staticGrp, { registerWall: true, castShadow: true });
   houseGrp.add(staticGrp);
 
-  // [실내 장면] 열린 문 너머로 보이는 예수님과 말씀을 듣는 사람들!
+  // [지붕 뜯기 전용] 2분할 파괴 가능 옥상 덮개 (1번 북측 / 2번 남측) + 파손 테두리 · 햇살 기둥
+  const buildRoofHatchHalf = (lx, lz, hw, hd, sOff) => {
+    const hg = new THREE.Group();
+    hg.position.set(lx, h + 0.04, lz);
+    const mudSlab = createLowPolyMesh(createOrganicBoxGeo(hw, 0.20, hd, seed + sOff, 0.025, 0.99, 1), '#c49a64', 0, 0, 0, true);
+    hg.add(mudSlab);
+    // 천장 아래에서 보이는 3개 서까래 & 흙 지붕 널판
+    [-hd * 0.30, 0, hd * 0.30].forEach(rz => {
+      const beam = createLowPolyMesh(new THREE.BoxGeometry(hw - 0.06, 0.10, 0.13), woodCol, 0, -0.10, rz, false);
+      hg.add(beam);
+    });
+    const tile1 = createLowPolyMesh(createOrganicBoxGeo(hw * 0.44, 0.05, hd * 0.72, seed + sOff + 3, 0.03, 0.98, 1), '#b88b54', -hw * 0.22, 0.105, 0, false);
+    const tile2 = createLowPolyMesh(createOrganicBoxGeo(hw * 0.42, 0.05, hd * 0.68, seed + sOff + 4, 0.03, 0.98, 1), '#d1a872',  hw * 0.22, 0.105, 0, false);
+    hg.add(tile1, tile2);
+
+    const crackGrp = new THREE.Group();
+    crackGrp.visible = false;
+    const c1 = createLowPolyMesh(new THREE.BoxGeometry(hw * 0.78, 0.04, 0.09), '#3b2414', 0, 0.125, 0, false);
+    c1.rotation.y = 0.28;
+    const c2 = createLowPolyMesh(new THREE.BoxGeometry(0.09, 0.04, hd * 0.78), '#3b2414', 0.12, 0.125, 0, false);
+    c2.rotation.y = -0.35;
+    crackGrp.add(c1, c2);
+    hg.add(crackGrp);
+    hg.userData = { crackGrp, baseY: h + 0.04 };
+    houseGrp.add(hg);
+    return hg;
+  };
+  const spot1Z = holeLocalZ - holeD * 0.25;
+  const spot2Z = holeLocalZ + holeD * 0.25;
+  const roofHatchSpot1 = buildRoofHatchHalf(holeLocalX, spot1Z, holeW + 0.04, holeD * 0.5 + 0.02, 140);
+  const roofHatchSpot2 = buildRoofHatchHalf(holeLocalX, spot2Z, holeW + 0.04, holeD * 0.5 + 0.02, 150);
+  const roofHatches = [roofHatchSpot1, roofHatchSpot2];
+
+  // 부서진 지붕 테두리(부러진 서까래 끝단 + 흙/석재 파편 + 아래로 비치는 햇살 기둥)
+  const brokenRimGrp = new THREE.Group();
+  brokenRimGrp.visible = false;
+  for (let i = 0; i < 4; i++) {
+    const bz = hzMin + ((i + 0.5) / 4) * holeD;
+    const stubL = createLowPolyMesh(new THREE.BoxGeometry(0.28, 0.09, 0.11), woodCol, hxMin + 0.05, h - 0.02, bz, false);
+    stubL.rotation.z = -0.18;
+    const stubR = createLowPolyMesh(new THREE.BoxGeometry(0.28, 0.09, 0.11), woodCol, hxMax - 0.05, h - 0.02, bz, false);
+    stubR.rotation.z = 0.18;
+    brokenRimGrp.add(stubL, stubR);
+  }
+  const rimOffsets = [
+    [hxMin - 0.10, hzMin + 0.3], [hxMin - 0.08, hzMin + 1.15], [hxMin - 0.10, hzMax - 0.28],
+    [hxMax + 0.10, hzMin + 0.35], [hxMax + 0.08, hzMin + 1.25], [hxMax + 0.10, hzMax - 0.3],
+    [holeLocalX - 0.48, hzMin - 0.08], [holeLocalX + 0.45, hzMin - 0.08],
+    [holeLocalX - 0.45, hzMax + 0.08], [holeLocalX + 0.48, hzMax + 0.08]
+  ];
+  rimOffsets.forEach(([rx, rz], idx) => {
+    const chunk = createLowPolyMesh(new THREE.DodecahedronGeometry(0.14 + (idx % 3) * 0.03, 0), (idx % 2 === 0) ? '#b89462' : '#8c5e34', rx, h + 0.15, rz, false);
+    chunk.scale.set(1.25, 0.52, 1.10);
+    brokenRimGrp.add(chunk);
+  });
+  const sunShaftMat = new THREE.MeshBasicMaterial({
+    color: 0xfef08a,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const sunShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.32, h - 0.24, 10, 1, true), sunShaftMat);
+  sunShaft.position.set(holeLocalX, h * 0.5 + 0.10, holeLocalZ);
+  brokenRimGrp.add(sunShaft);
+  houseGrp.add(brokenRimGrp);
+
+  // [실내 장면] 열린 문 너머로 보이는 예수님과 말씀을 듣는 사람들 (중앙 구멍·출입구 동선 확보)
   const insideJesus = createLowPolyPersonMesh('jesus', 0);
-  insideJesus.position.set(doorX + 0.08, 0.18, -1.62);
+  insideJesus.position.set(holeLocalX, 0.18, -1.78);
   insideJesus.rotation.y = 0; // 남쪽 열린 문을 향해 말씀을 전하심
   if (insideJesus.userData && insideJesus.userData.rArm) {
     insideJesus.userData.rArm.rotation.x = -0.78;
@@ -3844,17 +4288,16 @@ function addCapernaumParalyticHouse(cx, cz) {
   }
   houseGrp.add(insideJesus);
 
-  // 예수님 주변에 둘러선/앉은 실내 청중 6명 + 문 앞쪽 바깥에서 안을 들여다보는 사람 2명
+  // 예수님 주변에 둘러선 실내 청중 6명(동·서 벽쪽으로 넓게 배치해 중앙 들것·예수님·카메라 시선축 100% 개방) + 문 앞쪽 바깥 좌우 주민 2명
   const listeners = [
-    { preset: 'disciple',   x: doorX - 1.55, z: -0.75, rotY:  1.15, scale: 0.92 },
-    { preset: 'villager_f', x: doorX + 1.55, z: -0.80, rotY: -1.15, scale: 0.90 },
-    { preset: 'pharisee',   x: doorX + 1.95, z:  0.45, rotY: -2.05, scale: 0.94 },
-    { preset: 'villager_m', x: doorX - 1.75, z:  0.65, rotY:  2.10, scale: 0.92 },
-    { preset: 'child_boy',  x: doorX - 0.88, z:  0.95, rotY:  2.65, scale: 0.85 },
-    { preset: 'villager_f', x: doorX + 1.02, z:  1.05, rotY: -2.60, scale: 0.90 },
-    // 문 앞 바깥 좌우에서 안을 들여다보는 주민들 (열린 문 시야 중앙은 비워둠!)
-    { preset: 'villager_m', x: doorX - 1.50, z:  d * 0.5 + 0.95, rotY:  2.55, scale: 0.94 },
-    { preset: 'villager_f', x: doorX + 1.48, z:  d * 0.5 + 0.98, rotY: -2.55, scale: 0.92 }
+    { preset: 'disciple',   x: holeLocalX - 2.15, z: -1.15, rotY:  1.05, scale: 0.92 },
+    { preset: 'villager_f', x: holeLocalX + 3.25, z: -1.35, rotY: -1.15, scale: 0.90 },
+    { preset: 'pharisee',   x: holeLocalX + 3.45, z: -0.05, rotY: -1.75, scale: 0.94 },
+    { preset: 'villager_m', x: holeLocalX - 2.15, z:  0.45, rotY:  2.05, scale: 0.92 },
+    { preset: 'child_boy',  x: holeLocalX - 1.95, z:  1.65, rotY:  2.45, scale: 0.85 },
+    { preset: 'villager_f', x: holeLocalX + 3.30, z:  1.55, rotY: -2.45, scale: 0.90 },
+    { preset: 'villager_m', x: doorX - 1.70, z: d * 0.5 + 1.05, rotY:  2.55, scale: 0.94 },
+    { preset: 'villager_f', x: doorX + 1.70, z: d * 0.5 + 1.05, rotY: -2.55, scale: 0.92 }
   ];
   const insideCrowd = [];
   listeners.forEach((l, i) => {
@@ -3869,7 +4312,7 @@ function addCapernaumParalyticHouse(cx, cz) {
   houseGrp.position.set(cx, by, cz);
   worldGroup.add(houseGrp);
 
-  // 옥상 플랫폼 & 난간 물리 충돌 (기존 가버나움 집과 동일하게 계단으로 옥상에 올라갈 수 있고 정면 문으로는 뚫고 들어가지 않음)
+  // 옥상 플랫폼 & 난간 물리 충돌 + 구멍 개방 시 추락 방지 안전 가드
   const effHalfW = w * 0.5 + 0.22;
   const effHalfD = d * 0.5 + 0.22;
   platforms.push({
@@ -3887,6 +4330,12 @@ function addCapernaumParalyticHouse(cx, cz) {
     { minX: cx + w * 0.5 - pT * 0.5 - halfT, maxX: cx + w * 0.5 - pT * 0.5 + halfT, minZ: cz + d * 0.5 - closedLen - halfT, maxZ: cz + d * 0.5 + halfT, topY: by + h + 0.78, passUnderY: by + h - 0.55, wallOnly: true }
   );
 
+  const holeGuardPlatforms = [
+    { minX: cx + hxMin + 0.08, maxX: cx + hxMax - 0.08, minZ: cz + hzMin + 0.08, maxZ: cz + holeLocalZ - 0.04, topY: -999, passUnderY: by + h - 0.55, wallOnly: true },
+    { minX: cx + hxMin + 0.08, maxX: cx + hxMax - 0.08, minZ: cz + holeLocalZ + 0.04, maxZ: cz + hzMax - 0.08, topY: -999, passUnderY: by + h - 0.55, wallOnly: true }
+  ];
+  platforms.push(holeGuardPlatforms[0], holeGuardPlatforms[1]);
+
   if (Array.isArray(window.miracleBuildingBounds)) {
     window.miracleBuildingBounds.push({
       minX: cx - effHalfW - 2.4,
@@ -3897,12 +4346,92 @@ function addCapernaumParalyticHouse(cx, cz) {
     });
   }
 
+  const spotOpened = [false, false];
+  const syncBrokenRimVisibility = () => {
+    const anyOpen = spotOpened[0] || spotOpened[1];
+    const allOpen = spotOpened[0] && spotOpened[1];
+    brokenRimGrp.visible = anyOpen;
+    sunShaft.visible = allOpen;
+  };
+  const setSpotDamage = (idx, hits, maxHits = 3) => {
+    const hatch = roofHatches[idx];
+    if (!hatch) return;
+    const ratio = maxHits > 0 ? Math.min(1, Math.max(0, hits / maxHits)) : 0;
+    const u = hatch.userData || {};
+    hatch.position.y = (u.baseY || (h + 0.04)) - ratio * 0.05;
+    hatch.rotation.z = ratio * (idx === 0 ? -0.06 : 0.06);
+    if (u.crackGrp) {
+      u.crackGrp.visible = hits > 0;
+      const sc = 0.75 + ratio * 0.45;
+      u.crackGrp.scale.set(sc, 1, sc);
+    }
+  };
+  const setSpotOpened = (idx, opened) => {
+    const isOpen = Boolean(opened);
+    spotOpened[idx] = isOpen;
+    const hatch = roofHatches[idx];
+    if (hatch) {
+      hatch.visible = !isOpen;
+      if (!isOpen) setSpotDamage(idx, 0, 3);
+    }
+    if (holeGuardPlatforms[idx]) {
+      holeGuardPlatforms[idx].topY = isOpen ? (by + h + 0.78) : -999;
+    }
+    syncBrokenRimVisibility();
+  };
+  const setRoofOpened = (opened) => {
+    setSpotOpened(0, opened);
+    setSpotOpened(1, opened);
+  };
+  const resetInsideJesusPose = () => {
+    if (insideJesus) {
+      insideJesus.rotation.set(0, 0, 0);
+      const ju = insideJesus.userData || {};
+      if (ju.head) ju.head.rotation.set(0, 0, 0);
+      if (ju.rArm) ju.rArm.rotation.set(-0.78, 0, -0.18);
+      if (ju.lArm) ju.lArm.rotation.set(-0.32, 0, 0);
+      if (ju.lElbow) ju.lElbow.rotation.set(0, 0, 0);
+      if (ju.rElbow) ju.rElbow.rotation.set(0, 0, 0);
+      if (ju.torsoPivot) ju.torsoPivot.rotation.set(0, 0, 0);
+    }
+    insideCrowd.forEach((p, idx) => {
+      if (!p) return;
+      p.visible = true;
+      const l = listeners[idx];
+      if (l) p.rotation.y = l.rotY;
+      if (p.userData && p.userData.head) p.userData.head.rotation.set(0, 0, 0);
+    });
+  };
+
   return {
     group: houseGrp,
+    cx, cz,
+    baseY: by,
+    houseW: w,
+    houseH: h,
+    houseD: d,
     insideJesus,
     insideCrowd,
+    interiorFloorY: by + 0.18,
     roofTopY: by + h + 0.05,
+    doorX,
     doorWorldPos: new THREE.Vector3(cx + doorX, by, cz + d * 0.5 + 1.2),
+    holeLocalX,
+    holeLocalZ,
+    holeW,
+    holeD,
+    holeWorldPos: new THREE.Vector3(cx + holeLocalX, by + h + 0.05, cz + holeLocalZ),
+    hammerSpots: [
+      { x: cx + holeLocalX, y: by + h + 0.05, z: cz + spot1Z, label: '지붕' },
+      { x: cx + holeLocalX, y: by + h + 0.05, z: cz + spot2Z, label: '지붕' }
+    ],
+    roofHatches,
+    brokenRimGrp,
+    setSpotDamage,
+    setSpotOpened,
+    setRoofOpened,
+    isRoofOpened: () => Boolean(spotOpened[0] && spotOpened[1]),
+    resetInsideJesusPose,
     stairBounds: {
       minX: cx + stairLocalX - stairW * 0.5 - 0.55,
       maxX: cx + stairLocalX + stairW * 0.5 + 0.55,
@@ -4092,9 +4621,11 @@ function createIrregularLowPolyWaterMesh(width, depth, segsX = 36, segsZ = 54, s
 
   const mesh = new THREE.Mesh(
     geo,
-    new THREE.MeshLambertMaterial({
+    new THREE.MeshPhongMaterial({
       vertexColors: true,
       flatShading: true,
+      shininess: 0,
+      specular: 0x000000,
       transparent: true,
       opacity: opts.opacity !== undefined ? opts.opacity : 0.84
     })
@@ -4398,7 +4929,7 @@ function createGalileeCampfireMesh(extinguished = false, scale = 1.0) {
   g.add(spitRod);
 
   const roastFishGrp = new THREE.Group();
-  const roastFishMat = new THREE.MeshLambertMaterial({ color: 0x93c5fd, flatShading: true });
+  const roastFishMat = new THREE.MeshPhongMaterial({ color: 0x93c5fd, flatShading: true, shininess: 0, specular: 0x000000 });
   const fishBody = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28 * s, 0), roastFishMat);
   fishBody.scale.set(1.75, 0.72, 0.46);
   const fishHead = new THREE.Mesh(new THREE.ConeGeometry(0.16 * s, 0.32 * s, 5), roastFishMat);
@@ -4567,21 +5098,22 @@ function createGoldenAuraGroup(colorHex = 0xfde047, radius = 1.65) {
   return auraGrp;
 }
 
-// [반석 위의 집 확장형] 멀티플레이 협동 건축까지 수용하는 초대형 다단 소프트 로우폴리 반석 부지 (~18m × 16m)
+// [반석 위의 집 확장형] 멀티플레이 협동 대형 2층 회관(+외부 돌계단)까지 수용하는 초대형 다단 소프트 로우폴리 반석 부지
 function createWideBedrockFormation(cx, cz) {
   const by = getBaseGroundHeight(cx, cz);
   const grp = new THREE.Group();
   const rockCols = ['#94a3b8', '#cbd5e1', '#78716c', '#a8a29e', '#b8b0a4', '#8b95a5'];
+  const isMpWalkable = Boolean(window.isMiracleMultiplayerMode);
 
   // 1) 하단 넓은 암반 기층(Lower Terraced Bedrock Apron)
   const lowerSlabs = [
-    { x:  0.0, z:  0.0, w: 15.6, h: 0.56, d: 13.8, col: '#8b95a5', rot: 0.04 },
-    { x: -6.2, z:  2.8, w:  6.4, h: 0.46, d:  5.8, col: '#94a3b8', rot: -0.22 },
-    { x:  6.4, z: -2.6, w:  6.6, h: 0.48, d:  5.8, col: '#a8a29e', rot: 0.28 },
-    { x: -5.4, z: -4.4, w:  6.2, h: 0.44, d:  5.2, col: '#78716c', rot: 0.36 },
-    { x:  5.6, z:  4.2, w:  6.0, h: 0.44, d:  5.2, col: '#b8b0a4', rot: -0.32 },
-    { x:  0.2, z: -6.2, w:  8.8, h: 0.40, d:  4.0, col: '#94a3b8', rot: 0.08 },
-    { x: -0.3, z:  6.3, w:  8.6, h: 0.38, d:  4.0, col: '#a8a29e', rot: -0.06 }
+    { x:  0.4, z:  0.0, w: 17.6, h: 0.56, d: 15.2, col: '#8b95a5', rot: 0.03 },
+    { x: -6.8, z:  3.0, w:  6.6, h: 0.46, d:  6.0, col: '#94a3b8', rot: -0.20 },
+    { x:  7.2, z: -2.6, w:  6.8, h: 0.48, d:  6.2, col: '#a8a29e', rot: 0.22 },
+    { x: -5.8, z: -4.8, w:  6.4, h: 0.44, d:  5.4, col: '#78716c', rot: 0.30 },
+    { x:  6.4, z:  4.4, w:  6.4, h: 0.44, d:  5.4, col: '#b8b0a4', rot: -0.26 },
+    { x:  0.2, z: -6.8, w:  9.8, h: 0.40, d:  4.2, col: '#94a3b8', rot: 0.06 },
+    { x: -0.3, z:  6.9, w:  9.6, h: 0.38, d:  4.2, col: '#a8a29e', rot: -0.05 }
   ];
   lowerSlabs.forEach((sl, i) => {
     const m = createLowPolyMesh(createOrganicBoxGeo(sl.w, sl.h, sl.d, 800 + i * 19, 0.11, 0.86, 2), sl.col, sl.x, sl.h * 0.38, sl.z, true);
@@ -4589,31 +5121,42 @@ function createWideBedrockFormation(cx, cz) {
     grp.add(m);
   });
 
-  // 2) 중앙 단단한 반석 대지(Upper Flat Foundation Plateau) + 4모서리 다듬은 주춧돌 받침
-  const upperPlateau = createLowPolyMesh(createOrganicBoxGeo(11.8, 0.52, 10.2, 860, 0.07, 0.92, 2), '#cbd5e1', 0, 0.54, 0, true);
-  upperPlateau.rotation.y = 0.02;
+  // 2) 중앙 단단한 반석 대지(Upper Flat Foundation Plateau — 동쪽 외부 계단 발판까지 여유롭게 확장) + 4모서리 주춧돌 받침
+  const upperPlateau = createLowPolyMesh(createOrganicBoxGeo(14.8, 0.54, 11.4, 860, 0.05, 0.94, 2), '#cbd5e1', 0.65, 0.56, 0, true);
+  upperPlateau.rotation.y = 0.01;
   grp.add(upperPlateau);
 
-  [[-4.8, -4.1], [4.8, -4.1], [-4.8, 4.1], [4.8, 4.1]].forEach(([px, pz], pi) => {
+  [[-5.8, -4.6], [5.8, -4.6], [-5.8, 4.6], [5.8, 4.6]].forEach(([px, pz], pi) => {
     const plinth = createLowPolyMesh(createOrganicBoxGeo(1.45, 0.32, 1.45, 870 + pi, 0.08, 0.92, 1), '#d6cfc2', px, 0.88, pz, true);
     plinth.rotation.y = pi * 0.15;
     grp.add(plinth);
   });
 
-  // 3) 서쪽·남쪽 반석 오르막 석재 디딤계단(자연석 3단)
+  // 3) 서쪽·남쪽 반석 오르막 석재 디딤계단(자연석 3단 — 멀티플레이에서는 실제로 밟고 올라설 수 있는 계단 플랫폼 등록!)
   for (let s = 0; s < 3; s++) {
-    const stW = createLowPolyMesh(createOrganicBoxGeo(1.15, 0.24, 3.6 - s * 0.3, 880 + s, 0.08, 0.94, 1), s % 2 === 0 ? '#d6cfc2' : '#b8b0a4', -6.8 + s * 0.72, 0.16 + s * 0.22, 0.2, false);
-    const stS = createLowPolyMesh(createOrganicBoxGeo(3.8 - s * 0.3, 0.24, 1.15, 885 + s, 0.08, 0.94, 1), s % 2 === 0 ? '#d6cfc2' : '#b8b0a4', 0, 0.16 + s * 0.22, 6.2 - s * 0.72, false);
+    const wx = -8.0 + s * 0.72;
+    const sz = 6.9 - s * 0.72;
+    const stepTop = 0.28 + s * 0.26;
+    const stW = createLowPolyMesh(createOrganicBoxGeo(1.25, 0.26, 3.8 - s * 0.25, 880 + s, 0.07, 0.95, 1), s % 2 === 0 ? '#d6cfc2' : '#b8b0a4', wx, stepTop - 0.12, 0.2, false);
+    const stS = createLowPolyMesh(createOrganicBoxGeo(4.2 - s * 0.25, 0.26, 1.25, 885 + s, 0.07, 0.95, 1), s % 2 === 0 ? '#d6cfc2' : '#b8b0a4', 0, stepTop - 0.12, sz, false);
     grp.add(stW, stS);
+
+    if (isMpWalkable && typeof platforms !== 'undefined' && Array.isArray(platforms)) {
+      platforms.push(
+        { minX: cx + wx - 0.75, maxX: cx + wx + 0.75, minZ: cz - 1.9, maxZ: cz + 2.3, topY: by + stepTop },
+        { minX: cx - 2.2, maxX: cx + 2.2, minZ: cz + sz - 0.75, maxZ: cz + sz + 0.75, topY: by + stepTop }
+      );
+    }
   }
 
-  // 4) 반석 외곽을 감싸는 웅장한 비정형 바위 덩어리(18개) + 바위 틈 이끼/풀포기(10개)
+  // 4) 반석 외곽을 감싸는 웅장한 비정형 바위 덩어리(18개) + 바위 틈 이끼/풀포기
   for (let i = 0; i < 18; i++) {
     const ang = (i / 18) * Math.PI * 2 + 0.18;
     // 서쪽(-X) 및 남쪽(+Z) 계단 진입구 비워두기
-    if (Math.abs(Math.cos(ang) + 1) < 0.12 || Math.abs(Math.sin(ang) - 1) < 0.12) continue;
-    const radX = 8.4 + (i % 3) * 1.05;
-    const radZ = 7.4 + ((i + 1) % 3) * 0.95;
+    if (Math.abs(Math.cos(ang) + 1) < 0.20 || Math.abs(Math.sin(ang) - 1) < 0.20) continue;
+    if (isMpWalkable && Math.sin(ang) > 0.55) continue; // 온라인 잔치집 앞마당(z > 22.5) 침범 바위 생략
+    const radX = 9.4 + (i % 3) * 1.05;
+    const radZ = 8.2 + ((i + 1) % 3) * 0.95;
     const boulder = createLowPolyMesh(
       new THREE.DodecahedronGeometry(0.85 + (i % 3) * 0.28, 0),
       rockCols[i % rockCols.length],
@@ -4633,11 +5176,23 @@ function createWideBedrockFormation(cx, cz) {
   mergeStaticLowPolyGroupToVertexColor(grp, { registerWall: false, castShadow: true });
   grp.traverse(ch => { if (ch.isMesh) ch.receiveShadow = true; });
   grp.position.set(cx, by - 0.06, cz);
-  grp.userData.bedrockRadius = 9.2;
-  grp.userData.bedrockStyle = 'expanded_grand_v11';
+  grp.userData.bedrockRadius = 9.8;
+  grp.userData.bedrockStyle = 'expanded_grand_walkable_v13';
   worldGroup.add(grp);
-  // 멀티플레이 공동 건설 반석 터 & 건축 구역 전체를 단단한 충돌체로 등록해 캐릭터 통과 원천 차단!
-  if (typeof colliders !== 'undefined' && Array.isArray(colliders)) {
+
+  if (isMpWalkable) {
+    // 온라인 멀티플레이에서는 플레이어가 반석 계단을 올라 대지 위 및 대형 2층 반석의 집으로 걸어 들어갈 수 있음!
+    if (typeof platforms !== 'undefined' && Array.isArray(platforms)) {
+      platforms.push({
+        minX: cx - 6.8,
+        maxX: cx + 8.1,
+        minZ: cz - 5.7,
+        maxZ: cz + 5.7,
+        topY: by + 0.80,
+        isBedrockPlateau: true
+      });
+    }
+  } else if (typeof colliders !== 'undefined' && Array.isArray(colliders)) {
     colliders.push({
       minX: cx - 6.8,
       maxX: cx + 6.8,
@@ -5065,7 +5620,7 @@ function createCrispLowPolyFacetedTerrain(width, depth, segX, segZ, heightFn, co
 
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 0, specular: 0x000000 }));
   mesh.receiveShadow = true;
   mesh.userData._isGroundSurface = true;
   return mesh;
@@ -5270,6 +5825,7 @@ function createLowPolyPersonMesh(preset = 'disciple', idx = 0) {
 function createMiracleHeroMesh() {
   const g = createLowPolyPersonMesh('hero', 0);
   const u = g.userData;
+  if (u) u.episodeHero = 'miracle';
   const toolGrp = new THREE.Group();
   toolGrp.visible = false;
   u.lArm.add(toolGrp);
@@ -5350,48 +5906,39 @@ window.playEp4OpeningVideoThen = function (onComplete) {
   if (typeof setInGameHudControlsVisible === 'function') setInGameHudControlsVisible(false);
   if (typeof stopStageBgm === 'function') stopStageBgm();
 
-  // [수정 1] 오프닝 영상 재생 시 말풍선 겹침 방지 (즉시 닫기 및 팝업 억제)
-  if (typeof hideMissionGuideBubbleImmediately === 'function') hideMissionGuideBubbleImmediately();
-  if (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI) MiracleGuideUI.suppressedDuringIntro = true;
-
   const watchedCount = window.getEp4OpeningVideoWatchCount();
-  const canSkipNow = watchedCount >= 1; 
+  const canSkipNow = watchedCount >= 1; // 1회차: 건너뛰기 숨김 · 2회차부터 건너뛰기 버튼 표시!
   let finished = false;
   const finishOnce = (markWatched = true) => {
     if (finished) return;
     finished = true;
-    // [수정 1] 영상 종료 후 말풍선 팝업 억제 해제
-    if (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI) MiracleGuideUI.suppressedDuringIntro = false;
     if (markWatched) window.markEp4OpeningVideoWatched();
     done();
   };
 
   if (skipBtn) {
     skipBtn.classList.toggle('hidden', !canSkipNow);
-    skipBtn.onclick = () => finishOnce(true);
+    skipBtn.style.display = canSkipNow ? '' : 'none';
+    skipBtn.onclick = canSkipNow ? () => finishOnce(true) : null;
   }
   if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
   
-  // [수정 2] "영상 재생중" 문구 삭제 및 상단 검은색 그라데이션 제거 (완벽한 전체화면)
+  // 오프닝 영상 재생 중 상단 텍스트 제거 및 숨김 처리
   if (statusTxt) {
-    statusTxt.textContent = ''; 
-    statusTxt.style.display = 'none';
-    if (statusTxt.parentElement) {
-      // justify-between 속성을 같이 제거해야 버튼이 좌측으로 당겨지지 않습니다.
-      statusTxt.parentElement.classList.remove('bg-gradient-to-b', 'from-black/80', 'to-transparent', 'justify-between');
-      statusTxt.parentElement.classList.add('justify-end'); 
-    }
+    statusTxt.textContent = '';
+    statusTxt.classList.add('hidden');
   }
 
   slot.innerHTML = '';
   const ytId = _parseEp4YouTubeId(url);
   if (ytId) {
     const iframe = document.createElement('iframe');
-    iframe.className = 'w-full h-full border-0 bg-black';
+    iframe.className = 'w-full h-full border-0 bg-black'; // rounded-2xl 제거하여 전체화면 핏 맞춤
     iframe.allow = 'autoplay; encrypted-media; fullscreen';
     iframe.allowFullscreen = true;
     iframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
     slot.appendChild(iframe);
+    // 유튜브 iframe은 브라우저 정책상 종료 이벤트를 못 받을 수 있어 1회차에도 하단 시청 완료 안내 버튼 제공
     if (playFallbackBtn) {
       playFallbackBtn.textContent = '🎬 영상 시청 완료 · 탐험 시작 ▶';
       playFallbackBtn.classList.remove('hidden');
@@ -5399,15 +5946,20 @@ window.playEp4OpeningVideoThen = function (onComplete) {
     }
   } else {
     const video = document.createElement('video');
-    video.className = 'w-full h-full object-contain bg-black'; 
+    video.className = 'w-full h-full object-contain bg-black'; // rounded-2xl 제거
     video.src = url;
-    video.volume = 0.3;
+    video.volume = 0.3; // 영상 볼륨 30%로 고정
     video.playsInline = true;
     video.autoplay = true;
     video.controls = false;
     video.preload = 'auto';
     video.onended = () => finishOnce(true);
     video.onerror = () => {
+      // 에러 시에만 문구 표시
+      if (statusTxt) {
+        statusTxt.textContent = '⚠️ 영상을 불러오지 못해 바로 오픈월드로 이동합니다.';
+        statusTxt.classList.remove('hidden');
+      }
       setTimeout(() => finishOnce(false), 900);
     };
     slot.appendChild(video);
@@ -5435,25 +5987,33 @@ window.playEp4OpeningVideoThen = function (onComplete) {
 
 const EP4_ENDING_WATCHED_STORAGE_KEY = 'bible_ep4_ending_video_watched_v1';
 
-window.getEp4EndingVideoWatchCount = function () {
+function getEp4EndingWatchedPlayerKey(playerId) {
+  const raw = String(playerId || (typeof explorerName !== 'undefined' ? explorerName : '') || 'guest').trim();
+  return 'bible_ep4_ending_video_watched_v2_' + (raw || 'guest');
+}
+
+window.getEp4EndingVideoWatchCount = function (playerId) {
   try {
-    return Math.max(0, parseInt(localStorage.getItem(EP4_ENDING_WATCHED_STORAGE_KEY) || '0', 10) || 0);
+    return Math.max(0, parseInt(localStorage.getItem(getEp4EndingWatchedPlayerKey(playerId)) || '0', 10) || 0);
   } catch (e) {
     return 0;
   }
 };
 
-window.markEp4EndingVideoWatched = function () {
+window.markEp4EndingVideoWatched = function (playerId) {
   try {
-    const prev = window.getEp4EndingVideoWatchCount();
-    localStorage.setItem(EP4_ENDING_WATCHED_STORAGE_KEY, String(prev + 1));
+    const pKey = getEp4EndingWatchedPlayerKey(playerId);
+    const prevPlayer = window.getEp4EndingVideoWatchCount(playerId);
+    localStorage.setItem(pKey, String(prevPlayer + 1));
+    const prevDev = Math.max(0, parseInt(localStorage.getItem(EP4_ENDING_WATCHED_STORAGE_KEY) || '0', 10) || 0);
+    localStorage.setItem(EP4_ENDING_WATCHED_STORAGE_KEY, String(prevDev + 1));
   } catch (e) {}
   if (typeof window.markEp4EndingCompletedForLogo === 'function') {
     window.markEp4EndingCompletedForLogo(typeof explorerName !== 'undefined' ? explorerName : '');
   }
 };
 
-window.playEp4EndingVideoThen = function (onComplete) {
+window.playEp4EndingVideoThen = function (onComplete, opts = null) {
   ensureMiracleCustomUI();
   const url = String(window.EP4_ENDING_VIDEO_URL || '').trim();
   const done = () => {
@@ -5494,18 +6054,12 @@ window.playEp4EndingVideoThen = function (onComplete) {
   if (typeof stopStageBgm === 'function') stopStageBgm();
   if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(false);
 
-  // [수정 1] 엔딩 영상 재생 시 기존 말풍선 즉시 닫고, 새로운 말풍선 팝업 원천 차단
-  if (typeof hideMissionGuideBubbleImmediately === 'function') hideMissionGuideBubbleImmediately();
-  if (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI) MiracleGuideUI.suppressedDuringIntro = true;
-
   const watchedCount = window.getEp4EndingVideoWatchCount();
-  const canSkipNow = watchedCount >= 1; 
+  const canSkipNow = (opts && typeof opts.canSkip === 'boolean') ? opts.canSkip : (watchedCount >= 1); // 1회차: 건너뛰기 숨김 · 2회차부터 건너뛰기 버튼 표시!
   let finished = false;
   const finishOnce = (markWatched = true) => {
     if (finished) return;
     finished = true;
-    // [수정 1] 영상 종료 후 차단 해제
-    if (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI) MiracleGuideUI.suppressedDuringIntro = false;
     if (markWatched) window.markEp4EndingVideoWatched();
     done();
   };
@@ -5513,19 +6067,15 @@ window.playEp4EndingVideoThen = function (onComplete) {
   if (skipBtn) {
     skipBtn.textContent = '⏭️ 건너뛰기';
     skipBtn.classList.toggle('hidden', !canSkipNow);
-    skipBtn.onclick = () => finishOnce(true);
+    skipBtn.style.display = canSkipNow ? '' : 'none';
+    skipBtn.onclick = canSkipNow ? () => finishOnce(true) : null;
   }
   if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
   
-  // [수정 2] "영상 재생중" 문구 삭제 및 상단 검은색 그라데이션 제거 (완벽한 전체화면)
+  // 엔딩 영상 재생 중 상단 텍스트 제거 및 숨김 처리
   if (statusTxt) {
-    statusTxt.textContent = ''; 
-    statusTxt.style.display = 'none';
-    if (statusTxt.parentElement) {
-      // justify-between 속성을 같이 제거해야 버튼이 좌측으로 당겨지지 않습니다.
-      statusTxt.parentElement.classList.remove('bg-gradient-to-b', 'from-black/80', 'to-transparent', 'justify-between');
-      statusTxt.parentElement.classList.add('justify-end'); 
-    }
+    statusTxt.textContent = '';
+    statusTxt.classList.add('hidden');
   }
 
   slot.innerHTML = '';
@@ -5553,7 +6103,11 @@ window.playEp4EndingVideoThen = function (onComplete) {
     video.preload = 'auto';
     video.onended = () => finishOnce(true);
     video.onerror = () => {
-      setTimeout(() => finishOnce(true), 900);
+      if (statusTxt) {
+        statusTxt.textContent = '✨ 엔딩 여정을 마치고 오픈월드로 돌아갑니다...';
+        statusTxt.classList.remove('hidden');
+      }
+      setTimeout(() => finishOnce(false), 900);
     };
     slot.appendChild(video);
 
@@ -5640,7 +6194,7 @@ function ensureMiracleCustomUI() {
             <span>탐험</span>
             <span>수첩</span>
           </span>
-          <span id="miracle-notebook-count" class="book-count-badge">0/36</span>
+          <span id="miracle-notebook-count" class="book-count-badge">0/37</span>
         </button>
 
         <div id="miracle-parable-banner" class="hidden px-2.5 py-1 rounded-xl bg-emerald-900/90 border border-emerald-300 text-emerald-100 font-jua text-[11px] shadow">
@@ -5677,10 +6231,10 @@ function ensureMiracleCustomUI() {
         </button>
       </div>
 
-      <!-- 에피소드 4 오프닝 영상 모달 (전체화면 꽉 채우기 + 건너뛰기 버튼 오버레이) -->
-      <div id="ep4-opening-video-modal" style="z-index: 9999;" class="hidden pointer-events-auto fixed inset-0 bg-black flex-col items-center justify-center">
+      <!-- 에피소드 4 오프닝·엔딩 영상 모달 (전체화면 꽉 채우기 + 우측 상단 건너뛰기 버튼만 오버레이) -->
+      <div id="ep4-opening-video-modal" class="hidden pointer-events-auto fixed inset-0 z-50 bg-black flex-col items-center justify-center">
         
-        <!-- 상단 오버레이 UI (상태 텍스트 & 건너뛰기 버튼) -->
+        <!-- 상단 오버레이 UI (텍스트 숨김 & 우측 상단 건너뛰기 버튼 유지) -->
         <div class="absolute top-0 inset-x-0 p-4 sm:p-6 flex items-center justify-end z-20">
           <span id="ep4-opening-video-status" class="font-jua text-xs sm:text-sm text-amber-200 drop-shadow-md">🎬 에피소드 4 오프닝 영상</span>
           <button id="ep4-opening-video-skip-btn" type="button"
@@ -5703,6 +6257,22 @@ function ensureMiracleCustomUI() {
                 class="mc-btn px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 border-4 border-amber-300 text-white font-jua text-base sm:text-lg shadow-2xl animate-bounce">
           🌱 좋은 땅에 씨앗 뿌리기!
         </button>
+      </div>
+
+      <!-- [중풍병자 옥상 지붕 뜯기 전용] 점프 버튼 바로 위 수동 망치질 버튼 & 실내 컷신 대사 자막 -->
+      <div id="miracle-paralytic-hammer-wrap" class="hidden fixed bottom-[6.4rem] sm:bottom-[6.75rem] right-2 sm:right-4 z-30 pointer-events-none">
+        <button id="miracle-paralytic-hammer-btn" type="button"
+                onpointerdown="event.preventDefault(); event.stopPropagation(); window.__paralyticHammerPtrAt=Date.now(); if (typeof window.triggerMiracleParalyticHammer === 'function') window.triggerMiracleParalyticHammer();"
+                onclick="if(Date.now()-(window.__paralyticHammerPtrAt||0)<350)return; if (typeof window.triggerMiracleParalyticHammer === 'function') window.triggerMiracleParalyticHammer();"
+                class="mc-btn pointer-events-auto px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 border-4 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl select-none whitespace-nowrap">
+          🔨 지붕 망치질! (0/3)
+        </button>
+      </div>
+      <div id="miracle-paralytic-speech-box" style="z-index: 30;" class="hidden fixed bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 w-[92%] max-w-[480px] pointer-events-auto bg-slate-900/92 border-2 border-amber-300 rounded-2xl px-4 py-3 text-white shadow-2xl backdrop-blur-sm">
+        <div class="flex items-center gap-2 mb-1">
+          <span id="miracle-paralytic-speaker" class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-jua text-xs">✨ 예수님</span>
+        </div>
+        <p id="miracle-paralytic-speech-text" class="font-jua text-sm sm:text-base text-amber-50 leading-relaxed"></p>
       </div>
 
       <!-- [부활 이후 갈릴리 바닷가 아침식사 전용] 낚시(힘 조절 투척 + 랜덤 입질 게이지) & 모닥불 생선 굽기 UI -->
@@ -5870,6 +6440,10 @@ function ensureMiracleCustomUI() {
       document.body.appendChild(mel);
     }
   });
+  const hammerWrap = document.getElementById('miracle-paralytic-hammer-wrap');
+  if (hammerWrap && typeof window.dockParalyticHammerWrapNearJump === 'function') {
+    window.dockParalyticHammerWrapNearJump(hammerWrap);
+  }
   return uiRoot;
 }
 
@@ -5877,11 +6451,17 @@ function positionMiracleLeftHudBelowTopBar() {
   const leftHud = document.getElementById('miracle-hud-left');
   if (!leftHud || leftHud.classList.contains('hidden')) return;
   const menuBtn = document.getElementById('hud-menu-btn');
-  let safeY = 44;
+  const timeAnchor = document.getElementById('miracle-time-anchor');
+  let maxBottom = 0;
   if (menuBtn) {
     const r = menuBtn.getBoundingClientRect();
-    if (r && r.bottom > 0) safeY = Math.max(40, Math.ceil(r.bottom) + 8);
+    if (r && r.bottom > maxBottom) maxBottom = r.bottom;
   }
+  if (timeAnchor && !timeAnchor.classList.contains('hidden')) {
+    const rt = timeAnchor.getBoundingClientRect();
+    if (rt && rt.bottom > maxBottom) maxBottom = rt.bottom;
+  }
+  const safeY = maxBottom > 0 ? Math.max(40, Math.ceil(maxBottom) + 8) : 44;
   leftHud.style.top = `${safeY}px`;
   positionMiracleGuideButton();
 }
@@ -5893,7 +6473,6 @@ function isMiracleIntroHidingHud() {
     hudHidden ||
     window.__isBuildingOpeningPreview ||
     window.__ep4OpeningVideoActive ||
-    window.__ep4EndingVideoActive || // [추가] 엔딩 영상 중에도 HUD 숨김 완벽 적용
     (window.miracleOpenWorldIntroFlyover && window.miracleOpenWorldIntroFlyover.active) ||
     (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI && MiracleGuideUI.suppressedDuringIntro) ||
     (miracleSubMode === 'main2_loaves' && typeof miracleActiveMiniState !== 'undefined' && miracleActiveMiniState && miracleActiveMiniState.introFlyover && miracleActiveMiniState.introFlyover.active)
@@ -5911,24 +6490,39 @@ function updateMiracleNotebookHudBadge() {
     if (leftHud) leftHud.classList.add('hidden');
     if (retBtn) retBtn.classList.add('hidden');
     updateMiracleGuideButtonVisibility();
+    if (typeof window.syncMiracleTimeHUD === 'function') window.syncMiracleTimeHUD();
     return;
   }
 
   if (leftHud) leftHud.classList.remove('hidden');
+  if (typeof window.syncMiracleTimeHUD === 'function') window.syncMiracleTimeHUD();
   positionMiracleLeftHudBelowTopBar();
   updateMiracleGuideButtonVisibility();
 
-  const total = getMiracleNotebookTotalCount();
+  const isMpVillage = Boolean(window.isMiracleMultiplayerMode && window.MiracleMpVillage);
+  const total = isMpVillage
+    ? window.MiracleMpVillage.getTotalActiveFootprints()
+    : getMiracleNotebookTotalCount();
+  const countVal = isMpVillage
+    ? window.MiracleMpVillage.getUnlockedFootprintCount()
+    : miracleCollectedIds.size;
+
   const btnCountEl = document.getElementById('miracle-notebook-count');
   if (btnCountEl) {
-    btnCountEl.textContent = `${miracleCollectedIds.size}/${total}`;
+    btnCountEl.textContent = `${countVal}/${total}`;
   }
   if (modalCountEl) {
-    modalCountEl.textContent = `${miracleCollectedIds.size} / ${total}`;
+    modalCountEl.textContent = `${countVal} / ${total}`;
   }
   const nbBtn = document.getElementById('miracle-notebook-btn');
   if (nbBtn) {
-    nbBtn.setAttribute('aria-label', `탐험수첩 (${miracleCollectedIds.size}/${total})`);
+    const linesEl = nbBtn.querySelector('.book-title-lines');
+    if (linesEl) {
+      linesEl.innerHTML = isMpVillage
+        ? '<span>마을</span><span>일지</span>'
+        : '<span>탐험</span><span>수첩</span>';
+    }
+    nbBtn.setAttribute('aria-label', isMpVillage ? `마을 일지 (${countVal}/${total})` : `탐험수첩 (${countVal}/${total})`);
   }
 
   const isParableMode =
@@ -5956,13 +6550,6 @@ window.updateMiracleMissionStatusUI = function (info) {
 
   if (!info) {
     MiracleGuideUI.activeFieldInfo = null;
-    updateMiracleGuideButtonVisibility();
-    return;
-  }
-
-  // [추가] 영상 재생 중이거나 인트로 억제 상태일 때는 새로운 말풍선 팝업 원천 차단
-  if (window.__ep4OpeningVideoActive || window.__ep4EndingVideoActive || MiracleGuideUI.suppressedDuringIntro) {
-    MiracleGuideUI.activeFieldInfo = info; // 백그라운드 상태만 갱신
     updateMiracleGuideButtonVisibility();
     return;
   }
@@ -6031,6 +6618,10 @@ window.updateMiracleMiniNavigatorUI = function (info) {
 };
 
 window.openMiracleNotebookModal = function (tabKey = 'all') {
+  if (window.isMiracleMultiplayerMode && window.MiracleMpVillage && typeof window.MiracleMpVillage.openJournalModal === 'function') {
+    window.MiracleMpVillage.openJournalModal(tabKey === 'all' ? 'coop' : tabKey);
+    return;
+  }
   ensureMiracleCustomUI();
   if (typeof setHudMenuOpen === 'function') setHudMenuOpen(false);
   if (typeof hideMissionGuideBubbleImmediately === 'function') hideMissionGuideBubbleImmediately();
@@ -6108,6 +6699,7 @@ window.closeMiracleNotebookModal = function () {
 };
 
 window.stopAllEp4VoiceAudio = function () {
+  window.__ep4VoicePlayToken = (window.__ep4VoicePlayToken || 0) + 1;
   ['__activeNpcAudio', '__activeVerseAudio', '__activeEndingAudio'].forEach(key => {
     if (window[key]) {
       try {
@@ -6123,6 +6715,100 @@ window.stopAllEp4VoiceAudio = function () {
   }
 };
 
+window.playEp4Voice = function (voiceKeyOrUrl, fallbackText, opts = {}) {
+  const slot = (opts && opts.slot) ? opts.slot : '__activeNpcAudio';
+  const onEnd = (opts && typeof opts.onEnd === 'function') ? opts.onEnd : null;
+  const allowTtsFallback = !(opts && opts.allowTtsFallback === false);
+  const cfg = window.EP4_VOICE_CONFIG || {};
+
+  if (!opts || opts.stopAll !== false) {
+    window.stopAllEp4VoiceAudio();
+  } else {
+    window.__ep4VoicePlayToken = (window.__ep4VoicePlayToken || 0) + 1;
+    if (window[slot]) {
+      try {
+        window[slot].onended = null;
+        window[slot].onerror = null;
+        window[slot].pause();
+      } catch (e) {}
+      window[slot] = null;
+    }
+    if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  const myToken = window.__ep4VoicePlayToken;
+  const rawKey = voiceKeyOrUrl ? String(voiceKeyOrUrl).trim() : '';
+  const url = (typeof window.resolveEp4VoiceUrl === 'function') ? window.resolveEp4VoiceUrl(rawKey) : null;
+  const isExplicitUrl = Boolean(rawKey && (rawKey.includes('/') || /\.(mp3|ogg|wav|m4a)(\?.*)?$/i.test(rawKey)));
+  const allowedByMode = isExplicitUrl || cfg.mode !== 'manifest' || (cfg.readyKeys && cfg.readyKeys.has(rawKey));
+  const isKnownMissing = Boolean(url && cfg.missingUrls && cfg.missingUrls.has(url));
+
+  const runTtsOrEnd = () => {
+    if (myToken !== window.__ep4VoicePlayToken) return;
+    if (allowTtsFallback && fallbackText && typeof speakText === 'function') {
+      speakText(fallbackText, onEnd ? { onEnd } : undefined);
+    } else if (onEnd) {
+      try { onEnd(); } catch (e) {}
+    }
+  };
+
+  if (url && allowedByMode && !isKnownMissing) {
+    let finished = false;
+    let fellBack = false;
+    const aud = new Audio(url);
+    aud.volume = (opts && typeof opts.volume === 'number') ? opts.volume : (window.EP4_VOICE_VOLUME ?? 0.75);
+    window[slot] = aud;
+
+    const invokeFallback = (errOrEvent, markMissing) => {
+      if (fellBack || finished || myToken !== window.__ep4VoicePlayToken) return;
+      fellBack = true;
+      try {
+        aud.onended = null;
+        aud.onerror = null;
+        aud.pause();
+      } catch (e) {}
+      if (window[slot] === aud) window[slot] = null;
+
+      const errName = errOrEvent && errOrEvent.name;
+      if (markMissing && cfg.missingUrls && errName !== 'NotAllowedError' && errName !== 'AbortError') {
+        cfg.missingUrls.add(url);
+      }
+      runTtsOrEnd();
+    };
+
+    aud.onended = () => {
+      if (finished || fellBack) return;
+      finished = true;
+      if (window[slot] === aud) window[slot] = null;
+      if (myToken === window.__ep4VoicePlayToken && onEnd) {
+        try { onEnd(); } catch (e) {}
+      }
+    };
+    aud.onerror = (ev) => {
+      invokeFallback(ev, true);
+    };
+
+    try {
+      const p = aud.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch((err) => {
+          const isPolicy = Boolean(err && (err.name === 'NotAllowedError' || err.name === 'AbortError'));
+          invokeFallback(err, !isPolicy);
+        });
+      }
+    } catch (e) {
+      const isPolicy = Boolean(e && (e.name === 'NotAllowedError' || e.name === 'AbortError'));
+      invokeFallback(e, !isPolicy);
+    }
+    return { token: myToken, audio: aud, url };
+  }
+
+  runTtsOrEnd();
+  return { token: myToken, audio: null, url: null };
+};
+
 function _hideMiracleDialogOverlay() {
   const ov = document.getElementById('miracle-dialog-overlay');
   const modal = document.getElementById('miracle-dialog-modal');
@@ -6131,18 +6817,19 @@ function _hideMiracleDialogOverlay() {
     ov.classList.remove('is-quiz-overlay');
   }
   if (modal) modal.classList.add('hidden');
-  
-  // 대화창이 닫히면 재생 중인 NPC 오디오 및 TTS 중지
-  if (typeof window.stopAllEp4VoiceAudio === 'function') {
-    window.stopAllEp4VoiceAudio();
-  } else {
-    if (window.__activeNpcAudio) {
+  // 대화창이 닫히면 대기 중이던 404 폴백 포함 재생 중인 NPC 음성 및 TTS 즉시 중지
+  window.__ep4VoicePlayToken = (window.__ep4VoicePlayToken || 0) + 1;
+  if (window.__activeNpcAudio) {
+    try {
+      window.__activeNpcAudio.onended = null;
+      window.__activeNpcAudio.onerror = null;
       window.__activeNpcAudio.pause();
-      window.__activeNpcAudio = null;
-    }
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch (e) {}
+    window.__activeNpcAudio = null;
   }
-  
+  if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
   if (typeof window.syncOverlayModalBodyClass === 'function') window.syncOverlayModalBodyClass();
 }
 
@@ -6170,14 +6857,16 @@ function openMiracleDialog(options) {
       : 'fixed inset-0 pointer-events-none flex flex-col items-center justify-end px-3 pb-24 sm:pb-28';
   }
 
-  const catMeta = {
+  const catMetaMap = {
     rumor:      { label: '🟡 소문 (다른 사람에게 들은 이야기)', cls: 'bg-amber-200 text-amber-950' },
     eyewitness: { label: '🔵 목격담 (직접 경험한 증언)',         cls: 'bg-sky-200 text-sky-950' },
     word:       { label: '🟣 말씀 (예수님의 직접 가르침)',       cls: 'bg-purple-200 text-purple-950' },
     parable:    { label: '🌱 비유 (예수님이 들려주신 교훈 이야기)', cls: 'bg-emerald-200 text-emerald-950' },
+    miracle:    { label: '🌙 밤의 복음서 기적·대화',             cls: 'bg-indigo-200 text-indigo-950' },
     story:      { label: '✨ 복음서 사건 체험',                  cls: 'bg-rose-200 text-rose-950' },
     greeting:   { label: '😊 반가운 인사 (완료한 여정)',         cls: 'bg-emerald-200 text-emerald-950' }
-  }[options.category || 'rumor'];
+  };
+  const catMeta = catMetaMap[options.category] || catMetaMap.story;
 
   miracleDialogState.active = true;
   miracleDialogState.activeSource = options.sourceRef || null;
@@ -6193,17 +6882,10 @@ function openMiracleDialog(options) {
   badgeEl.textContent = options.badgeLabel || catMeta.label;
   badgeEl.className = `px-2.5 py-0.5 rounded-full font-jua text-[11px] ${options.badgeCls || catMeta.cls}`;
   textEl.textContent = options.text || '';
-  
-  // MP3 오디오 URL이 있으면 재생, 없으면 기존 TTS 사용
-  if (options.audioUrl) {
-    if (window.__activeNpcAudio) {
-      window.__activeNpcAudio.pause();
-    }
-    window.__activeNpcAudio = new Audio(options.audioUrl);
-    window.__activeNpcAudio.volume = window.EP4_VOICE_VOLUME;
-    window.__activeNpcAudio.play().catch(() => {
-      speakText(options.text || ''); // 에러 시 TTS 폴백
-    });
+  // 기존 NPC 음성 정리 후 MP3 오디오 URL/voiceKey가 있으면 통합 엔진으로 재생, 없으면 TTS 폴백
+  const voiceTarget = options.audioUrl || options.voiceKey || null;
+  if (typeof window.playEp4Voice === 'function') {
+    window.playEp4Voice(voiceTarget, options.text || '', { slot: '__activeNpcAudio' });
   } else {
     speakText(options.text || '');
   }
@@ -6324,6 +7006,7 @@ window.replayMiracleDialogMission = function () {
 function hideAllMiracleCustomUI() {
   MiracleGuideUI.activeFieldInfo = null;
   window.__ep4OpeningVideoActive = false;
+  window.__ep4EndingVideoActive = false;
 
   if (typeof hideMissionGuideBubbleImmediately === 'function') {
     hideMissionGuideBubbleImmediately();
@@ -6331,6 +7014,7 @@ function hideAllMiracleCustomUI() {
 
   const leftHud = document.getElementById('miracle-hud-left');
   const retBtn = document.getElementById('miracle-return-openworld-btn');
+  const timeAnchor = document.getElementById('miracle-time-anchor');
   const msBox = document.getElementById('miracle-mission-status-box');
   const vidModal = document.getElementById('ep4-opening-video-modal');
   const vidSlot = document.getElementById('ep4-opening-video-slot');
@@ -6346,6 +7030,8 @@ function hideAllMiracleCustomUI() {
   if (flySkip) flySkip.classList.add('hidden');
   if (leftHud) leftHud.classList.add('hidden');
   if (retBtn) retBtn.classList.add('hidden');
+  if (timeAnchor) timeAnchor.classList.add('hidden');
+  if (typeof window.setMiracleTimeExpanded === 'function') window.setMiracleTimeExpanded(false);
   if (msBox) msBox.classList.add('hidden');
   if (vidSlot) vidSlot.innerHTML = '';
   if (vidModal) { vidModal.classList.add('hidden'); vidModal.classList.remove('flex'); }
@@ -6362,12 +7048,430 @@ function hideAllMiracleCustomUI() {
     flareLayer.style.display = 'none';
   }
   miracleDialogState.active = false;
+  if (typeof window.syncMiracleStage3JumpBtnState === 'function') {
+    window.syncMiracleStage3JumpBtnState(false);
+  }
   if (typeof updateMiracleGuideButtonVisibility === 'function') {
     updateMiracleGuideButtonVisibility();
   }
   if (typeof window.syncOverlayModalBodyClass === 'function') {
     window.syncOverlayModalBodyClass();
   }
+}
+
+const _miracleTimeUiState = {
+  expanded: false,
+  dragging: false,
+  dragWarned: false,
+  autoTimer: null,
+  bound: false,
+  ringCircumference: 2 * Math.PI * 17.5
+};
+
+window.syncMiracleTimeControllerLayout = function () {
+  const anchor = document.getElementById('miracle-time-anchor');
+  const ctrl = document.getElementById('miracle-time-ctrl');
+  const rightHud = document.getElementById('hud-top-right');
+  if (!anchor || !ctrl || anchor.classList.contains('hidden')) return;
+
+  const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 844;
+  const isPortrait = vw < vh;
+  const isShortLandscape = (!isPortrait && vh <= 500);
+  const anchorRect = anchor.getBoundingClientRect();
+  if (!anchorRect || anchorRect.width <= 0) return;
+
+  let rightRowLeft = vw - 10;
+  if (rightHud && rightHud.firstElementChild) {
+    const firstRow = rightHud.firstElementChild;
+    let minChildLeft = vw;
+    for (let i = 0; i < firstRow.children.length; i++) {
+      const ch = firstRow.children[i];
+      if (!ch || ch.classList.contains('hidden')) continue;
+      const cr = ch.getBoundingClientRect();
+      if (cr && cr.width > 0 && cr.left < minChildLeft) {
+        minChildLeft = cr.left;
+      }
+    }
+    if (minChildLeft < vw) {
+      rightRowLeft = minChildLeft;
+    }
+  }
+
+  const openGap = rightRowLeft - anchorRect.left - 10;
+  const maxViewportW = Math.max(168, vw - anchorRect.left - 10);
+  let targetW;
+  if (!isPortrait) {
+    const cap = isShortLandscape ? 220 : 256;
+    const avail = openGap >= 186 ? Math.min(cap, openGap) : Math.min(cap, maxViewportW);
+    targetW = Math.max(192, avail);
+  } else {
+    targetW = openGap >= 180 ? Math.min(228, openGap) : Math.min(220, maxViewportW);
+  }
+  ctrl.style.setProperty('--tc-expanded-w', `${Math.round(targetW)}px`);
+};
+
+window.resetMiracleTimeAutoCollapse = function () {
+  if (_miracleTimeUiState.autoTimer) {
+    clearTimeout(_miracleTimeUiState.autoTimer);
+    _miracleTimeUiState.autoTimer = null;
+  }
+  if (_miracleTimeUiState.expanded && !_miracleTimeUiState.dragging) {
+    _miracleTimeUiState.autoTimer = setTimeout(() => {
+      _miracleTimeUiState.autoTimer = null;
+      if (_miracleTimeUiState.expanded && !_miracleTimeUiState.dragging) {
+        window.setMiracleTimeExpanded(false);
+      }
+    }, 3500);
+  }
+};
+
+window.setMiracleTimeExpanded = function (open) {
+  const nextExpanded = window.isMiracleMultiplayerMode ? false : Boolean(open);
+  _miracleTimeUiState.expanded = nextExpanded;
+  const ctrl = document.getElementById('miracle-time-ctrl');
+  const toggleBtn = document.getElementById('miracle-time-toggle-btn');
+  if (!nextExpanded) {
+    _miracleTimeUiState.dragging = false;
+    if (ctrl) ctrl.classList.remove('is-dragging');
+  }
+  if (ctrl) ctrl.classList.toggle('is-expanded', nextExpanded);
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+
+  if (nextExpanded) {
+    if (typeof window.setHudMenuOpen === 'function') {
+      window.setHudMenuOpen(false);
+    }
+    window.syncMiracleTimeControllerLayout();
+    window.resetMiracleTimeAutoCollapse();
+  } else {
+    if (_miracleTimeUiState.autoTimer) {
+      clearTimeout(_miracleTimeUiState.autoTimer);
+      _miracleTimeUiState.autoTimer = null;
+    }
+  }
+};
+
+function showMpTimeLockedToast() {
+  if (typeof showToast === 'function') {
+    showToast('🌐 멀티플레이어에서는 모든 친구의 낮·밤 시간이 자동으로 동기화돼요! (낮 7분 · 일몰 1분 · 밤 6분 · 일출 1분)');
+  }
+}
+
+function initMiracleTimeController() {
+  if (_miracleTimeUiState.bound) return;
+  const ctrl = document.getElementById('miracle-time-ctrl');
+  const toggleBtn = document.getElementById('miracle-time-toggle-btn');
+  const track = document.getElementById('miracle-time-track');
+  const speedBtn = document.getElementById('miracle-time-speed-btn');
+  if (!ctrl || !toggleBtn || !track || !speedBtn) return;
+  _miracleTimeUiState.bound = true;
+
+  toggleBtn.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+  });
+  toggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window.isMiracleMultiplayerMode) {
+      if (typeof playSfx === 'function') playSfx('wrong');
+      window.setMiracleTimeExpanded(false);
+      showMpTimeLockedToast();
+      return;
+    }
+    if (typeof playSfx === 'function') playSfx('switch');
+    window.setMiracleTimeExpanded(!_miracleTimeUiState.expanded);
+  });
+
+  speedBtn.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+  });
+  speedBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window.isMiracleMultiplayerMode) {
+      if (typeof playSfx === 'function') playSfx('wrong');
+      window.setMiracleTimeExpanded(false);
+      showMpTimeLockedToast();
+      return;
+    }
+    if (typeof playSfx === 'function') playSfx('switch');
+    if (window.MiracleDayNight) {
+      window.MiracleDayNight.cycleSpeed(1);
+    }
+    window.resetMiracleTimeAutoCollapse();
+  });
+
+  const applyTrackClientX = (clientX) => {
+    const dn = window.MiracleDayNight;
+    if (!dn) return;
+    if (window.isMiracleMultiplayerMode) {
+      if (!_miracleTimeUiState.dragWarned) {
+        _miracleTimeUiState.dragWarned = true;
+        showMpTimeLockedToast();
+      }
+      return;
+    }
+    if (dn.stageControlled || dn.freezeForNightMission) {
+      if (!_miracleTimeUiState.dragWarned) {
+        _miracleTimeUiState.dragWarned = true;
+        if (typeof showToast === 'function') {
+          showToast('지금은 이벤트 시간으로 고정되어 있어요!');
+        }
+      }
+      return;
+    }
+    const rect = track.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(0.999, (clientX - rect.left) / Math.max(1, rect.width)));
+    dn.setTime(ratio);
+  };
+
+  track.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    _miracleTimeUiState.dragging = true;
+    _miracleTimeUiState.dragWarned = false;
+    ctrl.classList.add('is-dragging');
+    if (_miracleTimeUiState.autoTimer) {
+      clearTimeout(_miracleTimeUiState.autoTimer);
+      _miracleTimeUiState.autoTimer = null;
+    }
+    if (typeof track.setPointerCapture === 'function') {
+      try { track.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    applyTrackClientX(e.clientX);
+  });
+
+  track.addEventListener('pointermove', (e) => {
+    if (!_miracleTimeUiState.dragging) return;
+    e.preventDefault();
+    e.stopPropagation();
+    applyTrackClientX(e.clientX);
+  });
+
+  const finishTrackDrag = (e) => {
+    if (!_miracleTimeUiState.dragging) return;
+    e.stopPropagation();
+    _miracleTimeUiState.dragging = false;
+    _miracleTimeUiState.dragWarned = false;
+    ctrl.classList.remove('is-dragging');
+    if (typeof track.hasPointerCapture === 'function' && typeof track.releasePointerCapture === 'function') {
+      try {
+        if (track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId);
+      } catch (err) {}
+    }
+    window.resetMiracleTimeAutoCollapse();
+  };
+  track.addEventListener('pointerup', finishTrackDrag);
+  track.addEventListener('pointercancel', finishTrackDrag);
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!_miracleTimeUiState.expanded) return;
+    if (!ctrl.contains(e.target)) {
+      window.setMiracleTimeExpanded(false);
+    }
+  });
+}
+
+window.syncMiracleTimeHUD = function () {
+  initMiracleTimeController();
+  const anchor = document.getElementById('miracle-time-anchor');
+  const ctrl = document.getElementById('miracle-time-ctrl');
+  const ringArc = document.getElementById('miracle-time-ring-arc');
+  const thumb = document.getElementById('miracle-time-thumb');
+  const speedVal = document.getElementById('miracle-time-speed-val');
+  const miniSpeed = document.getElementById('miracle-time-mini-speed');
+  if (!anchor || !ctrl || !window.MiracleDayNight) return;
+
+  const epOk = (typeof currentEpisode !== 'undefined' && currentEpisode === 'miracle');
+  const introHidden = (typeof isMiracleIntroHidingHud === 'function') ? isMiracleIntroHidingHud() : false;
+  if (!epOk || introHidden) {
+    anchor.classList.add('hidden');
+    if (_miracleTimeUiState.expanded) window.setMiracleTimeExpanded(false);
+    return;
+  }
+
+  const wasHidden = anchor.classList.contains('hidden');
+  anchor.classList.remove('hidden');
+  if (wasHidden) {
+    window.syncMiracleTimeControllerLayout();
+    positionMiracleLeftHudBelowTopBar();
+  }
+
+  const isMpLocked = Boolean(window.isMiracleMultiplayerMode);
+  ctrl.classList.toggle('is-mp-locked', isMpLocked);
+  if (isMpLocked && _miracleTimeUiState.expanded) {
+    window.setMiracleTimeExpanded(false);
+  }
+  const toggleBtn = document.getElementById('miracle-time-toggle-btn');
+  if (toggleBtn) {
+    toggleBtn.title = isMpLocked
+      ? '🌐 멀티플레이어 공동 시간 동기화 중 (낮 7분 · 일몰 1분 · 밤 6분 · 일출 1분)'
+      : '하루 시간 조절 열기/접기';
+  }
+
+  const t = ((Number(window.MiracleDayNight.time) || 0) % 1 + 1) % 1;
+  const ringT = (isMpLocked && typeof window.MiracleDayNight.mpCycleRatio === 'number')
+    ? ((window.MiracleDayNight.mpCycleRatio % 1 + 1) % 1)
+    : t;
+  const tPct = Math.max(0, Math.min(100, ringT * 100));
+  const isNight = (typeof window.MiracleDayNight.isNight === 'function') ? window.MiracleDayNight.isNight() : false;
+  ctrl.classList.toggle('is-night', Boolean(isNight));
+
+  if (ringArc) {
+    const c = _miracleTimeUiState.ringCircumference;
+    ringArc.style.strokeDasharray = c.toFixed(2);
+    ringArc.style.strokeDashoffset = (c * (1 - ringT)).toFixed(2);
+  }
+  if (thumb) {
+    thumb.style.left = `${tPct.toFixed(1)}%`;
+  }
+
+  const sp = isMpLocked ? 1 : (window.MiracleDayNight.paused ? 0 : (window.MiracleDayNight.speedMultiplier || 1));
+  if (speedVal) {
+    speedVal.textContent = `${sp}x`;
+  }
+  if (miniSpeed) {
+    if (!isMpLocked && sp > 1) {
+      miniSpeed.textContent = `${sp}x`;
+      miniSpeed.classList.remove('hidden');
+    } else {
+      miniSpeed.classList.add('hidden');
+    }
+  }
+};
+
+if (!window.__ep4DayNightKeysBound) {
+  window.__ep4DayNightKeysBound = true;
+  window.addEventListener('keydown', e => {
+    if (typeof currentEpisode === 'undefined' || currentEpisode !== 'miracle') return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!window.MiracleDayNight) return;
+
+    const sub = (typeof miracleSubMode !== 'undefined') ? miracleSubMode : '';
+    const isTimeShortcut = (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey)
+      || e.code === 'BracketLeft'
+      || e.code === 'BracketRight'
+      || (e.shiftKey && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4'));
+    if (isTimeShortcut && window.isMiracleMultiplayerMode) {
+      showMpTimeLockedToast();
+      return;
+    }
+    if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) {
+      const info = window.MiracleDayNight.cyclePhase();
+      if (typeof showToast === 'function') showToast(`${info.icon} 시간대 전환: ${info.label} (${info.percent}%)`);
+    } else if (e.code === 'BracketLeft') {
+      const sp = window.MiracleDayNight.cycleSpeed(-1);
+      if (typeof showToast === 'function') showToast(`⏱️ 시간 속도: ${sp}x`);
+    } else if (e.code === 'BracketRight') {
+      const sp = window.MiracleDayNight.cycleSpeed(1);
+      if (typeof showToast === 'function') showToast(`⏱️ 시간 속도: ${sp}x`);
+    } else if (e.shiftKey && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4')) {
+      const phaseMap = { Digit1: 'sunrise', Digit2: 'day', Digit3: 'sunset', Digit4: 'night' };
+      const info = window.MiracleDayNight.jumpToPhase(phaseMap[e.code]);
+      if (typeof showToast === 'function') showToast(`${info.icon} 시간대 이동: ${info.label} (${info.percent}%)`);
+    } else if (sub === 'openworld' && e.shiftKey && e.code === 'KeyG') {
+      const safePt = (typeof window.findSafeOpenWorldOutdoorPoint === 'function')
+        ? window.findSafeOpenWorldOutdoorPoint(16.5, 37.5, 1.0)
+        : { x: 16.5, z: 37.5 };
+      const gy = (typeof getMiracleOpenWorldGroundHeight === 'function')
+        ? getMiracleOpenWorldGroundHeight(safePt.x, safePt.z)
+        : 0;
+      if (typeof playerPos !== 'undefined' && playerPos) {
+        playerPos.set(safePt.x, gy, safePt.z);
+        if (typeof lastGroundedY !== 'undefined') lastGroundedY = gy;
+        if (typeof playerVelY !== 'undefined') playerVelY = 0;
+        if (typeof isGrounded !== 'undefined') isGrounded = true;
+        if (typeof cameraYaw !== 'undefined') cameraYaw = Math.PI;
+        if (typeof cameraTargetYaw !== 'undefined') cameraTargetYaw = Math.PI;
+        if (typeof snapCameraToPlayer === 'function') snapCameraToPlayer();
+      }
+    } else if (sub === 'openworld' && e.shiftKey && e.code === 'KeyW') {
+      const safePt = (typeof window.findSafeOpenWorldOutdoorPoint === 'function')
+        ? window.findSafeOpenWorldOutdoorPoint(-19.5, -10.5, 1.0)
+        : { x: -19.5, z: -10.5 };
+      const gy = (typeof getMiracleOpenWorldGroundHeight === 'function')
+        ? getMiracleOpenWorldGroundHeight(safePt.x, safePt.z)
+        : 0;
+      if (typeof playerPos !== 'undefined' && playerPos) {
+        playerPos.set(safePt.x, gy, safePt.z);
+        if (typeof lastGroundedY !== 'undefined') lastGroundedY = gy;
+        if (typeof playerVelY !== 'undefined') playerVelY = 0;
+        if (typeof isGrounded !== 'undefined') isGrounded = true;
+        if (typeof cameraYaw !== 'undefined') cameraYaw = Math.PI * 0.5;
+        if (typeof cameraTargetYaw !== 'undefined') cameraTargetYaw = Math.PI * 0.5;
+        if (typeof snapCameraToPlayer === 'function') snapCameraToPlayer();
+      }
+    } else if (sub === 'main1_galilee' && e.shiftKey && e.code === 'KeyN') {
+      if (typeof window.debugJumpStage1ToNightStorm === 'function') {
+        window.debugJumpStage1ToNightStorm();
+      }
+    }
+
+    if (e.shiftKey && e.code === 'KeyD') {
+      const fe = (typeof miracleActiveFieldEvent !== 'undefined') ? miracleActiveFieldEvent : null;
+      const ms = (typeof miracleActiveMiniState !== 'undefined') ? miracleActiveMiniState : null;
+      const asc = (typeof miracleAscensionState !== 'undefined') ? miracleAscensionState : null;
+      const pool = (window.MiracleDayNight && Array.isArray(window.MiracleDayNight.pointLightPool)) ? window.MiracleDayNight.pointLightPool : [];
+      const shadowPool = (window.MiracleDayNight && Array.isArray(window.MiracleDayNight.pointShadowPool)) ? window.MiracleDayNight.pointShadowPool : [];
+      const sunSys = (typeof miracleSunSystem !== 'undefined') ? miracleSunSystem : {};
+      let sunDirDotLightDir = null;
+      if (sunSys.lastSunDir && sunSys.lastLightDir) {
+        const sH = Math.hypot(sunSys.lastSunDir.x, sunSys.lastSunDir.z) || 1;
+        const lH = Math.hypot(sunSys.lastLightDir.x, sunSys.lastLightDir.z) || 1;
+        sunDirDotLightDir = +(((sunSys.lastSunDir.x / sH) * (sunSys.lastLightDir.x / lH) + (sunSys.lastSunDir.z / sH) * (sunSys.lastLightDir.z / lH))).toFixed(3);
+      }
+      const skyBirds = Array.isArray(window.miracleSkyBirds) ? window.miracleSkyBirds : [];
+      const seaBirds = (ms && Array.isArray(ms.seaBirds)) ? ms.seaBirds : [];
+      const allBirds = skyBirds.length > 0 ? skyBirds : seaBirds;
+      const visibleBirds = allBirds.filter(b => b && b.mesh && b.mesh.visible).length;
+      const sleepingDisciples = (asc && Array.isArray(asc.disciples))
+        ? asc.disciples.filter(d => d && d.mesh && Math.abs(d.mesh.rotation.x + Math.PI * 0.5) < 0.25).length
+        : 0;
+      const payload = {
+        gameVersion: window.GAME_VERSION || '3.11.2',
+        versions: window.__GAME_BUILD_VERSIONS__ || {},
+        subMode: sub,
+        anim: window.ep4CharacterAnimator ? window.ep4CharacterAnimator.debugState : null,
+        time: window.MiracleDayNight.getPhaseInfo(),
+        birdRatio: window.MiracleDayNight.getBirdActivityRatio(),
+        visibleBirds,
+        totalBirds: allBirds.length,
+        sunDirDotLightDir,
+        dirLightIntensity: sunSys.light ? +(sunSys.light.intensity || 0).toFixed(3) : null,
+        activePointLights: pool.filter(l => l && l.intensity > 0.01).length,
+        activeShadowPointLights: shadowPool.filter(l => l && l.intensity > 0.01).length,
+        stars: Array.isArray(sunSys.starLayers) ? sunSys.starLayers.length : 0,
+        skyDomeRadius: (sunSys.skyDomeMesh && sunSys.skyDomeMesh.geometry && sunSys.skyDomeMesh.geometry.parameters) ? sunSys.skyDomeMesh.geometry.parameters.radius : 0,
+        meteors: Array.isArray(sunSys.meteors) ? sunSys.meteors.length : 0,
+        activeMeteors: Array.isArray(sunSys.meteors) ? sunSys.meteors.filter(m => m && m.active).length : 0,
+        meteorBurstTotal: sunSys.meteorShowerState ? (sunSys.meteorShowerState.burstCountTotal || 0) : 0,
+        moonVisible: Boolean(sunSys.moonVisualGroup && sunSys.moonVisualGroup.visible),
+        moonElevDeg: sunSys.lastMoonElevDeg || 0,
+        moonScale: sunSys.lastMoonScale || 0,
+        visibleClouds: sunSys.lastVisibleClouds ?? 0,
+        cloudOpacity: +(sunSys.lastCloudOpacity ?? 1).toFixed(2),
+        heroEpisode: (typeof playerGroup !== 'undefined' && playerGroup && playerGroup.userData && playerGroup.userData.episodeHero) ? playerGroup.userData.episodeHero : 'legacy_voxel',
+        endingVideoWatchCount: (typeof window.getEp4EndingVideoWatchCount === 'function') ? window.getEp4EndingVideoWatchCount() : 0,
+        fireProps: Array.isArray(window.miracleNightFireProps) ? window.miracleNightFireProps.length : 0,
+        patrols: Array.isArray(window.miracleNightPatrolSoldiers) ? window.miracleNightPatrolSoldiers.length : 0,
+        sleepingDisciples,
+        mission: fe ? { type: fe.type, id: fe.spot ? fe.spot.id : '', collected: fe.collected || 0, carrying: fe.carrying || 0, required: fe.required || 0, carried: (typeof carriedBlockGroup !== 'undefined' && carriedBlockGroup) ? carriedBlockGroup.children.length : 0 } : null,
+        stage1: ((sub === 'main1_galilee' || sub === 'main1_storm_night') && ms) ? { subMode: sub, phase: ms.phase, holdGauge: +(ms.holdGauge || 0).toFixed(2), coopProgress: +(ms.coopProgress || 0).toFixed(2), balanceProgress: +(ms.balanceProgress || 0).toFixed(2), sternLightPower: +(ms.sternLightPower || 0).toFixed(2) } : null
+      };
+      const jsonStr = JSON.stringify(payload);
+      let dbgEl = document.getElementById('ep4-debug-readout');
+      if (!dbgEl) {
+        dbgEl = document.createElement('pre');
+        dbgEl.id = 'ep4-debug-readout';
+        dbgEl.style.cssText = 'position:fixed;left:0;bottom:0;max-width:98vw;font-size:10px;line-height:1;color:rgba(255,255,255,0.01);background:transparent;pointer-events:none;z-index:1;white-space:pre-wrap;word-break:break-all;margin:0;padding:0;';
+        document.body.appendChild(dbgEl);
+      }
+      dbgEl.textContent = jsonStr;
+      dbgEl.setAttribute('data-debug', jsonStr);
+      console.info('[EP4_DEBUG]', jsonStr);
+    }
+  });
 }
 
 // =========================================================================
@@ -6412,11 +7516,26 @@ window.applyMiracleNpcLimbAnimation = function (mesh, opts = {}, dt = 0.016) {
       moveBlend: 0,
       lLegX: (u.lLeg ? u.lLeg.rotation.x : 0),
       rLegX: (u.rLeg ? u.rLeg.rotation.x : 0),
+      lKneeX: (u.lKnee ? u.lKnee.rotation.x : 0),
+      rKneeX: (u.rKnee ? u.rKnee.rotation.x : 0),
+      lAnkleX: (u.lAnkle ? u.lAnkle.rotation.x : 0),
+      rAnkleX: (u.rAnkle ? u.rAnkle.rotation.x : 0),
       lArmX: (u.lArm ? u.lArm.rotation.x : 0),
       rArmX: (u.rArm ? u.rArm.rotation.x : 0),
       lArmZ: (u.lArm ? u.lArm.rotation.z : 0),
       rArmZ: (u.rArm ? u.rArm.rotation.z : 0),
-      headX: (u.head ? u.head.rotation.x : 0)
+      lElbowX: (u.lElbow ? u.lElbow.rotation.x : -0.10),
+      rElbowX: (u.rElbow ? u.rElbow.rotation.x : -0.10),
+      lWristX: (u.lWrist ? u.lWrist.rotation.x : 0),
+      rWristX: (u.rWrist ? u.rWrist.rotation.x : 0),
+      torsoPitch: 0,
+      torsoYaw: 0,
+      torsoRoll: 0,
+      headX: (u.head ? u.head.rotation.x : 0),
+      headY: (u.head ? u.head.rotation.y : 0),
+      capeX: 0.04,
+      scarfX: 0.02,
+      packY: 0
     };
   }
   const st = u._limbAnim;
@@ -6429,6 +7548,7 @@ window.applyMiracleNpcLimbAnimation = function (mesh, opts = {}, dt = 0.016) {
   }
 
   const sw = Math.sin(st.walkPhase);
+  const cw = Math.cos(st.walkPhase);
   const breath = Math.sin(st.idlePhase);
   const mb = st.moveBlend;
 
@@ -6448,36 +7568,85 @@ window.applyMiracleNpcLimbAnimation = function (mesh, opts = {}, dt = 0.016) {
     return { bobY: Math.abs(sw) * 0.024 * mb, moveBlend: mb };
   }
 
+  const runT = isMoving ? THREE.MathUtils.clamp((speed - 4.5) / 4.5, 0, 1) : 0;
+  const maxYaw = u.hasLongSash ? 0.07 : 0.12;
   const targetLLegX = sw * legAmp * mb;
   const targetRLegX = -sw * legAmp * mb;
+  const targetLKneeX = (Math.max(0, -cw) * THREE.MathUtils.lerp(0.54, 0.78, runT) * mb) + 0.02 * (1 - mb);
+  const targetRKneeX = (Math.max(0,  cw) * THREE.MathUtils.lerp(0.54, 0.78, runT) * mb) + 0.02 * (1 - mb);
+  const targetLAnkleX = ((sw > 0 ? -0.18 * sw : -0.24 * sw) * mb);
+  const targetRAnkleX = ((-sw > 0 ? 0.18 * sw : 0.24 * sw) * mb);
   const defaultLArmX = (-sw * armAmp * mb) + (breath * 0.035 * (1 - mb));
   const defaultRArmX = (sw * armAmp * mb) + (-breath * 0.035 * (1 - mb));
   const targetLArmX = (opts.lArmX !== undefined) ? opts.lArmX : defaultLArmX;
   const targetRArmX = (opts.rArmX !== undefined) ? opts.rArmX : defaultRArmX;
-  const targetLArmZ = (opts.lArmZ !== undefined) ? opts.lArmZ : 0;
-  const targetRArmZ = (opts.rArmZ !== undefined) ? opts.rArmZ : 0;
+  const targetLArmZ = (opts.lArmZ !== undefined) ? opts.lArmZ : (-0.03 * (1 - mb));
+  const targetRArmZ = (opts.rArmZ !== undefined) ? opts.rArmZ : (0.03 * (1 - mb));
+  const defaultLElbowX = (-0.18 - Math.max(0, sw) * 0.34) * mb + (-0.12 - Math.max(0, breath) * 0.03) * (1 - mb);
+  const defaultRElbowX = (-0.18 - Math.max(0, -sw) * 0.34) * mb + (-0.12 - Math.max(0, -breath) * 0.03) * (1 - mb);
+  const targetLElbowX = (opts.lElbowX !== undefined) ? opts.lElbowX : defaultLElbowX;
+  const targetRElbowX = (opts.rElbowX !== undefined) ? opts.rElbowX : defaultRElbowX;
+  const targetLWristX = (opts.lWristX !== undefined) ? opts.lWristX : (-sw * 0.14 * mb);
+  const targetRWristX = (opts.rWristX !== undefined) ? opts.rWristX : (sw * 0.14 * mb);
+  const targetTorsoPitch = (0.04 + 0.08 * runT) * mb + breath * 0.012 * (1 - mb);
+  const targetTorsoYaw = sw * maxYaw * mb;
+  const targetTorsoRoll = cw * 0.025 * mb;
   const targetHeadX = (0.025 * mb) + (breath * 0.022 * (1 - mb));
+  const targetHeadY = (-targetTorsoYaw * 0.68) + (Math.sin(st.idlePhase * 0.42) * 0.07 * (1 - mb));
+  const targetCapeX = 0.05 + mb * (0.22 + 0.12 * runT) + Math.sin(st.walkPhase * 2.0 + st.idlePhase) * 0.04;
+  const targetScarfX = 0.02 + mb * (0.06 + 0.04 * runT) + Math.sin(st.walkPhase * 2.0 + st.idlePhase) * 0.02;
+  const targetPackY = -Math.abs(cw) * 0.022 * mb;
 
-  st.lLegX = THREE.MathUtils.damp(st.lLegX, targetLLegX, dampRate, safeDt);
-  st.rLegX = THREE.MathUtils.damp(st.rLegX, targetRLegX, dampRate, safeDt);
-  st.lArmX = THREE.MathUtils.damp(st.lArmX, targetLArmX, dampRate, safeDt);
-  st.rArmX = THREE.MathUtils.damp(st.rArmX, targetRArmX, dampRate, safeDt);
-  st.lArmZ = THREE.MathUtils.damp(st.lArmZ, targetLArmZ, dampRate, safeDt);
-  st.rArmZ = THREE.MathUtils.damp(st.rArmZ, targetRArmZ, dampRate, safeDt);
-  st.headX = THREE.MathUtils.damp(st.headX, targetHeadX, 10, safeDt);
+  st.lLegX      = THREE.MathUtils.damp(st.lLegX,      targetLLegX,      dampRate, safeDt);
+  st.rLegX      = THREE.MathUtils.damp(st.rLegX,      targetRLegX,      dampRate, safeDt);
+  st.lKneeX     = THREE.MathUtils.damp(st.lKneeX,     targetLKneeX,     dampRate, safeDt);
+  st.rKneeX     = THREE.MathUtils.damp(st.rKneeX,     targetRKneeX,     dampRate, safeDt);
+  st.lAnkleX    = THREE.MathUtils.damp(st.lAnkleX,    targetLAnkleX,    dampRate, safeDt);
+  st.rAnkleX    = THREE.MathUtils.damp(st.rAnkleX,    targetRAnkleX,    dampRate, safeDt);
+  st.lArmX      = THREE.MathUtils.damp(st.lArmX,      targetLArmX,      dampRate, safeDt);
+  st.rArmX      = THREE.MathUtils.damp(st.rArmX,      targetRArmX,      dampRate, safeDt);
+  st.lArmZ      = THREE.MathUtils.damp(st.lArmZ,      targetLArmZ,      dampRate, safeDt);
+  st.rArmZ      = THREE.MathUtils.damp(st.rArmZ,      targetRArmZ,      dampRate, safeDt);
+  st.lElbowX    = THREE.MathUtils.damp(st.lElbowX,    targetLElbowX,    dampRate, safeDt);
+  st.rElbowX    = THREE.MathUtils.damp(st.rElbowX,    targetRElbowX,    dampRate, safeDt);
+  st.lWristX    = THREE.MathUtils.damp(st.lWristX,    targetLWristX,    dampRate, safeDt);
+  st.rWristX    = THREE.MathUtils.damp(st.rWristX,    targetRWristX,    dampRate, safeDt);
+  st.torsoPitch = THREE.MathUtils.damp(st.torsoPitch, targetTorsoPitch, dampRate, safeDt);
+  st.torsoYaw   = THREE.MathUtils.damp(st.torsoYaw,   targetTorsoYaw,   dampRate, safeDt);
+  st.torsoRoll  = THREE.MathUtils.damp(st.torsoRoll,  targetTorsoRoll,  dampRate, safeDt);
+  st.headX      = THREE.MathUtils.damp(st.headX,      targetHeadX,      10, safeDt);
+  st.headY      = THREE.MathUtils.damp(st.headY,      targetHeadY,      10, safeDt);
+  st.capeX      = THREE.MathUtils.damp(st.capeX,      targetCapeX,      9, safeDt);
+  st.scarfX     = THREE.MathUtils.damp(st.scarfX,     targetScarfX,     9, safeDt);
+  st.packY      = THREE.MathUtils.damp(st.packY,      targetPackY,      12, safeDt);
 
   if (u.lLeg && u.rLeg) {
     u.lLeg.rotation.x = st.lLegX;
     u.rLeg.rotation.x = st.rLegX;
   }
+  if (u.lKnee) u.lKnee.rotation.x = st.lKneeX;
+  if (u.rKnee) u.rKnee.rotation.x = st.rKneeX;
+  if (u.lAnkle) u.lAnkle.rotation.x = st.lAnkleX;
+  if (u.rAnkle) u.rAnkle.rotation.x = st.rAnkleX;
   if (u.lArm && u.rArm) {
     u.lArm.rotation.x = st.lArmX;
     u.rArm.rotation.x = st.rArmX;
     u.lArm.rotation.z = st.lArmZ;
     u.rArm.rotation.z = st.rArmZ;
   }
+  if (u.lElbow) u.lElbow.rotation.x = st.lElbowX;
+  if (u.rElbow) u.rElbow.rotation.x = st.rElbowX;
+  if (u.lWrist) u.lWrist.rotation.x = st.lWristX;
+  if (u.rWrist) u.rWrist.rotation.x = st.rWristX;
+  if (u.torsoPivot) {
+    u.torsoPivot.rotation.set(st.torsoPitch, st.torsoYaw, st.torsoRoll);
+  }
+  if (u.capePivot) u.capePivot.rotation.x = st.capeX;
+  if (u.scarfPivot) u.scarfPivot.rotation.x = st.scarfX;
+  if (u.packPivot) u.packPivot.position.y = 1.32 + st.packY;
   if (u.head) {
     u.head.rotation.x = st.headX;
+    u.head.rotation.y = st.headY;
   }
 
   return {
@@ -6485,4 +7654,3 @@ window.applyMiracleNpcLimbAnimation = function (mesh, opts = {}, dt = 0.016) {
     moveBlend: mb
   };
 };
-

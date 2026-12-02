@@ -25,7 +25,7 @@
       <div class="text-5xl mb-3">🔐</div>
       <div class="flex items-center justify-center gap-2 mb-1">
         <h1 class="font-jua text-2xl text-amber-300">어린이부 관리자 페이지</h1>
-        <span id="admin-login-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-[11px]">v3.5.3</span>
+        <span id="admin-login-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-[11px]">v3.26.0</span>
       </div>
       <p class="text-xs text-slate-300 mb-4">광릉내 재림교회 어린이부 · 선생님 전용 비밀번호를 입력하세요</p>
       <input id="admin-pw-input" type="password" placeholder="비밀번호 입력"
@@ -48,7 +48,7 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="font-jua text-xl sm:text-2xl text-amber-300">출발! 탐험대! 관리자 시스템</h1>
-            <span id="admin-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-xs">v3.5.3</span>
+            <span id="admin-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-xs">v3.26.0</span>
           </div>
           <p class="text-xs text-slate-400">광릉내 재림교회 어린이부 · 스테이지 즉시 이동, 탐험수첩·발자취 조회/수정 및 접속 기록 관리</p>
         </div>
@@ -94,8 +94,11 @@
             <option value="hero">🧭 갈릴리 탐험가</option>
             <option value="pathfinder">🏕️ 패스파인더 대원</option>
             <option value="adventurer">⭐ 어드벤처러 대원</option>
+            <option value="peter">⚓ 베드로</option>
+            <option value="james">⛵ 야고보</option>
+            <option value="john">❤️ 요한</option>
             <option value="disciple_1">🎣 어부 제자</option>
-            <option value="disciple_2">🌿 올리브 목자</option>
+            <option value="disciple_2">🐑 갈릴리 목자</option>
             <option value="female_0">👩 갈릴리 자매</option>
             <option value="female_1">🌸 베다니 자매</option>
             <option value="female_2">🧺 나사렛 자매</option>
@@ -154,7 +157,7 @@
         </div>
         <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-center">
           <div class="text-xs text-slate-400">평균 수첩 수집</div>
-          <div id="stat-prof-nb-avg" class="font-jua text-2xl text-amber-300 mt-1">0 / 36</div>
+          <div id="stat-prof-nb-avg" class="font-jua text-2xl text-amber-300 mt-1">0 / 37</div>
         </div>
         <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-center">
           <div class="text-xs text-slate-400">발자취 카드 총 발급</div>
@@ -877,11 +880,11 @@ function doPost(e) {
     </div>
   </div>
 
-  <script src="game_catalog.js?v=3.5.3"></script>
+  <script src="game_catalog.js?v=3.26.0"></script>
   <script>
     const ADMIN_PASSWORD = '3412';
     const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxAcGwFLUxFM-BLZGQpUjWMRhQklklXFXdGILvD-SbMgvGulElPgJ0ynyabd-tsC5ex/exec';
-    const DEFAULT_INCLUDE_NICODEMUS = false;
+    const DEFAULT_INCLUDE_NICODEMUS = true;
 
     let allRecords = [];
     let allProfiles = [];
@@ -900,7 +903,7 @@ function doPost(e) {
       { id: 'fp_2', stageNum: 2, stageLabel: '2단계', requiredCount: 5,  isAllClear: false, title: '기적의 목격자',    icon: '🌊', prefix: 'MRW-' },
       { id: 'fp_3', stageNum: 3, stageLabel: '3단계', requiredCount: 7,  isAllClear: false, title: '말씀을 품은 제자', icon: '🌾', prefix: 'WRD-' },
       { id: 'fp_4', stageNum: 4, stageLabel: '4단계', requiredCount: 10, isAllClear: false, title: '신실한 동행자',    icon: '🌿', prefix: 'FTH-' },
-      { id: 'fp_5', stageNum: 5, stageLabel: '5단계', requiredCount: 21, isAllClear: true,  title: '부활의 기쁜 증인', icon: '👑', prefix: 'RES-' }
+      { id: 'fp_5', stageNum: 5, stageLabel: '5단계', requiredCount: 22, isAllClear: true,  title: '부활의 기쁜 증인', icon: '👑', prefix: 'RES-' }
     ];
 
     const FALLBACK_ADMIN_MISSION_CATALOG = [
@@ -1185,7 +1188,7 @@ function doPost(e) {
       { key: 'senior', label: '🍎 소년반' }
     ];
 
-    const ADMIN_GAME_VERSION = '3.5.3';
+    const ADMIN_GAME_VERSION = '3.26.0';
     (function syncAdminVersionBadges() {
       const label = 'v' + ADMIN_GAME_VERSION;
       const b1 = document.getElementById('admin-version-badge');
