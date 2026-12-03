@@ -4,7 +4,7 @@
 // - 스테이지 3(십자가 사건): 넓어진 골고다 언덕 정상 고원과 세 십자가 등장 연출 적용
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_stages = '4.9.0';
+window.__GAME_BUILD_VERSIONS__.ep4_stages = '5.2.1';
 
 // 스테이지 3: 십자가를 지고 힘겹게 오르시는 예수님 보행 속도(더 천천히) 및 플레이어 대신 짊어졌을 때의 보행 속도
 const MIRACLE_STAGE3_JESUS_WALK_SPEED = 1.05;
@@ -7873,6 +7873,11 @@ function updateMiracleEndingFrame(dt, now) {
   // [3단계: 10.2초] 현재 상태에서 암전 → 두 천사의 말씀 출력 → 엔딩 영상(2회차부터 건너뛰기) → 오픈월드 복귀 & 인증서!
   if (t >= 10.2 && !st.modalShown) {
     st.modalShown = true;
+    const wasCompletedBeforeAscension = Boolean(
+      (typeof window.getEp4EndingVideoWatchCount === 'function' && window.getEp4EndingVideoWatchCount() >= 1) ||
+      (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen) ||
+      (typeof playerProgressData !== 'undefined' && playerProgressData.miracle && (playerProgressData.miracle.completed || playerProgressData.miracle.certIssued))
+    );
     // 승천 완료 상태 기록 & 저장 → 이후 오픈월드 감람산 언덕 & 엔딩 세상 모두 승천 이후 상태 반영!
     miracleAscensionSeen = true;
     miracleMainStagesCleared[1] = true;
@@ -7927,7 +7932,7 @@ function updateMiracleEndingFrame(dt, now) {
       };
 
       if (typeof window.playEp4EndingVideoThen === 'function') {
-        window.playEp4EndingVideoThen(afterEndingVideo);
+        window.playEp4EndingVideoThen(afterEndingVideo, { canSkip: wasCompletedBeforeAscension });
       } else {
         afterEndingVideo();
       }

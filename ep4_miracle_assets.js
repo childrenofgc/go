@@ -6,7 +6,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_assets = '4.9.0';
+window.__GAME_BUILD_VERSIONS__.ep4_assets = '5.2.1';
 
 const _miracleDoubleSideMatCache = {};
 function matLowPolyDouble(hexColor) {
@@ -2145,6 +2145,1373 @@ function createKidShortSleeveArm(isLeft, shirtHex, cuffHex, skinHex, clubLogoKey
   return armGrp;
 }
 
+const CLUB_V2_PALETTES = {
+  pathfinder_v2: {
+    clubKey: 'pathfinder',
+    scale: 0.85,
+    skin: '#eab994',
+    skinShade: '#d59970',
+    hair: '#664125',
+    hairDark: '#4a2d18',
+    hairTop: '#784e2e',
+    eye: '#1f1510',
+    brow: '#4d2f19',
+    mouth: '#9d5948',
+    shirt: '#457cb0',
+    shirtTrim: '#366694',
+    shorts: '#b59a70',
+    shortsPocket: '#9e845b',
+    shortsFlap: '#c4aa80',
+    belt: '#694427',
+    buckle: '#cbd5e1',
+    watchBand: '#363f4a',
+    watchCase: '#242b33',
+    watchFace: '#6f93ad',
+    sock: '#f0ede6',
+    shoe: '#3f6ea0',
+    shoeTrim: '#f5f8fc',
+    shoeOutsole: '#d3dae3'
+  },
+  adventurer_v2: {
+    clubKey: 'adventurer',
+    scale: 0.78,
+    skin: '#f0c3a0',
+    skinShade: '#dba57e',
+    blush: '#e37e70',
+    hair: '#694225',
+    hairDark: '#4c2e18',
+    hairTop: '#7a5030',
+    eye: '#1f1510',
+    eyeShine: '#ffffff',
+    brow: '#4f3019',
+    mouth: '#a35d4b',
+    shirt: '#f0c840',
+    shirtTrim: '#d9ae28',
+    shorts: '#3a5775',
+    shortsCuff: '#5d7b9a',
+    shortsPocket: '#2f4862',
+    watchBezel: '#cbd5e1',
+    watchFace: '#e2e8f0',
+    watchCols: ['#ef4444', '#facc15', '#22c55e', '#3b82f6'],
+    sock: '#f0ede6',
+    shoe: '#d2433b',
+    shoeTrim: '#f5f8fc',
+    shoeOutsole: '#d3dae3'
+  }
+};
+
+let _clubV2StudioEnvMap = null;
+let _clubV2StudioEnvAttempted = false;
+function getClubV2StudioEnvMap() {
+  if (_clubV2StudioEnvMap) return _clubV2StudioEnvMap;
+  if (_clubV2StudioEnvAttempted) return null;
+  if (typeof THREE === 'undefined' || typeof THREE.PMREMGenerator !== 'function') return null;
+  const r = (typeof renderer !== 'undefined' && renderer) ? renderer : (window.renderer || null);
+  if (!r || typeof r.getContext !== 'function') return null;
+  try {
+    const gl = r.getContext();
+    if (gl && typeof gl.isContextLost === 'function' && gl.isContextLost()) return null;
+    _clubV2StudioEnvAttempted = true;
+
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 64);
+    grad.addColorStop(0.00, '#9a9187');
+    grad.addColorStop(0.38, '#7a7167');
+    grad.addColorStop(0.62, '#645c54');
+    grad.addColorStop(1.00, '#463f39');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 64);
+
+    // 은은한 스튜디오 키라이트 로브
+    const keyGlow = ctx.createRadialGradient(84, 18, 2, 84, 18, 26);
+    keyGlow.addColorStop(0.0, 'rgba(255, 245, 224, 0.45)');
+    keyGlow.addColorStop(0.6, 'rgba(255, 240, 215, 0.16)');
+    keyGlow.addColorStop(1.0, 'rgba(255, 240, 215, 0.00)');
+    ctx.fillStyle = keyGlow;
+    ctx.fillRect(0, 0, 128, 64);
+
+    const eqTex = new THREE.CanvasTexture(c);
+    if (THREE.EquirectangularReflectionMapping !== undefined) {
+      eqTex.mapping = THREE.EquirectangularReflectionMapping;
+    }
+    const prevRT = (typeof r.getRenderTarget === 'function') ? r.getRenderTarget() : null;
+    const pmrem = new THREE.PMREMGenerator(r);
+    if (typeof pmrem.compileEquirectangularShader === 'function') {
+      pmrem.compileEquirectangularShader();
+    }
+    const envRT = pmrem.fromEquirectangular(eqTex);
+    if (typeof r.setRenderTarget === 'function') {
+      r.setRenderTarget(prevRT || null);
+    }
+    eqTex.dispose();
+    pmrem.dispose();
+    if (envRT && envRT.texture) {
+      _clubV2StudioEnvMap = envRT.texture;
+      _clubV2StudioEnvMap.userData = { _cached: true, _rt: envRT };
+      return _clubV2StudioEnvMap;
+    }
+  } catch (e) {
+    _clubV2StudioEnvAttempted = false;
+  }
+  return null;
+}
+
+const _clubV2ClayMatCache = {};
+function matClubV2Clay(hexColor, opts = {}) {
+  const {
+    roughness = 0.90,
+    metalness = 0.01,
+    side = THREE.FrontSide,
+    vertexColors = false,
+    emissiveIntensity = null,
+    envMapIntensity = 0.42
+  } = opts;
+  const envMap = getClubV2StudioEnvMap();
+  const hasEnv = Boolean(envMap);
+  const defaultEmi = hasEnv ? 0.04 : 0.10;
+  const emi = (emissiveIntensity !== null && emissiveIntensity !== undefined) ? emissiveIntensity : defaultEmi;
+  const colKey = vertexColors ? 'VC' : hexColor;
+  const key = `${colKey}_${roughness}_${metalness}_${side}_${emi}_${envMapIntensity}_${hasEnv ? 1 : 0}`;
+  if (!_clubV2ClayMatCache[key]) {
+    const m = new THREE.MeshStandardMaterial({
+      color: vertexColors ? 0xffffff : hexColor,
+      emissive: vertexColors ? '#2e2620' : hexColor,
+      emissiveIntensity: emi,
+      vertexColors: Boolean(vertexColors),
+      flatShading: true,
+      roughness,
+      metalness,
+      side,
+      envMap: envMap || null,
+      envMapIntensity: hasEnv ? envMapIntensity : 0.0
+    });
+    m.userData = { _cached: true, _baseEmissive: emi, _baseEnvIntensity: hasEnv ? envMapIntensity : 0.0 };
+    _clubV2ClayMatCache[key] = m;
+  }
+  return _clubV2ClayMatCache[key];
+}
+
+function createClubV2Mesh(geo, hexColor, x = 0, y = 0, z = 0, opts = {}) {
+  const { castShadow = true, receiveShadow = true } = opts;
+  const hasColors = Boolean(geo && geo.attributes && geo.attributes.color);
+  const mat = matClubV2Clay(hexColor, Object.assign({}, opts, {
+    vertexColors: opts.vertexColors !== undefined ? opts.vertexColors : hasColors
+  }));
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = Boolean(castShadow);
+  m.receiveShadow = Boolean(receiveShadow);
+  return m;
+}
+
+function _clubV2HashNoise(x, y, z) {
+  const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+  return (n - Math.floor(n)) * 2 - 1; // [-1, 1]
+}
+
+function _applyWarmAOTint(baseCol, aoFactor, facetJitter = 0, outCol) {
+  // 검정이 아닌 따뜻한 갈색 톤(#d6c7bc) 방향으로 음영 보간 + 미세 클레이 패싯 변화
+  const f = Math.max(0.55, Math.min(1.06, aoFactor + facetJitter));
+  const shadowMix = 1.0 - f;
+  outCol.setRGB(
+    Math.min(1, baseCol.r * (1.0 - shadowMix * 0.92) + 0.84 * shadowMix * 0.14 * baseCol.r),
+    Math.min(1, baseCol.g * (1.0 - shadowMix * 1.00) + 0.74 * shadowMix * 0.10 * baseCol.g),
+    Math.min(1, baseCol.b * (1.0 - shadowMix * 1.04) + 0.68 * shadowMix * 0.08 * baseCol.b)
+  );
+  return outCol;
+}
+
+function buildBufferGeoFromTrianglesWithColors(verts, cols) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function pushColoredTriangle(verts, cols, a, b, c, ca, cb, cc) {
+  verts.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+  cols.push(ca[0], ca[1], ca[2], cb[0], cb[1], cb[2], cc[0], cc[1], cc[2]);
+}
+
+function pushOrganicQuad(verts, cols, a, b, c, d, ca, cb, cc, cd, flipDiag) {
+  if (!flipDiag) {
+    pushColoredTriangle(verts, cols, a, b, c, ca, cb, cc);
+    pushColoredTriangle(verts, cols, a, c, d, ca, cc, cd);
+  } else {
+    pushColoredTriangle(verts, cols, a, b, d, ca, cb, cd);
+    pushColoredTriangle(verts, cols, b, c, d, cb, cc, cd);
+  }
+}
+
+function buildClubV2OrganicLoftGeo(colProfile, ringSpecs, apexTop, apexBot, baseHex, opts = {}) {
+  const {
+    bakeScale = 1.0,
+    sculptFn = null,
+    colorFn = null,
+    facetNoise = 0.018
+  } = opts;
+  const cols = colProfile.length;
+  const rows = ringSpecs.length;
+  const baseCol = new THREE.Color(baseHex);
+  const tmpCol = new THREE.Color();
+
+  const rings = [];
+  const ringCols = [];
+  for (let r = 0; r < rows; r++) {
+    const sp = ringSpecs[r];
+    const xOff = sp.xOff || 0;
+    const zOff = sp.zOff || 0;
+    const rowPts = [];
+    const rowC = [];
+    for (let c = 0; c < cols; c++) {
+      const pt = [
+        (colProfile[c][0] * sp.rx + xOff) * bakeScale,
+        sp.y * bakeScale,
+        (colProfile[c][1] * sp.rz + zOff) * bakeScale
+      ];
+      if (sculptFn) sculptFn(pt, r, c, rows, cols);
+      rowPts.push(pt);
+
+      const jitter = _clubV2HashNoise(pt[0] * 13.7, pt[1] * 17.3, pt[2] * 19.1) * facetNoise;
+      if (colorFn) {
+        colorFn(pt, r, c, rows, cols, baseCol, tmpCol, jitter);
+      } else {
+        _applyWarmAOTint(baseCol, 1.0, jitter, tmpCol);
+      }
+      rowC.push([tmpCol.r, tmpCol.g, tmpCol.b]);
+    }
+    rings.push(rowPts);
+    ringCols.push(rowC);
+  }
+
+  const topP = [apexTop[0] * bakeScale, apexTop[1] * bakeScale, apexTop[2] * bakeScale];
+  const botP = [apexBot[0] * bakeScale, apexBot[1] * bakeScale, apexBot[2] * bakeScale];
+  if (sculptFn) {
+    sculptFn(topP, -1, 0, rows, cols);
+    sculptFn(botP, rows, 0, rows, cols);
+  }
+  const topColArr = [baseCol.r, baseCol.g, baseCol.b];
+  const botColArr = [baseCol.r, baseCol.g, baseCol.b];
+  if (colorFn) {
+    colorFn(topP, -1, 0, rows, cols, baseCol, tmpCol, 0);
+    topColArr[0] = tmpCol.r; topColArr[1] = tmpCol.g; topColArr[2] = tmpCol.b;
+    colorFn(botP, rows, 0, rows, cols, baseCol, tmpCol, 0);
+    botColArr[0] = tmpCol.r; botColArr[1] = tmpCol.g; botColArr[2] = tmpCol.b;
+  }
+
+  const v = [];
+  const vc = [];
+  for (let c = 0; c < cols; c++) {
+    const cn = (c + 1) % cols;
+    pushColoredTriangle(v, vc, topP, rings[0][c], rings[0][cn], topColArr, ringCols[0][c], ringCols[0][cn]);
+    pushColoredTriangle(v, vc, botP, rings[rows - 1][cn], rings[rows - 1][c], botColArr, ringCols[rows - 1][cn], ringCols[rows - 1][c]);
+  }
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      const flip = ((r + c) & 1) === 1;
+      pushOrganicQuad(
+        v, vc,
+        rings[r][c], rings[r + 1][c], rings[r + 1][cn], rings[r][cn],
+        ringCols[r][c], ringCols[r + 1][c], ringCols[r + 1][cn], ringCols[r][cn],
+        flip
+      );
+    }
+  }
+  return markCachedGeo(buildBufferGeoFromTrianglesWithColors(v, vc));
+}
+
+function buildClubV2VertexColoredGeo(rawGeo, baseHex, colorFn = null, facetNoise = 0.016) {
+  const g = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo;
+  const pos = g.attributes.position;
+  const baseCol = new THREE.Color(baseHex);
+  const tmpCol = new THREE.Color();
+  const cols = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const jitter = _clubV2HashNoise(x * 15.1, y * 21.7, z * 11.3) * facetNoise;
+    if (colorFn) {
+      colorFn(x, y, z, baseCol, tmpCol, jitter);
+    } else {
+      _applyWarmAOTint(baseCol, 1.0, jitter, tmpCol);
+    }
+    cols[i * 3] = tmpCol.r;
+    cols[i * 3 + 1] = tmpCol.g;
+    cols[i * 3 + 2] = tmpCol.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  g.computeVertexNormals();
+  if (g !== rawGeo) rawGeo.dispose();
+  return markCachedGeo(g);
+}
+
+function buildClubV2SculptedLockGeo(len, w, thick, curveZ = 0.03, baseHex = '#6a4427', tipHex = '#4d2f1a') {
+  // 넓고 평평한 다면체 헤어 가닥 (고깔 형태 대신 판형 클레이 브러시 스트로크)
+  const colP = [
+    [ 0.00,  1.00],
+    [ 0.85,  0.55],
+    [ 0.92, -0.35],
+    [ 0.00, -1.00],
+    [-0.92, -0.35],
+    [-0.85,  0.55]
+  ];
+  const rSpecs = [
+    { y:  0.00,         rx: w * 0.88, rz: thick * 0.90, zOff: -0.005 },
+    { y: -len * 0.36,   rx: w * 1.00, rz: thick * 0.98, zOff: curveZ * 0.65 },
+    { y: -len * 0.74,   rx: w * 0.62, rz: thick * 0.65, zOff: curveZ * 0.95 }
+  ];
+  const cTop = new THREE.Color(baseHex);
+  const cTip = new THREE.Color(tipHex);
+  return buildClubV2OrganicLoftGeo(
+    colP, rSpecs,
+    [0, 0.02, -0.005],
+    [0, -len, curveZ * 0.85],
+    baseHex,
+    {
+      facetNoise: 0.015,
+      colorFn: (pt, r, c, rows, cols, bCol, outCol, jitter) => {
+        const t = Math.max(0, Math.min(1, -pt[1] / Math.max(0.05, len)));
+        outCol.copy(cTop).lerp(cTip, t * 0.45);
+        _applyWarmAOTint(outCol, 1.0 - t * 0.06, jitter, outCol);
+      }
+    }
+  );
+}
+
+const _clubV2HeadGeoCache = {};
+function getClubV2HeadGeo(variant) {
+  if (_clubV2HeadGeoCache[variant]) return _clubV2HeadGeoCache[variant];
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const colProfile = [
+    [ 0.00,  1.00], // 0: 정면 중앙
+    [ 0.48,  0.94], // 1: 정면 좌측 눈/광대 외곽
+    [ 0.84,  0.66], // 2: 좌측 볼 외곽
+    [ 1.00,  0.14], // 3: 좌측 귀 앞 관자
+    [ 0.92, -0.44], // 4: 좌측 측후두
+    [ 0.56, -0.88], // 5: 좌측 후두부
+    [ 0.00, -1.00], // 6: 정후면
+    [-0.56, -0.88], // 7: 우측 후두부
+    [-0.92, -0.44], // 8: 우측 측후두
+    [-1.00,  0.14], // 9: 우측 귀 앞 관자
+    [-0.84,  0.66], // 10: 우측 볼 외곽
+    [-0.48,  0.94]  // 11: 정면 우측 눈/광대 외곽
+  ];
+
+  // 12각형 7단 유기적 로프트 (패스파인더: ~3.6등신 깔끔한 소년형, 어드벤처러: ~3.15등신 통통한 둥근 볼살)
+  const ringSpecs = isAdv ? [
+    { y:  0.228, rx: 0.214, rz: 0.200, zOff: -0.010 },
+    { y:  0.142, rx: 0.262, rz: 0.236, zOff: -0.003 },
+    { y:  0.045, rx: 0.284, rz: 0.250, zOff:  0.002 },
+    { y: -0.042, rx: 0.288, rz: 0.254, zOff:  0.006 }, // 볼살 가장 통통한 구간
+    { y: -0.128, rx: 0.268, rz: 0.238, zOff:  0.010 },
+    { y: -0.198, rx: 0.198, rz: 0.190, zOff:  0.018 },
+    { y: -0.246, rx: 0.096, rz: 0.112, zOff:  0.026 }
+  ] : [
+    { y:  0.228, rx: 0.195, rz: 0.188, zOff: -0.008 },
+    { y:  0.142, rx: 0.238, rz: 0.220, zOff: -0.002 },
+    { y:  0.048, rx: 0.254, rz: 0.232, zOff:  0.002 },
+    { y: -0.038, rx: 0.248, rz: 0.228, zOff:  0.004 },
+    { y: -0.125, rx: 0.214, rz: 0.204, zOff:  0.010 },
+    { y: -0.195, rx: 0.148, rz: 0.156, zOff:  0.020 },
+    { y: -0.242, rx: 0.072, rz: 0.095, zOff:  0.028 }
+  ];
+
+  const blushCol = isAdv ? new THREE.Color(p.blush) : null;
+  const geo = buildClubV2OrganicLoftGeo(
+    colProfile,
+    ringSpecs,
+    [0, isAdv ? 0.268 : 0.266, -0.012],
+    [0, isAdv ? -0.258 : -0.254, 0.016],
+    p.skin,
+    {
+      facetNoise: 0.015,
+      sculptFn: (pt, r, c) => {
+        // 1) 일체형 소프트 로우폴리 코 (중앙 정면 c === 0 부근 부드럽고 완만한 콧등/코끝 돌출)
+        if (c === 0 && (r === 2 || r === 3)) {
+          const nosePush = (r === 3) ? (isAdv ? 0.014 : 0.016) : (isAdv ? 0.006 : 0.008);
+          pt[2] += nosePush;
+          if (r === 3) pt[1] += 0.004;
+        }
+        // 1b) 코 아래 인중/입술 라인이 과하게 꺾여 어두운 줄이 생기지 않도록 미세 보정
+        if (c === 0 && r === 4) {
+          pt[2] += 0.007;
+        }
+        // 2) 어드벤처러 통통한 아래볼 볼륨 살짝 강조
+        if (isAdv && (c === 2 || c === 10) && (r === 3 || r === 4)) {
+          pt[0] *= 1.025;
+          pt[2] += 0.005;
+        }
+      },
+      colorFn: (pt, r, c, rows, cols, bCol, outCol, jitter) => {
+        // 이마 헤어라인 AO + 턱밑 음영 AO
+        let ao = 1.0;
+        if (pt[1] > 0.12) ao -= 0.05;
+        if (pt[1] < -0.15) ao -= Math.min(0.16, (-0.15 - pt[1]) * 1.15);
+        _applyWarmAOTint(bCol, ao, jitter, outCol);
+
+        // 어드벤처러 복숭아빛 볼터치 버텍스 그라데이션 (스티커 원판 제거!)
+        if (isAdv && blushCol && pt[2] > 0.12) {
+          const bx = Math.abs(pt[0]) - 0.150;
+          const by = pt[1] - (-0.058);
+          const dist = Math.sqrt(bx * bx * 1.1 + by * by * 1.5);
+          if (dist < 0.115) {
+            const w = Math.pow(1.0 - dist / 0.115, 1.25) * 0.56;
+            outCol.lerp(blushCol, w);
+          }
+        }
+      }
+    }
+  );
+  _clubV2HeadGeoCache[variant] = geo;
+  return geo;
+}
+
+const _clubV2HairCapGeoCache = {};
+function getClubV2HairCapGeo(variant) {
+  if (_clubV2HairCapGeoCache[variant]) return _clubV2HairCapGeoCache[variant];
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+
+  const colP = [
+    [ 0.00,  1.00], // 0: 앞이마 중앙
+    [ 0.46,  0.93], // 1: 앞이마 좌
+    [ 0.82,  0.65], // 2: 관자 좌
+    [ 1.00,  0.14], // 3: 귀 위 좌
+    [ 0.94, -0.42], // 4: 측후두 좌
+    [ 0.58, -0.86], // 5: 후두 좌
+    [ 0.00, -1.00], // 6: 뒷목 중앙
+    [-0.58, -0.86], // 7: 후두 우
+    [-0.94, -0.42], // 8: 측후두 우
+    [-1.00,  0.14], // 9: 귀 위 우
+    [-0.82,  0.65], // 10: 관자 우
+    [-0.46,  0.93]  // 11: 앞이마 우
+  ];
+  const isFront = (c) => (c === 0 || c === 1 || c === 11);
+  const isTemple = (c) => (c === 2 || c === 10);
+  const sx = isAdv ? 1.11 : 0.98;
+  const sz = isAdv ? 1.08 : 0.99;
+
+  // 부드러운 구형 곡면 로우폴리 돔 (계단식 단차 없이 두상을 포근히 감싸는 볼륨)
+  const outerSpecs = [
+    { y:  0.264, yF:  0.258, yT:  0.260, rx: 0.165 * sx, rz: 0.158 * sz, zOff: -0.015 },
+    { y:  0.212, yF:  0.196, yT:  0.204, rx: 0.244 * sx, rz: 0.228 * sz, zOff: -0.018 },
+    { y:  0.132, yF:  0.136, yT:  0.134, rx: 0.284 * sx, rz: 0.258 * sz, zOff: -0.020 },
+    { y:  0.038, yF:  0.114, yT:  0.090, rx: 0.290 * sx, rz: 0.262 * sz, zOff: -0.025 },
+    { y: -0.065, yF:  0.108, yT:  0.038, rx: 0.276 * sx, rz: 0.250 * sz, zOff: -0.032 },
+    { y: -0.156, yF:  0.100, yT: -0.014, rx: 0.236 * sx, rz: 0.220 * sz, zOff: -0.038 }
+  ];
+  const innerSpecs = outerSpecs.map((sp, ri) => ({
+    y: sp.y - (ri === 0 ? 0.038 : 0.010),
+    yF: sp.yF - (ri === 0 ? 0.038 : 0.010),
+    yT: sp.yT - (ri === 0 ? 0.038 : 0.010),
+    rx: sp.rx * 0.78,
+    rz: sp.rz * 0.78,
+    zOff: sp.zOff + 0.010
+  }));
+
+  const cols = colP.length;
+  const rows = outerSpecs.length;
+  const cTop = new THREE.Color(p.hairTop);
+  const cMid = new THREE.Color(p.hair);
+  const cDark = new THREE.Color(p.hairDark);
+  const tmpCol = new THREE.Color();
+
+  const buildShell = (specs, isInner) => specs.map((sp, r) => colP.map((cp, c) => {
+    const yVal = isFront(c) ? sp.yF : (isTemple(c) ? sp.yT : sp.y);
+    let px = cp[0] * sp.rx;
+    let py = yVal;
+    let pz = cp[1] * sp.rz + sp.zOff;
+    if (!isInner && r === rows - 1 && isFront(c)) {
+      py += (c === 0 ? (isAdv ? -0.010 : -0.014) : 0.008);
+      pz += 0.006;
+    }
+    const tY = Math.max(0, Math.min(1, (0.27 - py) / 0.43));
+    tmpCol.copy(cTop).lerp(cMid, Math.min(1, tY * 1.4)).lerp(cDark, Math.max(0, (tY - 0.35) / 0.65));
+    const ao = isInner ? 0.80 : (1.0 - Math.max(0, tY - 0.55) * 0.14);
+    const jitter = _clubV2HashNoise(px * 19.3, py * 23.1, pz * 17.9) * 0.018;
+    _applyWarmAOTint(tmpCol, ao, jitter, tmpCol);
+    return { pt: [px, py, pz], col: [tmpCol.r, tmpCol.g, tmpCol.b] };
+  }));
+
+  const oShell = buildShell(outerSpecs, false);
+  const iShell = buildShell(innerSpecs, true);
+  const apexO = [0, isAdv ? 0.298 : 0.305, -0.015];
+  const apexI = [0, 0.236, -0.010];
+  const apexOCol = [cTop.r, cTop.g, cTop.b];
+  const apexICol = [cDark.r * 0.82, cDark.g * 0.82, cDark.b * 0.82];
+
+  const v = [];
+  const vc = [];
+  for (let c = 0; c < cols; c++) {
+    const cn = (c + 1) % cols;
+    pushColoredTriangle(v, vc, apexO, oShell[0][c].pt, oShell[0][cn].pt, apexOCol, oShell[0][c].col, oShell[0][cn].col);
+    pushColoredTriangle(v, vc, apexI, iShell[0][cn].pt, iShell[0][c].pt, apexICol, iShell[0][cn].col, iShell[0][c].col);
+  }
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      const flip = ((r + c) & 1) === 1;
+      pushOrganicQuad(
+        v, vc,
+        oShell[r][c].pt, oShell[r + 1][c].pt, oShell[r + 1][cn].pt, oShell[r][cn].pt,
+        oShell[r][c].col, oShell[r + 1][c].col, oShell[r + 1][cn].col, oShell[r][cn].col,
+        flip
+      );
+      pushOrganicQuad(
+        v, vc,
+        iShell[r][c].pt, iShell[r][cn].pt, iShell[r + 1][cn].pt, iShell[r + 1][c].pt,
+        iShell[r][c].col, iShell[r][cn].col, iShell[r + 1][cn].col, iShell[r + 1][c].col,
+        flip
+      );
+    }
+  }
+  const last = rows - 1;
+  for (let c = 0; c < cols; c++) {
+    const cn = (c + 1) % cols;
+    const flip = (c & 1) === 1;
+    pushOrganicQuad(
+      v, vc,
+      oShell[last][c].pt, iShell[last][c].pt, iShell[last][cn].pt, oShell[last][cn].pt,
+      oShell[last][c].col, iShell[last][c].col, iShell[last][cn].col, oShell[last][cn].col,
+      flip
+    );
+  }
+  const geo = markCachedGeo(buildBufferGeoFromTrianglesWithColors(v, vc));
+  _clubV2HairCapGeoCache[variant] = geo;
+  return geo;
+}
+
+const _clubV2LockGeoCache = {};
+function getClubV2LockGeo(kind, variant) {
+  const key = `${kind}_${variant}`;
+  if (_clubV2LockGeoCache[key]) return _clubV2LockGeoCache[key];
+  const p = CLUB_V2_PALETTES[variant];
+  let geo;
+  if (kind === 'bang_pf') {
+    geo = buildClubV2SculptedLockGeo(0.21, 0.082, 0.042, 0.026, p.hair, p.hairDark);
+  } else if (kind === 'bang_adv') {
+    geo = buildClubV2SculptedLockGeo(0.175, 0.086, 0.042, 0.022, p.hair, p.hairDark);
+  } else if (kind === 'crown_pf') {
+    geo = buildClubV2SculptedLockGeo(0.185, 0.086, 0.048, -0.015, p.hairTop, p.hair);
+  } else {
+    geo = buildClubV2SculptedLockGeo(0.135, 0.056, 0.036, -0.012, p.hairTop, p.hair);
+  }
+  _clubV2LockGeoCache[key] = geo;
+  return geo;
+}
+
+const _clubV2SmileGeoCache = {};
+function getClubV2SmileGeo(isAdv) {
+  const key = isAdv ? 'adv' : 'pf';
+  if (_clubV2SmileGeoCache[key]) return _clubV2SmileGeoCache[key];
+  // 선명하고 자연스러운 곡선 미소
+  const segs = 6;
+  const w = isAdv ? 0.056 : 0.052;
+  const h = isAdv ? 0.017 : 0.015;
+  const v = [];
+  const topPts = [];
+  const botPts = [];
+  const backTop = [];
+  const backBot = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = (i / segs) * 2 - 1;
+    const x = u * w;
+    const zCurve = -u * u * 0.012;
+    const ySmile = u * u * (isAdv ? 0.016 : 0.013);
+    topPts.push([x, ySmile + h * 0.5, zCurve + 0.011]);
+    botPts.push([x, ySmile - h * 0.5, zCurve + 0.011]);
+    backTop.push([x * 0.90, ySmile + h * 0.45, zCurve - 0.008]);
+    backBot.push([x * 0.90, ySmile - h * 0.45, zCurve - 0.008]);
+  }
+  for (let i = 0; i < segs; i++) {
+    pushQuad(v, topPts[i], botPts[i], botPts[i + 1], topPts[i + 1]);
+    pushQuad(v, backTop[i], topPts[i], topPts[i + 1], backTop[i + 1]);
+    pushQuad(v, botPts[i], backBot[i], backBot[i + 1], botPts[i + 1]);
+    pushQuad(v, backBot[i], backTop[i], backTop[i + 1], backBot[i + 1]);
+  }
+  pushQuad(v, backTop[0], backBot[0], botPts[0], topPts[0]);
+  pushQuad(v, topPts[segs], botPts[segs], backBot[segs], backTop[segs]);
+
+  const geo = markCachedGeo(buildBufferGeoFromTriangles(v));
+  _clubV2SmileGeoCache[key] = geo;
+  return geo;
+}
+
+const _clubV2ShirtGeoCache = {};
+function getClubV2ShirtGeo(variant) {
+  if (_clubV2ShirtGeoCache[variant]) return _clubV2ShirtGeoCache[variant];
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const colP = [
+    [ 0.00,  1.00],
+    [ 0.52,  0.92],
+    [ 0.88,  0.60],
+    [ 1.00,  0.04],
+    [ 0.88, -0.56],
+    [ 0.52, -0.92],
+    [ 0.00, -1.00],
+    [-0.52, -0.92],
+    [-0.88, -0.56],
+    [-1.00,  0.04],
+    [-0.88,  0.60],
+    [-0.52,  0.92]
+  ];
+  // 어드벤처러: 아래로 살짝 퍼지는 박시한 A라인 노란 티셔츠(y: 0.72..1.30)
+  // 패스파인더: 깔끔하게 떨어지는 블루 티셔츠(y: 0.88..1.47)
+  const ringSpecs = isAdv ? [
+    { y: 1.30, rx: 0.165, rz: 0.130, zOff:  0.000 },
+    { y: 1.24, rx: 0.252, rz: 0.175, zOff:  0.000 },
+    { y: 1.12, rx: 0.258, rz: 0.190, zOff:  0.004 },
+    { y: 0.98, rx: 0.264, rz: 0.198, zOff:  0.006 },
+    { y: 0.85, rx: 0.274, rz: 0.206, zOff:  0.004 },
+    { y: 0.72, rx: 0.284, rz: 0.212, zOff:  0.000 }
+  ] : [
+    { y: 1.47, rx: 0.158, rz: 0.125, zOff:  0.000 },
+    { y: 1.40, rx: 0.252, rz: 0.172, zOff:  0.000 },
+    { y: 1.26, rx: 0.248, rz: 0.184, zOff:  0.005 },
+    { y: 1.12, rx: 0.236, rz: 0.176, zOff:  0.003 },
+    { y: 0.99, rx: 0.240, rz: 0.178, zOff:  0.000 },
+    { y: 0.88, rx: 0.246, rz: 0.182, zOff:  0.000 }
+  ];
+
+  const geo = buildClubV2OrganicLoftGeo(
+    colP,
+    ringSpecs,
+    [0, isAdv ? 1.315 : 1.485, 0],
+    [0, isAdv ? 0.720 : 0.880, 0],
+    p.shirt,
+    {
+      facetNoise: 0.022,
+      sculptFn: (pt, r, c) => {
+        // 앞·옆구리 미세 옷주름 요철
+        if (r >= 2 && r <= 4) {
+          const fold = Math.sin(c * 1.9 + r * 1.4) * 0.005;
+          pt[0] += (pt[0] >= 0 ? 1 : -1) * fold * 0.5;
+          pt[2] += fold;
+        }
+      },
+      colorFn: (pt, r, c, rows, cols, bCol, outCol, jitter) => {
+        // 목 칼라 밑 & 소매 겨드랑이 측 & 밑단 안쪽 부드러운 AO
+        let ao = 1.0;
+        if (r === 0) ao -= 0.05;
+        if ((c === 3 || c === 9) && (r === 1 || r === 2)) ao -= 0.07;
+        if (r === rows - 1) ao -= 0.05;
+        _applyWarmAOTint(bCol, ao, jitter, outCol);
+      }
+    }
+  );
+  _clubV2ShirtGeoCache[variant] = geo;
+  return geo;
+}
+
+const _clubV2ShortsHipGeoCache = {};
+function getClubV2ShortsHipGeo(variant) {
+  if (_clubV2ShortsHipGeoCache[variant]) return _clubV2ShortsHipGeoCache[variant];
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const colP = [
+    [ 0.00,  1.00],
+    [ 0.54,  0.91],
+    [ 0.90,  0.56],
+    [ 1.00,  0.00],
+    [ 0.88, -0.58],
+    [ 0.52, -0.92],
+    [ 0.00, -1.00],
+    [-0.52, -0.92],
+    [-0.88, -0.58],
+    [-1.00,  0.00],
+    [-0.90,  0.56],
+    [-0.54,  0.91]
+  ];
+  const ringSpecs = isAdv ? [
+    { y: 0.80, rx: 0.258, rz: 0.194, zOff: 0 },
+    { y: 0.70, rx: 0.264, rz: 0.200, zOff: 0 },
+    { y: 0.58, rx: 0.256, rz: 0.192, zOff: 0 }
+  ] : [
+    { y: 0.94, rx: 0.240, rz: 0.178, zOff: 0 },
+    { y: 0.82, rx: 0.246, rz: 0.184, zOff: 0 },
+    { y: 0.68, rx: 0.236, rz: 0.176, zOff: 0 }
+  ];
+  const geo = buildClubV2OrganicLoftGeo(
+    colP,
+    ringSpecs,
+    [0, isAdv ? 0.81 : 0.95, 0],
+    [0, isAdv ? 0.57 : 0.67, 0],
+    p.shorts,
+    {
+      facetNoise: 0.020,
+      colorFn: (pt, r, c, rows, cols, bCol, outCol, jitter) => {
+        let ao = 1.0;
+        if (r === 0) ao -= 0.08; // 상의 밑단 / 벨트 바로 아래 AO
+        if (r === rows - 1 && (c === 0 || c === 6)) ao -= 0.08;
+        _applyWarmAOTint(bCol, ao, jitter, outCol);
+      }
+    }
+  );
+  _clubV2ShortsHipGeoCache[variant] = geo;
+  return geo;
+}
+
+let _clubV2PentPocketGeo = null;
+function getClubV2PentPocketGeo() {
+  if (_clubV2PentPocketGeo) return _clubV2PentPocketGeo;
+  const s = 0.5;
+  const f = [
+    [-0.10 * s,  0.11 * s,  0.026 * s],
+    [ 0.10 * s,  0.11 * s,  0.026 * s],
+    [ 0.09 * s, -0.06 * s,  0.026 * s],
+    [ 0.00 * s, -0.12 * s,  0.026 * s],
+    [-0.09 * s, -0.06 * s,  0.026 * s]
+  ];
+  const b = f.map(pt => [pt[0], pt[1], -0.014 * s]);
+  const v = [];
+  pushTriangle(v, f[0], f[2], f[1]);
+  pushTriangle(v, f[0], f[4], f[2]);
+  pushTriangle(v, f[4], f[3], f[2]);
+  pushTriangle(v, b[0], b[1], b[2]);
+  pushTriangle(v, b[0], b[2], b[4]);
+  pushTriangle(v, b[4], b[2], b[3]);
+  for (let i = 0; i < 5; i++) {
+    const ni = (i + 1) % 5;
+    pushQuad(v, f[i], f[ni], b[ni], b[i]);
+  }
+  _clubV2PentPocketGeo = markCachedGeo(buildBufferGeoFromTriangles(v));
+  return _clubV2PentPocketGeo;
+}
+
+const _clubV2SleeveGeoCache = {};
+function getClubV2SleeveGeo(variant) {
+  if (_clubV2SleeveGeoCache[variant]) return _clubV2SleeveGeoCache[variant];
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const colP = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    colP.push([Math.sin(a), Math.cos(a)]);
+  }
+  const rTop = isAdv ? 0.104 : 0.098;
+  const rMid = isAdv ? 0.122 : 0.120;
+  const rHem = isAdv ? 0.128 : 0.126;
+  const yBot = isAdv ? -0.180 : -0.205;
+  const ringSpecs = [
+    { y: 0.060,       rx: rTop, rz: rTop * 0.96 },
+    { y: 0.000,       rx: rMid, rz: rMid * 0.96 },
+    { y: yBot * 0.52, rx: rMid, rz: rMid * 0.98 },
+    { y: yBot,        rx: rHem, rz: rHem * 0.98 }
+  ];
+  const geo = buildClubV2OrganicLoftGeo(
+    colP,
+    ringSpecs,
+    [0, 0.095, 0],
+    [0, yBot, 0],
+    p.shirt,
+    {
+      facetNoise: 0.020,
+      colorFn: (pt, r, c, rows, cols, bCol, outCol, jitter) => {
+        const ao = (r === rows - 1) ? 0.94 : 1.0;
+        _applyWarmAOTint(bCol, ao, jitter, outCol);
+      }
+    }
+  );
+  _clubV2SleeveGeoCache[variant] = geo;
+  return geo;
+}
+
+const _clubV2ShoulderPatchGeoCache = {};
+function getClubV2ShoulderPatchGeo(variant) {
+  if (_clubV2ShoulderPatchGeoCache[variant]) return _clubV2ShoulderPatchGeoCache[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const patchH = isAdv ? 0.146 : 0.152;
+  const thetaLength = isAdv ? 1.24 : 1.18;
+  const thetaStart = Math.PI * 1.5 - thetaLength * 0.5;
+  const rTop = isAdv ? 0.127 : 0.125;
+  const rBot = isAdv ? 0.134 : 0.132;
+  const geo = new THREE.CylinderGeometry(rTop, rBot, patchH, 12, 1, true, thetaStart, thetaLength);
+  markCachedGeo(geo);
+  _clubV2ShoulderPatchGeoCache[variant] = geo;
+  return geo;
+}
+
+const _clubV2SculptedHandGeoCache = {};
+function getClubV2SculptedHandGeo(isLeft, isAdv, skinHex) {
+  const key = `${isLeft ? 'L' : 'R'}_${isAdv ? 'A' : 'P'}_${skinHex}`;
+  if (_clubV2SculptedHandGeoCache[key]) return _clubV2SculptedHandGeoCache[key];
+
+  const side = isLeft ? -1 : 1;
+  const sc = isAdv ? 1.04 : 0.96;
+  const baseCol = new THREE.Color(skinHex);
+  const tmpCol = new THREE.Color();
+  const tmpMat = new THREE.Matrix4();
+  const tmpPos = new THREE.Vector3();
+  const tmpQuat = new THREE.Quaternion();
+  const tmpEuler = new THREE.Euler();
+  const tmpScale = new THREE.Vector3();
+  const tmpV = new THREE.Vector3();
+
+  const positions = [];
+  const colors = [];
+
+  const appendPart = (rawGeo, tx, ty, tz, sx, sy, sz, rx, ry, rz, aoBias = 1.0) => {
+    const g = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo;
+    tmpPos.set(tx * sc, ty * sc, tz * sc);
+    tmpEuler.set(rx, ry, rz);
+    tmpQuat.setFromEuler(tmpEuler);
+    tmpScale.set(sx * sc, sy * sc, sz * sc);
+    tmpMat.compose(tmpPos, tmpQuat, tmpScale);
+    const attr = g.attributes.position;
+    for (let i = 0; i < attr.count; i++) {
+      tmpV.set(attr.getX(i), attr.getY(i), attr.getZ(i)).applyMatrix4(tmpMat);
+      positions.push(tmpV.x, tmpV.y, tmpV.z);
+      const jitter = _clubV2HashNoise(tmpV.x * 40, tmpV.y * 40, tmpV.z * 40) * 0.015;
+      _applyWarmAOTint(baseCol, aoBias, jitter, tmpCol);
+      colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
+    }
+    if (g !== rawGeo) g.dispose();
+    rawGeo.dispose();
+  };
+
+  // 1) 부드러운 6각 손바닥
+  appendPart(new THREE.CylinderGeometry(0.044, 0.048, 0.068, 6), 0, -0.032, 0.006, 0.78, 1.0, 1.05, 0, 0, 0, 1.00);
+
+  // 2) 자연스럽게 갈라진 4개 손가락 (살짝 안쪽으로 굽힌 5지 실루엣)
+  const fingerZ = [0.033, 0.012, -0.009, -0.029];
+  const fingerLen = [0.046, 0.052, 0.048, 0.040];
+  const fingerR = [0.0115, 0.0122, 0.0118, 0.0105];
+  for (let fi = 0; fi < 4; fi++) {
+    const fz = fingerZ[fi];
+    const fl = fingerLen[fi];
+    const fr = fingerR[fi];
+    appendPart(
+      new THREE.CylinderGeometry(fr, fr * 0.78, fl, 5),
+      -side * 0.004, -0.066 - fl * 0.42, fz,
+      1.0, 1.0, 1.0,
+      0, 0, -side * 0.14,
+      0.95
+    );
+  }
+
+  // 3) 엄지손가락 (앞쪽 +Z 방향으로 자연스럽게 벌어짐)
+  appendPart(
+    new THREE.CylinderGeometry(0.015, 0.012, 0.052, 5),
+    -side * 0.028, -0.038, 0.044,
+    1.0, 1.0, 1.0,
+    0.42, 0, side * 0.18,
+    0.98
+  );
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  merged.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  merged.computeVertexNormals();
+  markCachedGeo(merged);
+  _clubV2SculptedHandGeoCache[key] = merged;
+  return merged;
+}
+
+function createClubV2HairGroup(variant) {
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const hairGrp = new THREE.Group();
+  hairGrp.name = 'hair';
+
+  const hOpt = { roughness: 0.89, metalness: 0.02 };
+  const hDarkOpt = { roughness: 0.90, metalness: 0.02, castShadow: false };
+
+  // 통합 볼륨 헤어 캡 (교차 삼각화 + 정수리->목선 그라데이션)
+  hairGrp.add(createClubV2Mesh(getClubV2HairCapGeo(variant), p.hair, 0, 0, 0, hOpt));
+
+  const sideGeo = getHeroSideburnGeo();
+  const addLock = (geo, col, opt, x, y, z, sx, sy, sz, rx, ry, rz) => {
+    const m = createClubV2Mesh(geo, col, x, y, z, opt);
+    m.scale.set(sx, sy, sz);
+    m.rotation.set(rx, ry, rz);
+    hairGrp.add(m);
+  };
+
+  if (isAdv) {
+    // 어드벤처러 V2: 둥근 바가지 볼륨 + 눈썹 위로 깔끔히 갈라진 넓은 앞머리 6가닥 + 귀여운 정수리 잔머리 2가닥
+    const bangGeo = getClubV2LockGeo('bang_adv', variant);
+    const cowlickGeo = getClubV2LockGeo('cowlick_adv', variant);
+    const advBangs = [
+      [-0.205, 0.180, 0.175, 0.84, 0.72, 0.78, -0.34,  0.48, -0.22],
+      [-0.132, 0.214, 0.214, 0.92, 0.72, 0.84, -0.46,  0.22, -0.14],
+      [-0.048, 0.228, 0.230, 0.98, 0.74, 0.88, -0.52,  0.06, -0.06],
+      [ 0.038, 0.228, 0.230, 0.98, 0.72, 0.88, -0.52, -0.08,  0.08],
+      [ 0.124, 0.214, 0.214, 0.92, 0.70, 0.84, -0.46, -0.24,  0.14],
+      [ 0.200, 0.182, 0.175, 0.82, 0.72, 0.78, -0.34, -0.48,  0.22]
+    ];
+    advBangs.forEach(([x, y, z, sx, sy, sz, rx, ry, rz]) => {
+      addLock(bangGeo, p.hair, hOpt, x, y, z, sx, sy, sz, rx, ry, rz);
+    });
+    // 정수리 귀여운 잔머리 2가닥 (이미지 2 상단 실루엣 일치)
+    addLock(cowlickGeo, p.hairTop, hOpt,  0.025, 0.268, -0.015, 0.72, 0.76, 0.72, Math.PI + 0.18, -0.14, -0.38);
+    addLock(cowlickGeo, p.hair,    hDarkOpt, -0.040, 0.262,  0.020, 0.60, 0.62, 0.60, Math.PI + 0.26,  0.22,  0.34);
+
+    // 짧은 구레나룻
+    addLock(sideGeo, p.hair, hDarkOpt, -0.272, 0.040, 0.052, 0.84, 0.78, 0.88, 0.02, 0, 0.04);
+    addLock(sideGeo, p.hair, hDarkOpt,  0.272, 0.040, 0.052, 0.84, 0.78, 0.88, 0.02, 0, -0.04);
+  } else {
+    // 패스파인더 V2: 비대칭 뾰족 앞머리 + 사선으로 경쾌하게 뻗친 뾰족 락 3가닥 (이미지 1 실루엣)
+    const bangGeo = getClubV2LockGeo('bang_pf', variant);
+    const crownGeo = getClubV2LockGeo('crown_pf', variant);
+    const pfBangs = [
+      [-0.190, 0.186, 0.165, 0.80, 0.76, 0.78, -0.28,  0.46, -0.22],
+      [-0.118, 0.216, 0.198, 0.88, 0.74, 0.82, -0.44,  0.20, -0.24],
+      [-0.038, 0.232, 0.214, 0.94, 0.80, 0.86, -0.48,  0.06,  0.30],
+      [ 0.042, 0.230, 0.214, 0.96, 0.82, 0.86, -0.46, -0.08,  0.34],
+      [ 0.124, 0.214, 0.196, 0.90, 0.76, 0.82, -0.40, -0.26,  0.26],
+      [ 0.188, 0.184, 0.162, 0.80, 0.74, 0.78, -0.28, -0.46,  0.20]
+    ];
+    pfBangs.forEach(([x, y, z, sx, sy, sz, rx, ry, rz]) => {
+      addLock(bangGeo, p.hair, hOpt, x, y, z, sx, sy, sz, rx, ry, rz);
+    });
+
+    const crownLocks = [
+      [-0.165, 0.230,  0.040, 0.72, 0.68, 0.72, Math.PI + 0.14,  0.28, -0.82],
+      [ 0.035, 0.266,  0.012, 0.76, 0.68, 0.74, Math.PI + 0.10, -0.12,  0.54],
+      [ 0.168, 0.218, -0.015, 0.70, 0.66, 0.70, Math.PI - 0.04, -0.32,  0.88]
+    ];
+    crownLocks.forEach(([x, y, z, sx, sy, sz, rx, ry, rz]) => {
+      addLock(crownGeo, p.hairTop, hOpt, x, y, z, sx, sy, sz, rx, ry, rz);
+    });
+
+    addLock(sideGeo, p.hair, hDarkOpt, -0.242, 0.036, 0.048, 0.84, 0.80, 0.88, 0.02, 0, 0.03);
+    addLock(sideGeo, p.hair, hDarkOpt,  0.242, 0.036, 0.048, 0.84, 0.80, 0.88, 0.02, 0, -0.03);
+  }
+  return hairGrp;
+}
+
+function createClubV2HeadGroup(variant) {
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const head = new THREE.Group();
+  head.name = 'headPivot';
+  head.position.set(0, isAdv ? 1.63 : 1.79, 0);
+
+  const skinOpt = { roughness: 0.88, metalness: 0.01, emissiveIntensity: 0.06 };
+  const faceMesh = createClubV2Mesh(getClubV2HeadGeo(variant), p.skin, 0, 0, 0, skinOpt);
+  faceMesh.name = 'headBase';
+
+  const ff = new THREE.Group();
+  ff.name = 'facialFeatures';
+  const eyeOpt = { roughness: isAdv ? 0.24 : 0.32, metalness: 0.04, emissiveIntensity: 0.01, castShadow: false, receiveShadow: false };
+  const browOpt = { roughness: 0.88, metalness: 0.02, castShadow: false, receiveShadow: false };
+  const mouthOpt = { roughness: 0.78, metalness: 0.02, emissiveIntensity: 0.05, castShadow: false, receiveShadow: false };
+
+  if (isAdv) {
+    // 어드벤처러 V2: 맑고 동그란 큰 눈 + 선명한 흰 하이라이트 + 아치형 갈색 눈썹
+    const eyeGeo = new THREE.IcosahedronGeometry(0.041, 1);
+    eyeGeo.scale(0.96, 1.12, 0.48);
+    const shineGeo = new THREE.IcosahedronGeometry(0.012, 0);
+    const shineMatOpt = { roughness: 0.20, metalness: 0.02, emissiveIntensity: 0.38, castShadow: false, receiveShadow: false };
+
+    [-1, 1].forEach((side) => {
+      const ex = side * 0.082;
+      const eyeM = createClubV2Mesh(eyeGeo, p.eye, ex, 0.012, 0.252, eyeOpt);
+      eyeM.rotation.y = side * 0.14;
+      ff.add(eyeM);
+      const shineM = createClubV2Mesh(shineGeo, p.eyeShine, ex - side * 0.010 + 0.007, 0.028, 0.268, shineMatOpt);
+      ff.add(shineM);
+
+      const browGeo = new THREE.CylinderGeometry(0.012, 0.013, 0.064, 6);
+      browGeo.rotateZ(Math.PI * 0.5);
+      const browM = createClubV2Mesh(browGeo, p.brow, ex, 0.082, 0.248, browOpt);
+      browM.rotation.z = side * -0.10;
+      browM.rotation.y = side * 0.14;
+      ff.add(browM);
+    });
+  } else {
+    // 패스파인더 V2: 깔끔한 세로 각진 눈 + 도톰한 경사 갈색 눈썹
+    const eyeL = createClubV2Mesh(getHeroEyeGeo(), p.eye, -0.078, 0.016, 0.234, eyeOpt);
+    eyeL.scale.set(0.82, 0.82, 0.85);
+    eyeL.rotation.y = -0.14;
+    const eyeR = createClubV2Mesh(getHeroEyeGeo(), p.eye,  0.078, 0.016, 0.234, eyeOpt);
+    eyeR.scale.set(0.82, 0.82, 0.85);
+    eyeR.rotation.y =  0.14;
+
+    const browL = createClubV2Mesh(getHeroBrowGeo(true), p.brow, -0.080, 0.082, 0.232, browOpt);
+    browL.scale.set(0.86, 0.84, 0.88);
+    browL.rotation.y = -0.15;
+    const browR = createClubV2Mesh(getHeroBrowGeo(false), p.brow,  0.080, 0.082, 0.232, browOpt);
+    browR.scale.set(0.86, 0.84, 0.88);
+    browR.rotation.y =  0.15;
+    ff.add(eyeL, eyeR, browL, browR);
+  }
+
+  // 선명한 곡선 미소 (코는 headGeo 정점 조각으로 일체화!)
+  const smile = createClubV2Mesh(
+    getClubV2SmileGeo(isAdv),
+    p.mouth,
+    0, isAdv ? -0.095 : -0.090, isAdv ? 0.252 : 0.236,
+    mouthOpt
+  );
+  ff.add(smile);
+
+  const earX = isAdv ? 0.276 : 0.246;
+  const earOpt = { roughness: 0.90, metalness: 0.01, castShadow: false };
+  const earL = createClubV2Mesh(getSculptedEarGeo(true),  p.skin, -earX, -0.020, -0.012, earOpt);
+  const earR = createClubV2Mesh(getSculptedEarGeo(false), p.skin,  earX, -0.020, -0.012, earOpt);
+  const earS = isAdv ? 0.95 : 0.88;
+  earL.scale.set(earS, earS, earS);
+  earR.scale.set(earS, earS, earS);
+  earL.name = 'ear';
+  earR.name = 'ear';
+
+  head.add(faceMesh, ff, earL, earR, createClubV2HairGroup(variant));
+  return head;
+}
+
+function createClubV2ShortsHipGroup(variant) {
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const g = new THREE.Group();
+  g.name = 'clubV2ShortsHip';
+
+  const clothOpt = { roughness: 0.89, metalness: 0.02 };
+  const hipMesh = createClubV2Mesh(getClubV2ShortsHipGeo(variant), p.shorts, 0, 0, 0, clothOpt);
+  g.add(hipMesh);
+
+  // 앞면 지퍼 플라이 미세 봉제선
+  const flyY = isAdv ? 0.675 : 0.805;
+  const flyZ = isAdv ? 0.194 : 0.180;
+  const flyMesh = createClubV2Mesh(
+    new THREE.BoxGeometry(0.016, 0.105, 0.016),
+    p.shortsPocket,
+    0, flyY, flyZ,
+    { ...clothOpt, castShadow: false }
+  );
+  g.add(flyMesh);
+
+  // 뒷면 오각 뒷주머니 2개
+  const pocketZ = isAdv ? -0.192 : -0.174;
+  const pocketY = isAdv ? 0.680 : 0.810;
+  [-1, 1].forEach((side) => {
+    const pk = createClubV2Mesh(
+      getClubV2PentPocketGeo(),
+      p.shortsPocket,
+      side * (isAdv ? 0.104 : 0.095),
+      pocketY,
+      pocketZ,
+      { ...clothOpt, castShadow: false }
+    );
+    pk.rotation.y = side * -0.18;
+    pk.rotation.x = 0.05;
+    g.add(pk);
+    if (!isAdv) {
+      // 패스파인더 카고 반바지 뒷주머니 각진 덮개 플랩
+      const flap = createClubV2Mesh(
+        new THREE.BoxGeometry(0.106, 0.028, 0.024),
+        p.shortsFlap,
+        side * 0.095,
+        pocketY + 0.044,
+        pocketZ - 0.006,
+        { ...clothOpt, castShadow: false }
+      );
+      flap.rotation.y = side * -0.18;
+      g.add(flap);
+    }
+  });
+
+  // 패스파인더 전용 가죽 벨트 + 직사각형 벨트 고리 5개 + 각진 사각 은색 버클 프레임
+  if (!isAdv) {
+    const beltOpt = { roughness: 0.78, metalness: 0.05, castShadow: false };
+    const beltGeo = buildClubV2VertexColoredGeo(
+      new THREE.CylinderGeometry(0.244, 0.247, 0.044, 12),
+      p.belt,
+      (x, y, z, bCol, outCol, jitter) => _applyWarmAOTint(bCol, 0.98, jitter, outCol)
+    );
+    const beltMesh = createClubV2Mesh(beltGeo, p.belt, 0, 0.912, 0, beltOpt);
+    beltMesh.scale.set(1.0, 1.0, 0.76);
+    g.add(beltMesh);
+
+    const loopGeo = new THREE.BoxGeometry(0.022, 0.054, 0.020);
+    [0.52, -0.52, 1.48, -1.48, Math.PI].forEach((ang) => {
+      const lx = Math.sin(ang) * 0.246;
+      const lz = Math.cos(ang) * 0.187;
+      const lp = createClubV2Mesh(loopGeo, p.belt, lx, 0.912, lz, beltOpt);
+      lp.rotation.y = ang;
+      g.add(lp);
+    });
+
+    // 각진 4각 버클 프레임 (둥근 토러스 대신 깔끔한 직사각 버클!)
+    const buckleOpt = { roughness: 0.34, metalness: 0.35, castShadow: false };
+    const bTop = createClubV2Mesh(new THREE.BoxGeometry(0.062, 0.011, 0.018), p.buckle, 0, 0.931, 0.187, buckleOpt);
+    const bBot = createClubV2Mesh(new THREE.BoxGeometry(0.062, 0.011, 0.018), p.buckle, 0, 0.893, 0.187, buckleOpt);
+    const bL   = createClubV2Mesh(new THREE.BoxGeometry(0.011, 0.048, 0.018), p.buckle, -0.026, 0.912, 0.187, buckleOpt);
+    const bR   = createClubV2Mesh(new THREE.BoxGeometry(0.011, 0.048, 0.018), p.buckle,  0.026, 0.912, 0.187, buckleOpt);
+    const bPin = createClubV2Mesh(new THREE.BoxGeometry(0.009, 0.042, 0.020), p.buckle, -0.004, 0.912, 0.189, buckleOpt);
+    g.add(bTop, bBot, bL, bR, bPin);
+  }
+  return g;
+}
+
+function createClubV2Arm(isLeft, variant) {
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const side = isLeft ? -1 : 1;
+
+  const armGrp = new THREE.Group();
+  armGrp.name = isLeft ? 'lArm' : 'rArm';
+  armGrp.position.set(side * (isAdv ? 0.246 : 0.244), isAdv ? 1.24 : 1.39, 0.0);
+
+  const sleevePivot = new THREE.Group();
+  sleevePivot.rotation.z = side * (isAdv ? 0.24 : 0.21);
+
+  const shirtOpt = { roughness: 0.88, metalness: 0.02 };
+  const sleeveMesh = createClubV2Mesh(getClubV2SleeveGeo(variant), p.shirt, 0, 0, 0, shirtOpt);
+  const sleeveY = isAdv ? -0.180 : -0.205;
+  const sleeveHem = createClubV2Mesh(
+    new THREE.TorusGeometry(isAdv ? 0.126 : 0.125, 0.010, 5, 10),
+    p.shirtTrim,
+    0, sleeveY, 0,
+    { ...shirtOpt, castShadow: false }
+  );
+  sleeveHem.rotation.x = Math.PI * 0.5;
+  sleevePivot.add(sleeveMesh, sleeveHem);
+
+  // 해부학적 오른팔(isLeft === true, -X): 기존 패스파인더 / 어드벤처러 클럽 어깨 심볼 패치 동일 유지
+  if (isLeft) {
+    const logoMat = getClubShoulderLogoMaterial(p.clubKey);
+    const logoGeo = getClubV2ShoulderPatchGeo(variant);
+    if (logoMat && logoGeo) {
+      const logoPatch = new THREE.Mesh(logoGeo, logoMat);
+      logoPatch.name = 'clubShoulderLogo';
+      logoPatch.position.set(0, isAdv ? -0.092 : -0.104, 0);
+      logoPatch.castShadow = false;
+      logoPatch.receiveShadow = false;
+      sleevePivot.add(logoPatch);
+    }
+  }
+
+  // 팔꿈치 · 맨팔 · 손목시계 · 5지 조각 손
+  const lowerArmGrp = new THREE.Group();
+  lowerArmGrp.name = 'elbowPivot';
+  lowerArmGrp.position.set(0, sleeveY, 0);
+  lowerArmGrp.rotation.z = -side * (isAdv ? 0.11 : 0.09);
+
+  const rTopArm = isAdv ? 0.076 : 0.071;
+  const rBotArm = isAdv ? 0.065 : 0.059;
+  const bareLen = isAdv ? 0.215 : 0.265;
+  const bareGeo = buildClubV2VertexColoredGeo(
+    new THREE.CylinderGeometry(rTopArm, rBotArm, bareLen, 8, 3),
+    p.skin,
+    (x, y, z, bCol, outCol, jitter) => {
+      // 반팔 소매 밑부분 자연스러운 그림자 AO
+      const topNorm = Math.max(0, Math.min(1, (y + bareLen * 0.5) / bareLen));
+      const ao = (topNorm > 0.72) ? (1.0 - (topNorm - 0.72) * 0.42) : 1.0;
+      _applyWarmAOTint(bCol, ao, jitter, outCol);
+    }
+  );
+  const bareArm = createClubV2Mesh(bareGeo, p.skin, 0, -bareLen * 0.5, 0, { roughness: 0.86, metalness: 0.01 });
+  lowerArmGrp.add(bareArm);
+
+  // 해부학적 왼손목(isLeft === false, +X): 각진 손목시계
+  if (!isLeft) {
+    const watchY = isAdv ? -0.174 : -0.220;
+    if (isAdv) {
+      // 어드벤처러 V2: 4색 무지개 스트랩 + 각진 실버 사각 베젤 손목시계
+      const bezelOpt = { roughness: 0.36, metalness: 0.28, castShadow: false };
+      for (let wi = 0; wi < 4; wi++) {
+        const segGeo = new THREE.CylinderGeometry(rBotArm + 0.008, rBotArm + 0.008, 0.032, 8, 1, false, wi * Math.PI * 0.5, Math.PI * 0.5);
+        const seg = createClubV2Mesh(segGeo, p.watchCols[wi], 0, watchY, 0, { roughness: 0.74, metalness: 0.04, castShadow: false });
+        lowerArmGrp.add(seg);
+      }
+      const bezel = createClubV2Mesh(new THREE.BoxGeometry(0.022, 0.050, 0.052), p.watchBezel, rBotArm + 0.007, watchY, 0, bezelOpt);
+      const face = createClubV2Mesh(new THREE.BoxGeometry(0.024, 0.034, 0.036), p.watchFace, rBotArm + 0.009, watchY, 0, { roughness: 0.44, metalness: 0.04, castShadow: false });
+      lowerArmGrp.add(bezel, face);
+    } else {
+      // 패스파인더 V2: 다크그레이 스포츠 사각 손목시계
+      const bandOpt = { roughness: 0.78, metalness: 0.06, castShadow: false };
+      const band = createClubV2Mesh(new THREE.CylinderGeometry(rBotArm + 0.007, rBotArm + 0.007, 0.034, 8), p.watchBand, 0, watchY, 0, bandOpt);
+      const wCase = createClubV2Mesh(new THREE.BoxGeometry(0.024, 0.052, 0.050), p.watchCase, rBotArm + 0.007, watchY, 0, { roughness: 0.56, metalness: 0.16, castShadow: false });
+      const wScreen = createClubV2Mesh(new THREE.BoxGeometry(0.026, 0.034, 0.034), p.watchFace, rBotArm + 0.009, watchY, 0, { roughness: 0.36, metalness: 0.10, castShadow: false });
+      lowerArmGrp.add(band, wCase, wScreen);
+    }
+  }
+
+  const wristY = -bareLen;
+  const handMesh = createClubV2Mesh(
+    getClubV2SculptedHandGeo(isLeft, isAdv, p.skin),
+    p.skin,
+    0, wristY, 0,
+    { roughness: 0.86, metalness: 0.01 }
+  );
+
+  const gripPoint = new THREE.Object3D();
+  gripPoint.name = 'gripPoint';
+  gripPoint.position.set(0, wristY - 0.048, 0.014);
+
+  const wristPivot = wrapWristPivot(wristY, [handMesh, gripPoint]);
+  lowerArmGrp.add(wristPivot);
+  sleevePivot.add(lowerArmGrp);
+  armGrp.add(sleevePivot);
+  return armGrp;
+}
+
+function createClubV2Leg(isLeft, variant) {
+  const p = CLUB_V2_PALETTES[variant];
+  const isAdv = (variant === 'adventurer_v2');
+  const side = isLeft ? -1 : 1;
+
+  const legGrp = new THREE.Group();
+  legGrp.name = isLeft ? 'lLeg' : 'rLeg';
+  legGrp.position.set(side * (isAdv ? 0.138 : 0.130), isAdv ? 0.58 : 0.70, 0);
+
+  const clothOpt = { roughness: 0.89, metalness: 0.02 };
+  const skinOpt = { roughness: 0.86, metalness: 0.01 };
+  const shoeOpt = { roughness: 0.84, metalness: 0.03 };
+  const whiteOpt = { roughness: 0.86, metalness: 0.02, castShadow: false };
+
+  // 반바지 허벅지 통 (패스파인더: 무릎 위까지 내려오는 카고 / 어드벤처러: 짧은 롤업 데님)
+  const shortRTop = isAdv ? 0.122 : 0.114;
+  const shortRBot = isAdv ? 0.128 : 0.120;
+  const shortH = isAdv ? 0.20 : 0.26;
+  const shortCenterY = isAdv ? -0.08 : -0.11;
+  const shortGeo = buildClubV2VertexColoredGeo(
+    new THREE.CylinderGeometry(shortRTop, shortRBot, shortH, 10, 2),
+    p.shorts,
+    (x, y, z, bCol, outCol, jitter) => {
+      const ao = (y > shortH * 0.25) ? 0.94 : 1.0;
+      _applyWarmAOTint(bCol, ao, jitter, outCol);
+    }
+  );
+  const shortLeg = createClubV2Mesh(shortGeo, p.shorts, 0, shortCenterY, 0, clothOpt);
+  legGrp.add(shortLeg);
+
+  if (isAdv) {
+    // 어드벤처러 V2: 데님 반바지 밑단 밝은 청색 롤업 커프스
+    const cuffGeo = buildClubV2VertexColoredGeo(
+      new THREE.CylinderGeometry(0.132, 0.133, 0.046, 10),
+      p.shortsCuff
+    );
+    const cuff = createClubV2Mesh(cuffGeo, p.shortsCuff, 0, -0.184, 0, { ...clothOpt, castShadow: false });
+    legGrp.add(cuff);
+  } else {
+    // 패스파인더 V2: 각진 입체 카고 옆주머니 + 덮개 플랩 (기존 찌그러진 실린더 대체)
+    const sidePocketGeo = buildClubV2VertexColoredGeo(
+      new THREE.BoxGeometry(0.044, 0.118, 0.126),
+      p.shortsPocket,
+      (x, y, z, bCol, outCol, jitter) => _applyWarmAOTint(bCol, y > 0.03 ? 0.90 : 1.0, jitter, outCol)
+    );
+    const sidePocket = createClubV2Mesh(
+      sidePocketGeo,
+      p.shortsPocket,
+      side * 0.114, -0.128, 0.004,
+      { ...clothOpt, castShadow: false }
+    );
+    sidePocket.rotation.z = side * -0.05;
+    const flapGeo = buildClubV2VertexColoredGeo(
+      new THREE.BoxGeometry(0.050, 0.032, 0.132),
+      p.shortsFlap
+    );
+    const pocketFlap = createClubV2Mesh(
+      flapGeo,
+      p.shortsFlap,
+      side * 0.118, -0.068, 0.004,
+      { ...clothOpt, castShadow: false }
+    );
+    pocketFlap.rotation.z = side * -0.05;
+    legGrp.add(sidePocket, pocketFlap);
+  }
+
+  const rThigh = isAdv ? 0.078 : 0.072;
+  const rShinTop = isAdv ? 0.070 : 0.064;
+  const rAnkle = isAdv ? 0.062 : 0.056;
+  const thighH = isAdv ? 0.14 : 0.14;
+  const thighY = isAdv ? -0.22 : -0.25;
+  const thighGeo = buildClubV2VertexColoredGeo(
+    new THREE.CylinderGeometry(rThigh, rShinTop, thighH, 8, 2),
+    p.skin,
+    (x, y, z, bCol, outCol, jitter) => {
+      // 반바지 밑단 아래 부드러운 다리 AO
+      const topNorm = (y + thighH * 0.5) / thighH;
+      const ao = (topNorm > 0.55) ? (1.0 - (topNorm - 0.55) * 0.28) : 1.0;
+      _applyWarmAOTint(bCol, ao, jitter, outCol);
+    }
+  );
+  const thighSkin = createClubV2Mesh(thighGeo, p.skin, 0, thighY, 0, skinOpt);
+
+  const kneeY = isAdv ? -0.28 : -0.31;
+  const kneePivot = new THREE.Group();
+  kneePivot.name = 'kneePivot';
+  kneePivot.position.set(0, kneeY, 0);
+
+  const shinH = isAdv ? 0.18 : 0.24;
+  const shinGeo = buildClubV2VertexColoredGeo(
+    new THREE.CylinderGeometry(rShinTop, rAnkle, shinH, 8, 2),
+    p.skin
+  );
+  const shin = createClubV2Mesh(shinGeo, p.skin, 0, -shinH * 0.5, 0, skinOpt);
+
+  const sockH = isAdv ? 0.105 : 0.130;
+  const sockY = isAdv ? -0.170 : -0.240;
+  const sockGeo = buildClubV2VertexColoredGeo(
+    new THREE.CylinderGeometry(rAnkle + 0.013, rAnkle + 0.008, sockH, 8),
+    p.sock
+  );
+  const sock = createClubV2Mesh(sockGeo, p.sock, 0, sockY, 0, whiteOpt);
+  const sockCuff = createClubV2Mesh(
+    new THREE.TorusGeometry(rAnkle + 0.011, 0.008, 4, 8),
+    p.sock,
+    0, sockY + sockH * 0.45, 0,
+    whiteOpt
+  );
+  sockCuff.rotation.x = Math.PI * 0.5;
+
+  // 운동화 접지 y = 0.000 정확 정렬:
+  // 패스파인더: 0.70 - 0.31 + (-0.390) = 0.000 / 어드벤처러: 0.58 - 0.28 + (-0.300) = 0.000
+  const shoeBaseY = isAdv ? -0.300 : -0.390;
+  const collar = createClubV2Mesh(new THREE.TorusGeometry(0.064, 0.014, 5, 10), p.shoe, 0, shoeBaseY + 0.132, 0.002, { ...shoeOpt, castShadow: false });
+  collar.rotation.x = Math.PI * 0.5;
+  collar.scale.set(isAdv ? 1.06 : 1.00, 1.10, 0.88);
+  const tongue = createClubV2Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.056, 6), p.shoe, 0, shoeBaseY + 0.122, 0.068, { ...shoeOpt, castShadow: false });
+  tongue.scale.set(1.0, 1.0, 0.36);
+  tongue.rotation.x = -0.36;
+
+  const outsole = createClubV2Mesh(getClubSneakerOutsoleGeo(), p.shoeOutsole, 0, shoeBaseY, 0.048, whiteOpt);
+  const sole = createClubV2Mesh(getClubSneakerSoleGeo(), p.shoeTrim, 0, shoeBaseY, 0.048, { ...whiteOpt, castShadow: true });
+  const upper = createClubV2Mesh(getClubSneakerUpperGeo(), p.shoe, 0, shoeBaseY, 0.048, shoeOpt);
+  const toeCap = createClubV2Mesh(getClubSneakerToeCapGeo(), p.shoeTrim, 0, shoeBaseY, 0.048, whiteOpt);
+
+  if (isAdv) {
+    // 어드벤처러용 살짝 더 도톰하고 귀여운 스니커즈 실루엣
+    [outsole, sole, upper, toeCap].forEach((m) => m.scale.set(1.07, 1.0, 0.96));
+  }
+
+  const footParts = [collar, tongue, outsole, sole, upper, toeCap];
+  if (isAdv) {
+    // 어드벤처러 V2: 2줄 화이트 벨크로 스트랩
+    const strap1 = createClubV2Mesh(getZacchaeusArchStrapGeo(0.070, 0.034, -0.022, 0.026, 0.013), p.shoeTrim, 0, shoeBaseY + 0.106, 0.084, whiteOpt);
+    strap1.rotation.x = 0.30;
+    const strap2 = createClubV2Mesh(getZacchaeusArchStrapGeo(0.074, 0.026, -0.022, 0.026, 0.013), p.shoeTrim, 0, shoeBaseY + 0.087, 0.128, whiteOpt);
+    strap2.rotation.x = 0.32;
+    footParts.push(strap1, strap2);
+  } else {
+    // 패스파인더 V2: 3줄 화이트 운동화 끈
+    const lace1 = createClubV2Mesh(getZacchaeusArchStrapGeo(0.064, 0.030, -0.022, 0.016, 0.010), p.shoeTrim, 0, shoeBaseY + 0.111, 0.074, whiteOpt);
+    lace1.rotation.x = 0.28;
+    const lace2 = createClubV2Mesh(getZacchaeusArchStrapGeo(0.068, 0.025, -0.022, 0.016, 0.010), p.shoeTrim, 0, shoeBaseY + 0.096, 0.108, whiteOpt);
+    lace2.rotation.x = 0.30;
+    const lace3 = createClubV2Mesh(getZacchaeusArchStrapGeo(0.070, 0.020, -0.022, 0.016, 0.010), p.shoeTrim, 0, shoeBaseY + 0.081, 0.142, whiteOpt);
+    lace3.rotation.x = 0.32;
+    footParts.push(lace1, lace2, lace3);
+  }
+
+  const anklePivot = wrapAnklePivot(footParts, isAdv ? -0.212 : -0.302);
+  kneePivot.add(shin, sock, sockCuff, anklePivot);
+  legGrp.add(thighSkin, kneePivot);
+  return legGrp;
+}
+
+
 // -------------------------------------------------------------------------
 // 4B. [에피소드 4 플레이어 전용] 디테일 소프트 로우 폴리곤(Soft Low-Poly) 모델 · 재질 빌더
 // - 무광 점토/목각 인형 질감(flatShading + 높은 roughness + 낮은 metalness)
@@ -3281,26 +4648,98 @@ function getHeroSandalSoleGeo() {
   return _heroSandalSoleGeo;
 }
 
+// 패스파인더 · 어드벤처러 통합 일체형 운동화 공유 단면 (발바닥 y=0.000 기준, (0, -0.400, 0.048) 배치 시 world minY = 0.000)
+const CLUB_SNEAKER_PROFILE = [
+  { z: -0.104, rx: 0.064, yTop: 0.128, toeLift: 0.000 },
+  { z: -0.036, rx: 0.072, yTop: 0.144, toeLift: 0.000 },
+  { z:  0.036, rx: 0.076, yTop: 0.126, toeLift: 0.000 },
+  { z:  0.104, rx: 0.082, yTop: 0.098, toeLift: 0.000 },
+  { z:  0.156, rx: 0.066, yTop: 0.076, toeLift: 0.001 },
+  { z:  0.184, rx: 0.036, yTop: 0.056, toeLift: 0.004 }
+];
+
+function buildClubSneakerBandGeo(stations, zBack, zFront, yBotFn, yTopFn, rxPad = 0, wallStyle = 'vertical') {
+  const cols = 10;
+  const rings = stations.map((sp, rIdx) => {
+    const yBot = yBotFn(sp, rIdx);
+    const yTop = yTopFn(sp, rIdx);
+    const yMid = (yBot + yTop) * 0.5;
+    const rx = sp.rx + rxPad;
+    const arr = [];
+    for (let c = 0; c < cols; c++) {
+      const th = (c / cols) * Math.PI * 2;
+      const sT = Math.sin(th);
+      const cT = Math.cos(th);
+      let x = sT * rx;
+      let y;
+      if (wallStyle === 'cupsole') {
+        // 수직 컵솔 측벽: 상하 모서리만 살짝 라운딩하고 측면은 일직선으로 밀착
+        y = (cT >= 0.35) ? yTop : ((cT <= -0.35) ? yBot : (yBot + (yTop - yBot) * ((cT + 0.35) / 0.70)));
+      } else if (wallStyle === 'upper') {
+        // 운동화 갑피: 하단은 미드솔 속으로 수직 삽입, 상단은 부드러운 발등 곡면
+        if (cT >= 0) {
+          y = yBot + (yTop - yBot) * (0.28 + 0.72 * Math.pow(cT, 0.78));
+          const skew = (rIdx === 3 && x > 0) ? 0.003 : 0;
+          x += skew;
+        } else {
+          y = (cT > -0.45) ? (yBot + (yTop - yBot) * 0.28 * (1 + cT / 0.45)) : yBot;
+        }
+      } else {
+        y = yMid + cT * (yTop - yBot) * 0.5;
+      }
+      arr.push([x, y, sp.z]);
+    }
+    return arr;
+  });
+
+  const firstSp = stations[0];
+  const lastSp = stations[stations.length - 1];
+  const apexBack = [0, (yBotFn(firstSp, 0) + yTopFn(firstSp, 0)) * 0.5, zBack];
+  const apexFront = [0, (yBotFn(lastSp, stations.length - 1) + yTopFn(lastSp, stations.length - 1)) * 0.5, zFront];
+
+  const v = [];
+  for (let c = 0; c < cols; c++) {
+    const cn = (c + 1) % cols;
+    // x = +sin(th)*rx 기준 외향 법선 와인딩
+    pushTriangle(v, apexBack, rings[0][c], rings[0][cn]);
+    pushTriangle(v, apexFront, rings[stations.length - 1][cn], rings[stations.length - 1][c]);
+  }
+  for (let r = 0; r < stations.length - 1; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      pushQuad(v, rings[r][c], rings[r + 1][c], rings[r + 1][cn], rings[r][cn]);
+    }
+  }
+  return markCachedGeo(buildBufferGeoFromTriangles(v));
+}
+
+let _clubSneakerOutsoleGeo = null;
+function getClubSneakerOutsoleGeo() {
+  if (_clubSneakerOutsoleGeo) return _clubSneakerOutsoleGeo;
+  _clubSneakerOutsoleGeo = buildClubSneakerBandGeo(
+    CLUB_SNEAKER_PROFILE,
+    -0.115,
+    0.195,
+    (sp) => sp.toeLift,
+    (sp) => 0.009 + sp.toeLift,
+    0.0020,
+    'cupsole'
+  );
+  return _clubSneakerOutsoleGeo;
+}
+
 let _clubSneakerUpperGeo = null;
 function getClubSneakerUpperGeo() {
   if (_clubSneakerUpperGeo) return _clubSneakerUpperGeo;
-  // 패스파인더·어드벤처러 전용: 플레이어(getHeroFootGeo)와 동일한 5단 경사 로프팅 비정형 소프트 로우폴리 운동화 갑피
-  _clubSneakerUpperGeo = buildLoftedFootGeo(
-    [
-      { z: -0.100, rx: 0.068, yBot: -0.044, yTop: 0.048 },
-      { z: -0.015, rx: 0.076, yBot: -0.044, yTop: 0.064 },
-      { z:  0.056, rx: 0.082, yBot: -0.044, yTop: 0.044 },
-      { z:  0.122, rx: 0.086, yBot: -0.044, yTop: 0.022 },
-      { z:  0.172, rx: 0.056, yBot: -0.036, yTop: 0.002 }
-    ],
-    [0, 0.004, -0.114],
-    [0, -0.016, 0.192],
-    (x, y, _sp, c, rIdx) => {
-      // 미세 비정형 패싯 오프셋으로 인위적 대칭 박스감을 지운 소프트 로우폴리 운동화 볼륨
-      const facetY = (c % 2 === 0 ? 0.002 : -0.002) * (rIdx >= 1 ? 1 : 0);
-      const outerSkewX = (rIdx === 3 && x > 0) ? 0.004 : 0;
-      return [x + outerSkewX, y + facetY];
-    }
+  // 하단(y=0.024)이 흰색 미드솔(0.034) 안쪽까지 10mm 깊게 삽입되는 일체형 운동화 갑피
+  _clubSneakerUpperGeo = buildClubSneakerBandGeo(
+    CLUB_SNEAKER_PROFILE,
+    -0.114,
+    0.193,
+    (sp) => 0.024 + sp.toeLift * 0.5,
+    (sp) => sp.yTop,
+    0.0,
+    'upper'
   );
   return _clubSneakerUpperGeo;
 }
@@ -3308,18 +4747,15 @@ function getClubSneakerUpperGeo() {
 let _clubSneakerSoleGeo = null;
 function getClubSneakerSoleGeo() {
   if (_clubSneakerSoleGeo) return _clubSneakerSoleGeo;
-  // 운동화 윤곽 맞춤 곡선 라운드 밑창 (yBot = -0.022 → world minY = 0.000)
-  _clubSneakerSoleGeo = buildLoftedFootGeo(
-    [
-      { z: -0.120, rx: 0.074, yBot: -0.022, yTop: 0.022 },
-      { z: -0.018, rx: 0.072, yBot: -0.022, yTop: 0.022 },
-      { z:  0.092, rx: 0.094, yBot: -0.022, yTop: 0.022 },
-      { z:  0.160, rx: 0.078, yBot: -0.019, yTop: 0.016 },
-      { z:  0.198, rx: 0.046, yBot: -0.012, yTop: 0.008 }
-    ],
-    [0, 0.002, -0.132],
-    [0, 0.000,  0.210],
-    (x, _y, sp, _c, _rIdx, _sT, cT) => [x, (cT >= 0) ? sp.yTop : sp.yBot]
+  // 갑피 외곽을 2.8mm만 감싸는 수직 컵솔 미드솔 (돌출/틈 0%)
+  _clubSneakerSoleGeo = buildClubSneakerBandGeo(
+    CLUB_SNEAKER_PROFILE,
+    -0.115,
+    0.195,
+    (sp) => 0.007 + sp.toeLift,
+    (sp) => 0.034 + sp.toeLift * 0.6,
+    0.0028,
+    'cupsole'
   );
   return _clubSneakerSoleGeo;
 }
@@ -3327,15 +4763,20 @@ function getClubSneakerSoleGeo() {
 let _clubSneakerToeCapGeo = null;
 function getClubSneakerToeCapGeo() {
   if (_clubSneakerToeCapGeo) return _clubSneakerToeCapGeo;
-  // 갑피 앞코 위로 살짝 도드라져 Z-fighting 없이 감싸는 소프트 로우폴리 러버 토캡
-  _clubSneakerToeCapGeo = buildLoftedFootGeo(
-    [
-      { z: 0.118, rx: 0.091, yBot: -0.045, yTop: 0.026 },
-      { z: 0.152, rx: 0.078, yBot: -0.042, yTop: 0.015 },
-      { z: 0.180, rx: 0.054, yBot: -0.036, yTop: 0.004 }
-    ],
-    [0, -0.006, 0.106],
-    [0, -0.014, 0.200]
+  // 미드솔(y=0.008)에서 끊김 없이 곡면으로 이어져 앞코를 감싸는 통합 러버 토범퍼
+  const toeStations = [
+    { z: 0.122, rx: 0.077, yTop: 0.068, toeLift: 0.000 },
+    CLUB_SNEAKER_PROFILE[4],
+    CLUB_SNEAKER_PROFILE[5]
+  ];
+  _clubSneakerToeCapGeo = buildClubSneakerBandGeo(
+    toeStations,
+    0.114,
+    0.196,
+    (sp) => 0.008 + sp.toeLift,
+    (sp) => sp.yTop + 0.0035,
+    0.0038,
+    'upper'
   );
   return _clubSneakerToeCapGeo;
 }
@@ -3376,20 +4817,25 @@ function createClubKidLeg(isLeft, cfg) {
   const sock = createLowPolyMesh(new THREE.CylinderGeometry(0.072, 0.066, 0.13, 8), cfg.sock, 0, -0.255, 0, false);
   const sockStripe = createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.074, 0.020, 8), cfg.shoe, 0, -0.202, 0, false);
 
-  const shoeCollar = createLowPolyMesh(new THREE.TorusGeometry(0.066, 0.015, 5, 10), cfg.shoe, 0, -0.282, 0.004, false);
+  const shoeCollar = createLowPolyMesh(new THREE.TorusGeometry(0.064, 0.015, 5, 10), cfg.shoe, 0, -0.268, 0.002, false);
   shoeCollar.rotation.x = Math.PI * 0.5;
-  shoeCollar.scale.set(1.02, 1.15, 0.90);
+  shoeCollar.scale.set(1.00, 1.12, 0.88);
 
-  const sneakerUpper = createLowPolyMesh(getClubSneakerUpperGeo(), cfg.shoe, 0, -0.312, 0.048);
-  const sneakerSole  = createLowPolyMesh(getClubSneakerSoleGeo(), cfg.shoeTrim, 0, -0.378, 0.048);
-  const sneakerToeCap = createLowPolyMesh(getClubSneakerToeCapGeo(), cfg.shoeTrim, 0, -0.313, 0.048, false);
+  const sneakerTongue = createLowPolyMesh(new THREE.BoxGeometry(0.076, 0.058, 0.024), cfg.shoe, 0, -0.278, 0.068, false);
+  sneakerTongue.rotation.x = -0.36;
 
-  const lace1 = createLowPolyMesh(getZacchaeusArchStrapGeo(0.074, 0.040, -0.026, 0.022, 0.012), cfg.shoeTrim, 0, -0.312, 0.056, false);
-  lace1.rotation.x = 0.22;
-  const lace2 = createLowPolyMesh(getZacchaeusArchStrapGeo(0.078, 0.028, -0.026, 0.022, 0.012), cfg.shoeTrim, 0, -0.326, 0.114, false);
-  lace2.rotation.x = 0.26;
+  // 바닥 y = -0.400 단일 기준점 정렬 (0.72 - 0.32 - 0.400 = 0.000)
+  const sneakerOutsole = createLowPolyMesh(getClubSneakerOutsoleGeo(), cfg.shoe, 0, -0.400, 0.048, false);
+  const sneakerSole    = createLowPolyMesh(getClubSneakerSoleGeo(), cfg.shoeTrim, 0, -0.400, 0.048);
+  const sneakerUpper   = createLowPolyMesh(getClubSneakerUpperGeo(), cfg.shoe, 0, -0.400, 0.048);
+  const sneakerToeCap  = createLowPolyMesh(getClubSneakerToeCapGeo(), cfg.shoeTrim, 0, -0.400, 0.048, false);
 
-  const anklePivot = wrapAnklePivot([shoeCollar, sneakerUpper, sneakerSole, sneakerToeCap, lace1, lace2]);
+  const lace1 = createLowPolyMesh(getZacchaeusArchStrapGeo(0.066, 0.032, -0.022, 0.020, 0.011), cfg.shoeTrim, 0, -0.296, 0.082, false);
+  lace1.rotation.x = 0.30;
+  const lace2 = createLowPolyMesh(getZacchaeusArchStrapGeo(0.070, 0.024, -0.022, 0.020, 0.011), cfg.shoeTrim, 0, -0.314, 0.130, false);
+  lace2.rotation.x = 0.32;
+
+  const anklePivot = wrapAnklePivot([shoeCollar, sneakerTongue, sneakerOutsole, sneakerSole, sneakerUpper, sneakerToeCap, lace1, lace2]);
   kneePivot.add(kneeCap, shin, sock, sockStripe, anklePivot);
   legGrp.add(shortLeg, thighSkin, kneePivot);
   return legGrp;
@@ -4649,6 +6095,518 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
   }
 };
 
+// =========================================================================
+// [목자 NPC 3면 턴어라운드 레퍼런스 기반 전용 조형 파츠]
+// - 크림 리넨 케피예 두건 & 이중 꼬임 밧줄 아갈 · 짧은 턱수염 · 거친 린넨 긴팔 튜닉
+// - 왼쪽 어깨 대각선 삼베 망토 · 오른손 양치기 지팡이 · 가죽 크로스백(좌측 엉덩이) & 물매/막대(우측)
+// =========================================================================
+let _harvestSlingStrapGeo = null;
+function getHarvestSlingStrapGeo() {
+  if (_harvestSlingStrapGeo) return _harvestSlingStrapGeo;
+
+  // 오른쪽 어깨(-X) → 앞가슴 사선 → 왼쪽 허리 바구니(+X, y≈0.93) → 등 뒤 사선 → 오른쪽 어깨 폐곡선 가죽끈
+  const anchors = [
+    { pos: [-0.165, 1.460,  0.222], nrm: [-0.40,  0.16,  0.90] },
+    { pos: [-0.068, 1.345,  0.226], nrm: [-0.18,  0.08,  0.98] },
+    { pos: [ 0.055, 1.215,  0.222], nrm: [ 0.16,  0.04,  0.99] },
+    { pos: [ 0.185, 1.080,  0.195], nrm: [ 0.48, -0.02,  0.88] },
+    { pos: [ 0.295, 0.960,  0.125], nrm: [ 0.80, -0.04,  0.60] },
+    { pos: [ 0.325, 0.925,  0.035], nrm: [ 0.99, -0.02,  0.08] },
+    { pos: [ 0.295, 0.965, -0.145], nrm: [ 0.78,  0.00, -0.62] },
+    { pos: [ 0.168, 1.125, -0.296], nrm: [ 0.40,  0.06, -0.91] },
+    { pos: [ 0.000, 1.280, -0.325], nrm: [ 0.00,  0.12, -0.99] },
+    { pos: [-0.138, 1.430, -0.296], nrm: [-0.36,  0.20, -0.91] },
+    { pos: [-0.205, 1.545, -0.165], nrm: [-0.48,  0.65, -0.59] },
+    { pos: [-0.200, 1.592, -0.015], nrm: [-0.36,  0.93, -0.06] },
+    { pos: [-0.185, 1.545,  0.128], nrm: [-0.38,  0.72,  0.58] }
+  ];
+
+  const halfW = 0.036;
+  const outOff = 0.022;
+  const inOff = -0.004;
+  const rings = [];
+  const count = anchors.length;
+  for (let i = 0; i < count; i++) {
+    const prev = anchors[(i - 1 + count) % count].pos;
+    const curr = anchors[i].pos;
+    const next = anchors[(i + 1) % count].pos;
+    const tan = new THREE.Vector3(next[0] - prev[0], next[1] - prev[1], next[2] - prev[2]).normalize();
+    const nrm = new THREE.Vector3(anchors[i].nrm[0], anchors[i].nrm[1], anchors[i].nrm[2]).normalize();
+    const side = new THREE.Vector3().crossVectors(tan, nrm).normalize();
+    const pC = new THREE.Vector3(curr[0], curr[1], curr[2]);
+    const pOL = pC.clone().addScaledVector(nrm, outOff).addScaledVector(side, -halfW);
+    const pOR = pC.clone().addScaledVector(nrm, outOff).addScaledVector(side,  halfW);
+    const pIL = pC.clone().addScaledVector(nrm, inOff).addScaledVector(side, -halfW);
+    const pIR = pC.clone().addScaledVector(nrm, inOff).addScaledVector(side,  halfW);
+    rings.push({
+      ol: [pOL.x, pOL.y, pOL.z],
+      or: [pOR.x, pOR.y, pOR.z],
+      il: [pIL.x, pIL.y, pIL.z],
+      ir: [pIR.x, pIR.y, pIR.z]
+    });
+  }
+
+  const v = [];
+  for (let i = 0; i < count; i++) {
+    const j = (i + 1) % count;
+    pushQuad(v, rings[i].ol, rings[i].or, rings[j].or, rings[j].ol);
+    pushQuad(v, rings[i].or, rings[i].ir, rings[j].ir, rings[j].or);
+    pushQuad(v, rings[i].ir, rings[i].il, rings[j].il, rings[j].ir);
+    pushQuad(v, rings[i].il, rings[i].ol, rings[j].ol, rings[j].il);
+  }
+  _harvestSlingStrapGeo = markCachedGeo(buildBufferGeoFromTriangles(v));
+  return _harvestSlingStrapGeo;
+}
+
+window.createHarvestSlingBagProp = function (scale = 1.0) {
+  const root = new THREE.Group();
+  root.name = 'harvestSlingBag';
+  root.visible = false;
+  if (scale !== 1.0) root.scale.setScalar(scale);
+
+  const strapOpt = { roughness: 0.80, metalness: 0.05 };
+  const strapMesh = createHeroClayMesh(getHarvestSlingStrapGeo(), '#855731', 0, 0, 0, strapOpt);
+  strapMesh.name = 'harvestSlingStrap';
+  root.add(strapMesh);
+
+  // 왼쪽 허리춤(+X) 고리버들 엮음 바구니 본체
+  const basketGrp = new THREE.Group();
+  basketGrp.name = 'harvestBasketBody';
+  basketGrp.position.set(0.355, 0.775, 0.045);
+  basketGrp.rotation.set(0.04, 0.16, 0.08);
+  root.add(basketGrp);
+
+  const reedBaseOpt = { roughness: 0.88, metalness: 0.02 };
+  const reedLightOpt = { roughness: 0.85, metalness: 0.02 };
+
+  // 가죽 끈과 바구니 상단 테두리 연결 고리 (앞·뒤)
+  basketGrp.add(
+    createHeroClayMesh(new THREE.BoxGeometry(0.036, 0.082, 0.048), '#6b4322', -0.045, 0.155,  0.125, strapOpt),
+    createHeroClayMesh(new THREE.BoxGeometry(0.036, 0.082, 0.048), '#6b4322', -0.045, 0.155, -0.125, strapOpt)
+  );
+
+  // 바구니 원통 코어 + 어두운 안쪽 바닥 + 하단 마감 링
+  const coreMesh = createHeroClayMesh(new THREE.CylinderGeometry(0.158, 0.124, 0.285, 10), '#b58445', 0, 0, 0, reedBaseOpt);
+  const innerFloor = createHeroClayMesh(new THREE.CylinderGeometry(0.142, 0.136, 0.024, 10), '#4a3118', 0, 0.118, 0, { roughness: 0.95, metalness: 0.0, castShadow: false });
+  const baseBand = createHeroClayMesh(new THREE.CylinderGeometry(0.131, 0.127, 0.034, 10), '#8f602b', 0, -0.130, 0, reedBaseOpt);
+  basketGrp.add(coreMesh, innerFloor, baseBand);
+
+  // 수평 고리버들 엮음 띠 4단 + 어긋난 세로/수평 직조 블록
+  const ringHeights = [-0.082, -0.026, 0.030, 0.086];
+  const ringCols = ['#c69553', '#a67437', '#bf8e4c', '#a97739'];
+  ringHeights.forEach((ry, ri) => {
+    const t = (ry + 0.142) / 0.285;
+    const rad = 0.125 + (0.159 - 0.125) * t;
+    const band = createHeroClayMesh(new THREE.CylinderGeometry(rad + 0.008, rad + 0.006, 0.036, 10), ringCols[ri], 0, ry, 0, reedLightOpt);
+    basketGrp.add(band);
+
+    const segCount = 8;
+    const angOffset = (ri % 2) * (Math.PI / segCount);
+    for (let si = 0; si < segCount; si++) {
+      const a = angOffset + (si / segCount) * Math.PI * 2;
+      const lx = Math.cos(a) * (rad + 0.011);
+      const lz = Math.sin(a) * (rad + 0.011);
+      const lug = createHeroClayMesh(
+        new THREE.BoxGeometry(0.052, 0.028, 0.022),
+        (si + ri) % 2 === 0 ? '#cf9f5d' : '#9c6a30',
+        lx, ry, lz,
+        { roughness: 0.86, metalness: 0.02, castShadow: false }
+      );
+      lug.rotation.y = -a + Math.PI * 0.5;
+      basketGrp.add(lug);
+    }
+  });
+
+  // 두툼한 상단 땋은 테두리 림
+  const rimTorus = createHeroClayMesh(new THREE.TorusGeometry(0.158, 0.023, 6, 12), '#c89855', 0, 0.144, 0, reedLightOpt);
+  rimTorus.rotation.x = Math.PI * 0.5;
+  basketGrp.add(rimTorus);
+
+  // -----------------------------------------------------------------------
+  // 수확물 4종 내용물 서브그룹 (fish / wool / wheat / milk)
+  // -----------------------------------------------------------------------
+  const buildFishMesh = (tintA, tintB, tailUp = false) => {
+    const fGrp = new THREE.Group();
+    const fOpt = { roughness: 0.45, metalness: 0.18 };
+    const bellyOpt = { roughness: 0.52, metalness: 0.12, castShadow: false };
+    // 몸통 (머리 +Y 방향, 꼬리 -Y 방향 기준; tailUp이면 180도 뒤집음)
+    const body = createHeroClayMesh(new THREE.CylinderGeometry(0.036, 0.022, 0.175, 6), tintA, 0, 0.01, 0, fOpt);
+    body.scale.set(0.68, 1.0, 1.08);
+    const belly = createHeroClayMesh(new THREE.BoxGeometry(0.032, 0.135, 0.052), tintB, 0, 0.005, 0.006, bellyOpt);
+    const nose = createHeroClayMesh(new THREE.ConeGeometry(0.036, 0.068, 6), tintA, 0, 0.128, 0, fOpt);
+    nose.scale.set(0.68, 1.0, 1.04);
+    // V자 꼬리지느러미
+    const tailL = createHeroClayMesh(new THREE.BoxGeometry(0.012, 0.064, 0.036), tintB, 0, -0.095, -0.016, bellyOpt);
+    tailL.rotation.x = 0.42;
+    const tailR = createHeroClayMesh(new THREE.BoxGeometry(0.012, 0.064, 0.036), tintB, 0, -0.095, 0.016, bellyOpt);
+    tailR.rotation.x = -0.42;
+    // 등지느러미 & 양쪽 눈
+    const dorsal = createHeroClayMesh(new THREE.BoxGeometry(0.010, 0.068, 0.034), tintA, 0, 0.02, -0.044, bellyOpt);
+    const eyeOpt = { roughness: 0.35, metalness: 0.10, castShadow: false };
+    const eyeL = createHeroClayMesh(new THREE.BoxGeometry(0.010, 0.016, 0.016), '#1e293b', -0.023, 0.105, 0.014, eyeOpt);
+    const eyeR = createHeroClayMesh(new THREE.BoxGeometry(0.010, 0.016, 0.016), '#1e293b',  0.023, 0.105, 0.014, eyeOpt);
+    fGrp.add(body, belly, nose, tailL, tailR, dorsal, eyeL, eyeR);
+    if (tailUp) fGrp.rotation.z = Math.PI;
+    return fGrp;
+  };
+
+  // [1] 생선 (fish) — 은청색 물고기 4마리가 머리·꼬리로 입구 위로 삐져나옴
+  const fishGrp = new THREE.Group();
+  fishGrp.name = 'bagContent_fish';
+  fishGrp.visible = false;
+  const f1 = buildFishMesh('#8aa9c2', '#d3e1ec', false);
+  f1.position.set(-0.045, 0.165, 0.038);
+  f1.rotation.set(0.22, 0.45, 0.38);
+  const f2 = buildFishMesh('#7596b0', '#c8d7e4', true);
+  f2.position.set(0.055, 0.180, -0.035);
+  f2.rotation.set(-0.28, -0.35, -0.34);
+  const f3 = buildFishMesh('#96b4cc', '#dce7f0', true);
+  f3.position.set(0.035, 0.165, 0.052);
+  f3.rotation.set(0.32, 0.90, -0.26);
+  const f4 = buildFishMesh('#6d8ea8', '#bfd0de', false);
+  f4.position.set(-0.030, 0.155, -0.055);
+  f4.rotation.set(-0.34, -0.75, 0.28);
+  fishGrp.add(f1, f2, f3, f4);
+  basketGrp.add(fishGrp);
+
+  // [2] 양털 (wool) — 크림화이트 몽글몽글 양털 뭉치 수북이
+  const woolGrp = new THREE.Group();
+  woolGrp.name = 'bagContent_wool';
+  woolGrp.visible = false;
+  const woolOpt = { roughness: 0.92, metalness: 0.01 };
+  const woolSpecs = [
+    { x:  0.00, y: 0.175, z:  0.00, r: 0.088, col: '#faf6ec' },
+    { x: -0.068, y: 0.155, z:  0.048, r: 0.068, col: '#f2ecdc' },
+    { x:  0.072, y: 0.162, z:  0.042, r: 0.070, col: '#fffdf7' },
+    { x: -0.058, y: 0.152, z: -0.056, r: 0.066, col: '#f4efe0' },
+    { x:  0.062, y: 0.158, z: -0.052, r: 0.068, col: '#faf6ec' },
+    { x:  0.008, y: 0.148, z:  0.092, r: 0.062, col: '#fffdf7' },
+    { x: -0.012, y: 0.148, z: -0.092, r: 0.060, col: '#efe8d6' },
+    { x:  0.092, y: 0.152, z: -0.005, r: 0.058, col: '#f7f2e5' },
+    { x: -0.088, y: 0.146, z: -0.004, r: 0.056, col: '#f2ecdc' },
+    { x:  0.018, y: 0.228, z:  0.012, r: 0.064, col: '#fffdf7' }
+  ];
+  woolSpecs.forEach((ws, wi) => {
+    const puff = createHeroClayMesh(new THREE.DodecahedronGeometry(ws.r, 0), ws.col, ws.x, ws.y, ws.z, woolOpt);
+    puff.rotation.set(wi * 0.6, wi * 0.9, wi * 0.4);
+    woolGrp.add(puff);
+  });
+  basketGrp.add(woolGrp);
+
+  // [3] 곡식 / 밀단 (wheat) — 황금빛 밀 줄기와 이삭들이 부채꼴로 솟아오름
+  const wheatGrp = new THREE.Group();
+  wheatGrp.name = 'bagContent_wheat';
+  wheatGrp.visible = false;
+  const stemOpt = { roughness: 0.84, metalness: 0.04 };
+  const headOpt = { roughness: 0.78, metalness: 0.06 };
+  const stalkAngles = [
+    { x: -0.04, z:  0.04, rx:  0.22, rz: -0.28, h: 0.24 },
+    { x:  0.04, z:  0.06, rx:  0.32, rz: -0.46, h: 0.26 },
+    { x:  0.07, z:  0.01, rx:  0.08, rz: -0.56, h: 0.27 },
+    { x:  0.05, z: -0.05, rx: -0.26, rz: -0.44, h: 0.25 },
+    { x: -0.02, z: -0.05, rx: -0.20, rz: -0.22, h: 0.24 },
+    { x:  0.01, z:  0.00, rx:  0.04, rz: -0.34, h: 0.28 },
+    { x:  0.08, z:  0.05, rx:  0.24, rz: -0.62, h: 0.23 }
+  ];
+  stalkAngles.forEach((sa, si) => {
+    const sGrp = new THREE.Group();
+    sGrp.position.set(sa.x, 0.095, sa.z);
+    sGrp.rotation.set(sa.rx, si * 0.35, sa.rz);
+    const stem = createHeroClayMesh(new THREE.CylinderGeometry(0.007, 0.010, sa.h, 5), '#c99636', 0, sa.h * 0.5, 0, stemOpt);
+    sGrp.add(stem);
+    for (let gi = 0; gi < 4; gi++) {
+      const gy = sa.h * 0.68 + gi * 0.032;
+      const gxOff = (gi % 2 === 0 ? -1 : 1) * 0.011;
+      const grain = createHeroClayMesh(
+        new THREE.DodecahedronGeometry(0.021 - gi * 0.002, 0),
+        (gi % 2 === 0) ? '#e3b64b' : '#cfa037',
+        gxOff, gy, 0, headOpt
+      );
+      grain.scale.set(0.85, 1.38, 0.78);
+      grain.rotation.z = (gi % 2 === 0 ? 0.32 : -0.32);
+      sGrp.add(grain);
+    }
+    const awn = createHeroClayMesh(new THREE.ConeGeometry(0.009, 0.052, 4), '#ebd078', 0, sa.h + 0.055, 0, headOpt);
+    sGrp.add(awn);
+    wheatGrp.add(sGrp);
+  });
+  basketGrp.add(wheatGrp);
+
+  // [4] 양젖 (milk) — 테라코타 양손잡이 점토 항아리 + 하얀 양젖
+  const milkGrp = new THREE.Group();
+  milkGrp.name = 'bagContent_milk';
+  milkGrp.visible = false;
+  const jugPivot = new THREE.Group();
+  jugPivot.position.set(0.005, 0.145, 0.0);
+  jugPivot.rotation.set(0.05, 0.25, -0.08);
+  const clayOpt = { roughness: 0.80, metalness: 0.05 };
+  const jugBelly = createHeroClayMesh(new THREE.CylinderGeometry(0.098, 0.072, 0.145, 10), '#c87245', 0, -0.025, 0, clayOpt);
+  const jugShoulder = createHeroClayMesh(new THREE.CylinderGeometry(0.054, 0.098, 0.058, 10), '#c26b3f', 0, 0.074, 0, clayOpt);
+  const jugNeck = createHeroClayMesh(new THREE.CylinderGeometry(0.050, 0.056, 0.055, 10), '#b86237', 0, 0.125, 0, clayOpt);
+  const jugRim = createHeroClayMesh(new THREE.TorusGeometry(0.056, 0.015, 6, 10), '#d68153', 0, 0.155, 0, clayOpt);
+  jugRim.rotation.x = Math.PI * 0.5;
+  const milkTop = createHeroClayMesh(new THREE.CylinderGeometry(0.048, 0.048, 0.014, 10), '#fffdf4', 0, 0.151, 0, { roughness: 0.45, metalness: 0.04, castShadow: false });
+  const handleL = createHeroClayMesh(new THREE.TorusGeometry(0.036, 0.011, 5, 8), '#b25b31', -0.068, 0.092, 0, clayOpt);
+  handleL.scale.set(0.75, 1.15, 0.85);
+  const handleR = createHeroClayMesh(new THREE.TorusGeometry(0.036, 0.011, 5, 8), '#b25b31',  0.068, 0.092, 0, clayOpt);
+  handleR.scale.set(0.75, 1.15, 0.85);
+  jugPivot.add(jugBelly, jugShoulder, jugNeck, jugRim, milkTop, handleL, handleR);
+  milkGrp.add(jugPivot);
+  basketGrp.add(milkGrp);
+
+  const contentGroups = { fish: fishGrp, wool: woolGrp, wheat: wheatGrp, milk: milkGrp };
+  let currentGood = null;
+  const setContent = (goodId) => {
+    const key = (goodId && contentGroups[goodId]) ? String(goodId) : null;
+    currentGood = key;
+    root.visible = Boolean(key);
+    Object.keys(contentGroups).forEach(k => {
+      contentGroups[k].visible = (k === key);
+    });
+    return key;
+  };
+  root.userData._harvestSlingBag = { contentGroups, getCurrent: () => currentGood };
+
+  return {
+    group: root,
+    basketGroup: basketGrp,
+    contentGroups,
+    setContent,
+    getCurrent: () => currentGood
+  };
+};
+
+const SHEPHERD_CLAY_PALETTE = {
+  skin: '#ebb48c',
+  hair: '#5a351c',
+  beard: '#553219',
+  brow: '#4c2c16',
+  eye: '#261a14',
+  mouth: '#a5674b',
+  headcloth: '#e2d7c2',
+  headclothShade: '#cfc1a6',
+  headband: '#5a3820',
+  headbandDark: '#442815',
+  tunic: '#c6b08c',
+  tunicTrim: '#b39b74',
+  mantle: '#a98a5f',
+  mantleShade: '#94754d',
+  belt: '#5e381d',
+  leather: '#7d4a26',
+  leatherDark: '#5b3317',
+  rope: '#8d6a42',
+  stone: '#7b7873',
+  wood: '#724622',
+  woodDark: '#583316',
+  sandal: '#6a3f1f',
+  sandalSole: '#4a2a14'
+};
+
+window.createShepherdStaffMesh = function (scale = 1.0) {
+  const sp = SHEPHERD_CLAY_PALETTE;
+  const s = scale || 1.0;
+  const g = new THREE.Group();
+  g.name = 'shepherdStaff';
+  const upVec = new THREE.Vector3(0, 1, 0);
+
+  const pts = [
+    new THREE.Vector3(0.00, -0.80 * s,  0.00),
+    new THREE.Vector3(0.01 * s, -0.40 * s, -0.01 * s),
+    new THREE.Vector3(0.00,  0.00,  0.00),
+    new THREE.Vector3(-0.01 * s, 0.34 * s,  0.01 * s),
+    new THREE.Vector3(0.00,  0.60 * s,  0.00),
+    new THREE.Vector3(0.035 * s, 0.72 * s, 0.00),
+    new THREE.Vector3(0.115 * s, 0.77 * s, 0.00),
+    new THREE.Vector3(0.185 * s, 0.72 * s, 0.00),
+    new THREE.Vector3(0.195 * s, 0.62 * s, 0.00),
+    new THREE.Vector3(0.140 * s, 0.57 * s, 0.00)
+  ];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const pA = pts[i], pB = pts[i + 1];
+    const delta = new THREE.Vector3().subVectors(pB, pA);
+    const len = delta.length();
+    if (len < 1e-4) continue;
+    const mid = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
+    const r0 = (i === 0) ? 0.024 * s : (i >= 6 ? 0.022 * s : 0.028 * s);
+    const r1 = (i >= 6) ? 0.024 * s : 0.028 * s;
+    const seg = createLowPolyMesh(
+      new THREE.CylinderGeometry(r1, r0, len * 1.12, 6),
+      i % 2 === 0 ? sp.wood : sp.woodDark,
+      mid.x, mid.y, mid.z,
+      true
+    );
+    seg.quaternion.setFromUnitVectors(upVec, delta.normalize());
+    g.add(seg);
+  }
+  const endCap = createLowPolyMesh(new THREE.DodecahedronGeometry(0.025 * s, 0), sp.woodDark, pts[pts.length - 1].x, pts[pts.length - 1].y, 0, false);
+  g.add(endCap);
+  g.rotation.x = 0.30;
+  return g;
+};
+
+function createShepherdHeadclothGroup() {
+  const sp = SHEPHERD_CLAY_PALETTE;
+  const grp = new THREE.Group();
+  grp.name = 'shepherdHeadcloth';
+  const cOpt = { roughness: 0.90, metalness: 0.02 };
+
+  const bangs = [
+    [-0.10, 0.145, 0.228, 0.95, 0.62, 0.65],
+    [ 0.00, 0.158, 0.236, 1.05, 0.60, 0.66],
+    [ 0.10, 0.145, 0.228, 0.95, 0.62, 0.65],
+    [-0.225, 0.08, 0.095, 0.55, 0.92, 0.62],
+    [ 0.225, 0.08, 0.095, 0.55, 0.92, 0.62]
+  ];
+  bangs.forEach((b, i) => {
+    const m = createHeroClayMesh(new THREE.DodecahedronGeometry(0.085, 0), sp.hair, b[0], b[1], b[2], { roughness: 0.88, metalness: 0.03, castShadow: false });
+    m.scale.set(b[3], b[4], b[5]);
+    m.rotation.y = (i - 1) * 0.16;
+    grp.add(m);
+  });
+
+  const crown = createHeroClayMesh(new THREE.IcosahedronGeometry(0.296, 1), sp.headcloth, 0, 0.092, -0.055, cOpt);
+  crown.scale.set(1.06, 0.96, 1.04);
+  grp.add(crown);
+
+  const browRoll = createHeroClayMesh(new THREE.CylinderGeometry(0.295, 0.308, 0.095, 10, 1, false, Math.PI * 0.16, Math.PI * 0.68), sp.headcloth, 0, 0.205, 0.015, { ...cOpt, castShadow: false });
+  browRoll.rotation.y = Math.PI;
+  grp.add(browRoll);
+
+  const backDrape = createHeroClayMesh(new THREE.CylinderGeometry(0.285, 0.365, 0.44, 10), sp.headcloth, 0, -0.115, -0.105, cOpt);
+  backDrape.scale.set(1.04, 1.0, 0.82);
+  grp.add(backDrape);
+
+  [-1, 1].forEach(side => {
+    const cheekFold = createHeroClayMesh(new THREE.BoxGeometry(0.095, 0.38, 0.19), sp.headclothShade, side * 0.292, -0.105, -0.055, cOpt);
+    cheekFold.rotation.set(0.08, side * 0.14, side * -0.12);
+    grp.add(cheekFold);
+  });
+
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const segs = 16;
+  [0.145, 0.188].forEach((rowY, rowIdx) => {
+    const pts = [];
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      pts.push(new THREE.Vector3(
+        Math.sin(a) * 0.305,
+        rowY + Math.sin(a * 3 + rowIdx) * 0.008 + (Math.cos(a) > 0 ? 0.015 : -0.010),
+        -0.025 + Math.cos(a) * 0.295
+      ));
+    }
+    for (let i = 0; i < segs; i++) {
+      const pA = pts[i], pB = pts[(i + 1) % segs];
+      const delta = new THREE.Vector3().subVectors(pB, pA);
+      const len = delta.length();
+      const mid = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
+      const seg = createHeroClayMesh(
+        new THREE.CylinderGeometry(0.022, 0.024, len * 1.12, 6),
+        ((i + rowIdx) % 2 === 0) ? sp.headband : sp.headbandDark,
+        mid.x, mid.y, mid.z,
+        { roughness: 0.88, metalness: 0.02, castShadow: false }
+      );
+      seg.quaternion.setFromUnitVectors(upVec, delta.normalize());
+      grp.add(seg);
+    }
+  });
+
+  return grp;
+}
+
+function createShepherdArm(isLeft) {
+  const sp = SHEPHERD_CLAY_PALETTE;
+  const side = isLeft ? -1 : 1;
+  const armGrp = new THREE.Group();
+  armGrp.name = isLeft ? 'lArm' : 'rArm';
+  armGrp.position.set(side * 0.285, 1.375, 0.0);
+
+  const pivot = new THREE.Group();
+  pivot.rotation.z = side * 0.16;
+
+  const shCap = createHeroClayMesh(new THREE.DodecahedronGeometry(0.072, 0), isLeft ? sp.mantle : sp.tunic, -side * 0.018, -0.032, 0);
+  shCap.scale.set(0.92, 0.82, 0.92);
+  const upperSleeve = createHeroClayMesh(new THREE.CylinderGeometry(0.078, 0.095, 0.245, 8), sp.tunic, 0, -0.14, 0);
+  pivot.add(shCap, upperSleeve);
+
+  const lowerArmGrp = new THREE.Group();
+  lowerArmGrp.name = 'elbowPivot';
+  lowerArmGrp.position.set(0, -0.24, 0);
+  lowerArmGrp.rotation.z = -side * 0.08;
+
+  const lowerSleeve = createHeroClayMesh(new THREE.CylinderGeometry(0.088, 0.082, 0.22, 8), sp.tunic, 0, -0.105, 0);
+  const cuffTrim = createHeroClayMesh(new THREE.CylinderGeometry(0.085, 0.088, 0.024, 8), sp.tunicTrim, 0, -0.215, 0, { roughness: 0.86, metalness: 0.02, castShadow: false });
+  const wristSkin = createHeroClayMesh(new THREE.CylinderGeometry(0.056, 0.052, 0.05, 7), sp.skin, 0, -0.24, 0, { roughness: 0.84, metalness: 0.02, castShadow: false });
+
+  const palm = createHeroClayMesh(new THREE.CylinderGeometry(0.058, 0.052, 0.092, 6), sp.skin, 0, -0.292, 0.008, { roughness: 0.84, metalness: 0.02 });
+  palm.scale.set(0.84, 1.0, 1.04);
+  const fingers = createHeroClayMesh(getZacchaeusFingersGeo(isLeft), sp.skin, 0, -0.326, 0.010, { roughness: 0.84, metalness: 0.02 });
+  const thumb = createHeroClayMesh(new THREE.CylinderGeometry(0.018, 0.024, 0.068, 6), sp.skin, -side * 0.046, -0.304, 0.050, { roughness: 0.84, metalness: 0.02, castShadow: false });
+  thumb.rotation.x = 0.28;
+  thumb.rotation.z = side * 0.16;
+
+  const gripPoint = new THREE.Object3D();
+  gripPoint.name = 'gripPoint';
+  gripPoint.position.set(0, -0.312, 0.012);
+
+  const wristPivot = wrapWristPivot(-0.245, [palm, fingers, thumb, gripPoint]);
+  lowerArmGrp.add(lowerSleeve, cuffTrim, wristSkin, wristPivot);
+  pivot.add(lowerArmGrp);
+  armGrp.add(pivot);
+  return armGrp;
+}
+
+function createShepherdGearGroup() {
+  const sp = SHEPHERD_CLAY_PALETTE;
+  const g = new THREE.Group();
+  g.name = 'shepherdGear';
+  const mOpt = { roughness: 0.90, metalness: 0.02 };
+  const lOpt = { roughness: 0.72, metalness: 0.08 };
+
+  const shoulderCap = createHeroClayMesh(new THREE.IcosahedronGeometry(0.145, 0), sp.mantle, -0.205, 1.48, 0.0, mOpt);
+  shoulderCap.scale.set(1.08, 0.56, 1.35);
+  g.add(shoulderCap);
+
+  [1, -1].forEach(zSign => {
+    const diagBand = createHeroClayMesh(new THREE.BoxGeometry(0.24, 0.62, 0.085), zSign > 0 ? sp.mantle : sp.mantleShade, -0.025, 1.24, zSign * 0.165, mOpt);
+    diagBand.rotation.set(zSign * 0.08, 0, zSign > 0 ? 0.52 : -0.52);
+    const hipDrape = createHeroClayMesh(new THREE.BoxGeometry(0.32, 0.42, 0.085), sp.mantleShade, 0.06, 0.86, zSign * 0.195, mOpt);
+    hipDrape.rotation.set(zSign * 0.16, 0, zSign > 0 ? 0.28 : -0.28);
+    g.add(diagBand, hipDrape);
+  });
+
+  const waistBelt = createHeroClayMesh(new THREE.CylinderGeometry(0.248, 0.258, 0.095, 10), sp.belt, 0, 1.035, 0, lOpt);
+  waistBelt.scale.set(1.06, 1.0, 0.80);
+  const beltBuckle = createHeroClayMesh(new THREE.BoxGeometry(0.08, 0.088, 0.04), sp.leather, 0.03, 1.035, 0.205, lOpt);
+  g.add(waistBelt, beltBuckle);
+
+  [1, -1].forEach(zSign => {
+    const strap = createHeroClayMesh(new THREE.BoxGeometry(0.048, 0.68, 0.036), sp.leatherDark, -0.02, 1.25, zSign * 0.178, lOpt);
+    strap.rotation.set(zSign * 0.07, 0, zSign > 0 ? -0.56 : 0.56);
+    g.add(strap);
+  });
+  const bag = new THREE.Group();
+  bag.position.set(-0.275, 0.87, -0.02);
+  bag.rotation.z = -0.10;
+  const bagBody = createHeroClayMesh(new THREE.DodecahedronGeometry(0.145, 0), sp.leather, 0, 0, 0, lOpt);
+  bagBody.scale.set(0.68, 1.12, 0.96);
+  const bagFlap = createHeroClayMesh(new THREE.DodecahedronGeometry(0.132, 0), sp.leatherDark, -0.02, 0.055, 0, lOpt);
+  bagFlap.scale.set(0.62, 0.72, 0.95);
+  const bagStrapTab = createHeroClayMesh(new THREE.BoxGeometry(0.025, 0.11, 0.045), sp.wood, -0.088, 0.02, 0, lOpt);
+  bag.add(bagBody, bagFlap, bagStrapTab);
+  g.add(bag);
+
+  const flute = createHeroClayMesh(new THREE.CylinderGeometry(0.026, 0.022, 0.30, 6), sp.wood, 0.245, 0.95, 0.09, lOpt);
+  flute.rotation.set(0.18, 0, 0.22);
+  const slingCord = createHeroClayMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.20, 5), sp.rope, 0.20, 0.92, 0.19, lOpt);
+  slingCord.rotation.z = -0.12;
+  const slingCup = createHeroClayMesh(new THREE.DodecahedronGeometry(0.055, 0), sp.leatherDark, 0.185, 0.80, 0.205, lOpt);
+  slingCup.scale.set(1.0, 0.85, 0.82);
+  const slingStone = createHeroClayMesh(new THREE.DodecahedronGeometry(0.044, 0), sp.stone, 0.185, 0.815, 0.215, { roughness: 0.92, metalness: 0.02, castShadow: false });
+  g.add(flute, slingCord, slingCup, slingStone);
+
+  return g;
+}
+
 window.createJesusCrownOfThornsGroup = function () {
   const crown = new THREE.Group();
   crown.name = 'crownOfThorns';
@@ -4921,6 +6879,7 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
   let cfg = null;
   let sc = 1.0;
   const isClubKid = (preset === 'pathfinder' || preset === 'adventurer');
+  const isClubKidV2 = (preset === 'pathfinder_v2' || preset === 'adventurer_v2');
 
   if (preset === 'jesus') {
     // [5면 턴어라운드 레퍼런스 기반] 소프트 로우폴리 매트 클레이 예수님 + 다관절(knee/elbow/handPivot) 리그
@@ -4960,6 +6919,20 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
       beardStyle: 'none', headwear: 'none', clubBadge: '#dc2626'
     };
     sc = 0.78;
+  } else if (preset === 'pathfinder_v2' || preset === 'adventurer_v2') {
+    // [온라인 멀티플레이 업그레이드] 소프트 로우폴리 클레이 패스파인더 / 어드벤처러 대원 (2× 확대 조형 → 축소)
+    isFemale = false;
+    const pV2 = CLUB_V2_PALETTES[preset];
+    cfg = {
+      shirt: pV2.shirt, shirtTrim: pV2.shirtTrim, shorts: pV2.shorts,
+      scarf: pV2.shorts, shoe: pV2.shoe, shoeTrim: pV2.shoeTrim, sock: pV2.sock,
+      hair: pV2.hair, skin: pV2.skin,
+      robe: pV2.shirt, sleeve: pV2.shirt, shawl: pV2.shorts,
+      belt: pV2.belt || pV2.shorts, beltSub: pV2.shirtTrim, sandal: pV2.shoe,
+      beardStyle: 'none', headwear: 'none',
+      clubBadge: preset === 'pathfinder_v2' ? '#facc15' : '#dc2626'
+    };
+    sc = pV2.scale;
   } else if (preset === 'woman' || preset.startsWith('female_')) {
     isFemale = true;
     const fIdx = preset.startsWith('female_') ? parseInt(preset.split('_')[1], 10) : (idx % 3);
@@ -5053,6 +7026,27 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
       headwear: 'headband'
     };
     sc = 0.96;
+  } else if (preset === 'shepherd') {
+    // [3면 턴어라운드 레퍼런스 기반] 베들레헴·갈릴리 양치기 목자
+    isFemale = false;
+    cfg = {
+      robe: SHEPHERD_CLAY_PALETTE.tunic,
+      sleeve: SHEPHERD_CLAY_PALETTE.tunic,
+      shawl: SHEPHERD_CLAY_PALETTE.mantle,
+      stripe1: SHEPHERD_CLAY_PALETTE.belt,
+      stripe2: SHEPHERD_CLAY_PALETTE.leather,
+      headcloth: SHEPHERD_CLAY_PALETTE.headcloth,
+      agal1: SHEPHERD_CLAY_PALETTE.headband,
+      agal2: SHEPHERD_CLAY_PALETTE.headbandDark,
+      belt: SHEPHERD_CLAY_PALETTE.belt,
+      beltSub: SHEPHERD_CLAY_PALETTE.leather,
+      hair: SHEPHERD_CLAY_PALETTE.hair,
+      skin: SHEPHERD_CLAY_PALETTE.skin,
+      sandal: SHEPHERD_CLAY_PALETTE.sandal,
+      beardStyle: 'full',
+      headwear: 'keffiyeh'
+    };
+    sc = 1.02;
   } else if (preset === 'child') {
     isFemale = (idx % 2 === 1);
     cfg = isFemale
@@ -5221,6 +7215,52 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
 
     gHigh.add(lLeg, rLeg, shortsHip);
     wrapUpperBodyWithTorsoPivot(gHigh, [shirtGroup, neck, clubGearGroup, waistBand, lArm, rArm, head]);
+    customUserData = collectCharacterJointRig(gHigh, {
+      walkPhase: idx * 0.9
+    });
+  } else if (isClubKidV2) {
+    // [온라인 멀티플레이 업그레이드] 소프트 로우폴리 클레이 패스파인더 / 어드벤처러 V2 조립
+    const pV2 = CLUB_V2_PALETTES[preset];
+    const isAdv = (preset === 'adventurer_v2');
+    const lLeg = createClubV2Leg(true, preset);
+    const rLeg = createClubV2Leg(false, preset);
+    const shortsHipGrp = createClubV2ShortsHipGroup(preset);
+
+    const shirtOpt = { roughness: 0.88, metalness: 0.02 };
+    const shirtMesh = createClubV2Mesh(getClubV2ShirtGeo(preset), pV2.shirt, 0, 0, 0, shirtOpt);
+    const crewNeck = createClubV2Mesh(
+      new THREE.TorusGeometry(isAdv ? 0.146 : 0.138, 0.019, 6, 12),
+      pV2.shirtTrim,
+      0, isAdv ? 1.298 : 1.468, 0,
+      { ...shirtOpt, castShadow: false }
+    );
+    crewNeck.rotation.x = Math.PI * 0.5;
+    crewNeck.scale.set(1.08, 0.80, 1.0);
+
+    const neckH = isAdv ? 0.13 : 0.15;
+    const neckGeo = buildClubV2VertexColoredGeo(
+      new THREE.CylinderGeometry(isAdv ? 0.088 : 0.082, isAdv ? 0.104 : 0.098, neckH, 10, 2),
+      pV2.skin,
+      (x, y, z, bCol, outCol, jitter) => {
+        // 턱 밑 목 그림자 AO
+        const topNorm = (y + neckH * 0.5) / neckH;
+        const ao = (topNorm > 0.45) ? (1.0 - (topNorm - 0.45) * 0.34) : 1.0;
+        _applyWarmAOTint(bCol, ao, jitter, outCol);
+      }
+    );
+    const neck = createClubV2Mesh(
+      neckGeo,
+      pV2.skin,
+      0, isAdv ? 1.345 : 1.515, 0,
+      { roughness: 0.86, metalness: 0.01, castShadow: false }
+    );
+
+    const lArm = createClubV2Arm(true, preset);
+    const rArm = createClubV2Arm(false, preset);
+    const head = createClubV2HeadGroup(preset);
+
+    gHigh.add(lLeg, rLeg, shortsHipGrp);
+    wrapUpperBodyWithTorsoPivot(gHigh, [shirtMesh, crewNeck, neck, lArm, rArm, head]);
     customUserData = collectCharacterJointRig(gHigh, {
       walkPhase: idx * 0.9
     });
@@ -5507,6 +7547,80 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
     customUserData = collectCharacterJointRig(gHigh, {
       walkPhase: idx * 0.9
     });
+  } else if (preset === 'shepherd') {
+    // [3면 턴어라운드 레퍼런스 기반] 크림 케피예 두건 · 삼베 망토 · 가죽 가방 · 지팡이 목자
+    const sp = SHEPHERD_CLAY_PALETTE;
+    const lLeg = createTurnaroundDiscipleLeg(true, sp);
+    const rLeg = createTurnaroundDiscipleLeg(false, sp);
+
+    const tunicSkirtGrp = new THREE.Group();
+    tunicSkirtGrp.name = 'shepherdTunicSkirt';
+    tunicSkirtGrp.add(
+      createHeroClayMesh(getHeroTunicSkirtGeo(), sp.tunic, 0, 0, 0, { roughness: 0.90, metalness: 0.02 })
+    );
+
+    const tunicBodiceGrp = new THREE.Group();
+    tunicBodiceGrp.name = 'shepherdTunicBodice';
+    tunicBodiceGrp.add(
+      createHeroClayMesh(getHeroTunicBodiceGeo(), sp.tunic, 0, 0, 0, { roughness: 0.90, metalness: 0.02 })
+    );
+
+    const neck = createHeroClayMesh(new THREE.CylinderGeometry(0.088, 0.108, 0.22, 10), sp.skin, 0, 1.59, 0, { roughness: 0.84, metalness: 0.02, castShadow: false });
+    const gearGroup = createShepherdGearGroup();
+    const lArm = createShepherdArm(true);
+    const rArm = createShepherdArm(false);
+
+    let shepherdStaff = null;
+    const rGripObj = rArm.getObjectByName('gripPoint');
+    if (rGripObj && typeof window.createShepherdStaffMesh === 'function') {
+      shepherdStaff = window.createShepherdStaffMesh(1.0);
+      rGripObj.add(shepherdStaff);
+    }
+
+    const head = new THREE.Group();
+    head.name = 'headPivot';
+    head.position.set(0, 1.88, 0);
+    const faceMesh = createHeroClayMesh(getHeroBoyHeadGeo(), sp.skin, 0, 0, 0, { roughness: 0.84, metalness: 0.02 });
+    faceMesh.name = 'headBase';
+
+    const facialFeatures = new THREE.Group();
+    facialFeatures.name = 'facialFeatures';
+    const eyeOpt   = { roughness: 0.48, metalness: 0.05, castShadow: false };
+    const browOpt  = { roughness: 0.86, metalness: 0.03, castShadow: false };
+    const noseOpt  = { roughness: 0.84, metalness: 0.02, castShadow: false };
+    const mouthOpt = { roughness: 0.78, metalness: 0.02, castShadow: false };
+
+    const eyeL = createHeroClayMesh(getHeroEyeGeo(), sp.eye, -0.098, -0.026, 0.243, eyeOpt);
+    eyeL.rotation.y = -0.11;
+    const eyeR = createHeroClayMesh(getHeroEyeGeo(), sp.eye,  0.098, -0.026, 0.243, eyeOpt);
+    eyeR.rotation.y =  0.11;
+    const browL = createHeroClayMesh(getHeroBrowGeo(true),  sp.brow, -0.102, 0.064, 0.244, browOpt);
+    browL.rotation.set(0, -0.11, 0);
+    const browR = createHeroClayMesh(getHeroBrowGeo(false), sp.brow,  0.102, 0.064, 0.244, browOpt);
+    browR.rotation.set(0,  0.11, 0);
+    const nose = createHeroClayMesh(getSculptedNoseGeo(false), sp.skin, 0, -0.066, 0.249, noseOpt);
+    nose.scale.set(0.78, 0.66, 0.64);
+    const smileMesh = createHeroClayMesh(getHeroSmileGeo(), sp.mouth, 0, -0.138, 0.236, mouthOpt);
+    smileMesh.rotation.x = 0.26;
+    facialFeatures.add(eyeL, eyeR, browL, browR, nose, smileMesh);
+
+    const earL = createHeroClayMesh(getSculptedEarGeo(true),  sp.skin, -0.282, -0.042, -0.018, { roughness: 0.84, metalness: 0.02, castShadow: false });
+    const earR = createHeroClayMesh(getSculptedEarGeo(false), sp.skin,  0.282, -0.042, -0.018, { roughness: 0.84, metalness: 0.02, castShadow: false });
+    earL.name = 'ear'; earR.name = 'ear';
+
+    head.add(
+      faceMesh, facialFeatures, earL, earR,
+      createShepherdHeadclothGroup(),
+      createTurnaroundDiscipleBeardGroup(sp.beard)
+    );
+
+    gHigh.add(lLeg, rLeg, tunicSkirtGrp);
+    wrapUpperBodyWithTorsoPivot(gHigh, [tunicBodiceGrp, neck, gearGroup, lArm, rArm, head]);
+
+    customUserData = collectCharacterJointRig(gHigh, {
+      walkPhase: idx * 0.9,
+      shepherdStaff
+    });
   } else {
     const buildLeg = (isLeft) => {
       const legGrp = new THREE.Group();
@@ -5718,26 +7832,29 @@ function getMergedLowPolySilhouetteGeo(preset, cfg, isFemale) {
   const isHero  = (preset === 'hero');
   const isZac   = (preset === 'zacchaeus');
   const isParalytic = (preset === 'paralytic');
+  const isShepherd = (preset === 'shepherd');
   const isTurnaroundDisciple = (preset === 'peter' || preset === 'james' || preset === 'john');
   const isClubKid = (preset === 'pathfinder' || preset === 'adventurer');
+  const isClubKidV2 = (preset === 'pathfinder_v2' || preset === 'adventurer_v2');
+  const isAnyClubKid = (isClubKid || isClubKidV2);
   const isHelmet = (!isJesus && !isFemale && cfg.headwear === 'helmet');
   const isHeadband = (!isJesus && !isFemale && cfg.headwear === 'headband');
-  const isHooded = (!isJesus && !isZac && !isParalytic && !isTurnaroundDisciple && !isHelmet && !isHeadband && !isClubKid) && (isFemale || cfg.headwear !== 'none');
+  const isHooded = (!isJesus && !isZac && !isParalytic && !isTurnaroundDisciple && !isHelmet && !isHeadband && !isAnyClubKid) && (isFemale || cfg.headwear !== 'none');
 
   const skinCol   = isJesus ? '#f0c4a0' : cfg.skin;
   const hairCol   = isJesus ? '#5a3824' : cfg.hair;
   const hoodCol   = isHooded ? (isFemale ? cfg.veil : cfg.headcloth) : '';
-  const bodiceCol = isJesus ? '#eceae6' : (isClubKid ? cfg.shirt : (isFemale ? cfg.bodice : cfg.robe));
-  const skirtCol  = isJesus ? '#eceae6' : (isClubKid ? cfg.shorts : (isFemale ? cfg.skirt : cfg.robe));
-  const shawlCol  = isJesus ? '#c9382c' : (isClubKid ? cfg.scarf : cfg.shawl);
-  const sleeveCol = isJesus ? '#eceae6' : ((isClubKid || isHero || isZac || isParalytic || isTurnaroundDisciple) ? (cfg.shirt || cfg.robe) : cfg.shawl);
+  const bodiceCol = isJesus ? '#eceae6' : (isAnyClubKid ? cfg.shirt : (isFemale ? cfg.bodice : cfg.robe));
+  const skirtCol  = isJesus ? '#eceae6' : (isAnyClubKid ? cfg.shorts : (isFemale ? cfg.skirt : cfg.robe));
+  const shawlCol  = isJesus ? '#c9382c' : (isClubKid ? cfg.scarf : (isClubKidV2 ? cfg.shirt : cfg.shawl));
+  const sleeveCol = isJesus ? '#eceae6' : ((isAnyClubKid || isHero || isZac || isParalytic || isShepherd || isTurnaroundDisciple) ? (cfg.shirt || cfg.robe) : cfg.shawl);
   const beltCol   = isJesus ? '#7c5638' : cfg.belt;
-  const shoeCol   = isJesus ? '#452a19' : (isClubKid ? cfg.shoe : (isFemale ? cfg.shoe : cfg.sandal));
+  const shoeCol   = isJesus ? '#452a19' : (isAnyClubKid ? cfg.shoe : (isFemale ? cfg.shoe : cfg.sandal));
   const hasWings  = Boolean(cfg.hasWings);
 
   const key = [
-    isJesus ? 'J' : (isHero ? 'E' : (isZac ? 'Z' : (isParalytic ? 'P' : (isTurnaroundDisciple ? ('TD_' + preset) : (isClubKid ? 'C' : (isFemale ? 'F' : 'M')))))),
-    isClubKid ? preset : '',
+    isJesus ? 'J' : (isHero ? 'E' : (isZac ? 'Z' : (isParalytic ? 'P' : (isShepherd ? 'S' : (isTurnaroundDisciple ? ('TD_' + preset) : (isClubKidV2 ? 'CV2' : (isClubKid ? 'C' : (isFemale ? 'F' : 'M')))))))),
+    isAnyClubKid ? preset : '',
     isHooded ? 'H' : (isHelmet ? 'K' : (isHeadband ? 'B' : 'U')),
     hasWings ? 'W' : 'N',
     skinCol, hairCol, hoodCol, bodiceCol, skirtCol, shawlCol, beltCol, shoeCol
@@ -5774,76 +7891,115 @@ function getMergedLowPolySilhouetteGeo(preset, cfg, isFemale) {
     rawGeo.dispose();
   };
 
-  // 1) 둥근 로우폴리 머리 & 목 (두건 착용 시에도 정면 얼굴이 선명히 드러나도록 살짝 전방 배치)
-  appendPart(new THREE.IcosahedronGeometry(0.242, 0), skinCol, 0, 1.92, isHooded ? 0.055 : 0.015, 0.98, 1.10, 0.96);
-  appendPart(new THREE.CylinderGeometry(0.088, 0.112, 0.18, 5), skinCol, 0, 1.63, 0);
+  if (isClubKidV2) {
+    const isAdv = (preset === 'adventurer_v2');
+    const headY = isAdv ? 1.64 : 1.78;
+    const headR = isAdv ? 0.30 : 0.27;
+    // 1) 머리·목·헤어
+    appendPart(new THREE.IcosahedronGeometry(headR, 0), skinCol, 0, headY, 0.01, isAdv ? 1.08 : 1.00, 1.02, 0.95);
+    appendPart(new THREE.CylinderGeometry(0.085, 0.102, 0.14, 5), skinCol, 0, isAdv ? 1.35 : 1.51, 0);
+    appendPart(new THREE.IcosahedronGeometry(headR * 1.10, 0), hairCol, 0, headY + 0.05, -0.02, isAdv ? 1.08 : 1.02, 0.96, 1.02);
 
-  // 2) 머리 위 헤어 / 두건 / 투구 윤곽
-  if (isJesus || (isTurnaroundDisciple && preset !== 'peter')) {
-    appendPart(new THREE.IcosahedronGeometry(0.285, 0), hairCol, 0, 1.97, -0.04, 1.10, 1.12, 1.08);
-    appendPart(new THREE.CylinderGeometry(0.26, 0.28, 0.36, 6), hairCol, 0, 1.74, -0.06, 1.05, 1.0, 0.88);
-  } else if (isHelmet) {
-    appendPart(new THREE.IcosahedronGeometry(0.29, 0), '#64748b', 0, 2.02, -0.02, 1.04, 0.92, 1.08);
-    appendPart(new THREE.BoxGeometry(0.09, 0.18, 0.42), '#dc2626', 0, 2.28, -0.03);
-  } else if (isHooded) {
-    // 두건이 얼굴을 덮지 않고 머리 뒤·위·양옆을 감싸는 자연스러운 윤곽
-    appendPart(new THREE.IcosahedronGeometry(0.295, 0), hoodCol, 0, 2.01, -0.095, 1.08, 1.12, 0.96);
-    appendPart(new THREE.CylinderGeometry(0.27, 0.34, 0.38, 6), hoodCol, 0, 1.73, -0.105, 1.08, 1.0, 0.86);
-  } else if (isHeadband) {
-    appendPart(new THREE.IcosahedronGeometry(0.272, 0), hairCol, 0, 2.01, -0.03, 1.08, 0.96, 1.06);
-    appendPart(new THREE.TorusGeometry(0.285, 0.025, 5, 12), cfg.agal1 || '#9e7d56', 0, 2.01, -0.015, 1.0, 1.0, 0.96, Math.PI * 0.5, 0, 0);
-  } else {
-    appendPart(new THREE.IcosahedronGeometry(0.268, 0), hairCol, 0, 2.01, -0.03, 1.06, 0.95, 1.06);
-  }
+    // 2) 티셔츠 상체 & 벨트 & 반바지 골반/양다리
+    appendPart(new THREE.CylinderGeometry(0.24, 0.26, isAdv ? 0.56 : 0.58, 6), bodiceCol, 0, isAdv ? 1.01 : 1.18, 0, 1.05, 1.0, 0.74);
+    if (!isAdv) {
+      appendPart(new THREE.CylinderGeometry(0.245, 0.248, 0.05, 6), beltCol, 0, 0.91, 0, 1.02, 1.0, 0.74);
+    }
+    appendPart(new THREE.CylinderGeometry(0.245, 0.245, 0.24, 6), skirtCol, 0, isAdv ? 0.68 : 0.80, 0, 1.02, 1.0, 0.74);
+    appendPart(new THREE.CylinderGeometry(0.115, 0.122, isAdv ? 0.20 : 0.26, 6), skirtCol, isAdv ? -0.138 : -0.130, isAdv ? 0.50 : 0.59, 0);
+    appendPart(new THREE.CylinderGeometry(0.115, 0.122, isAdv ? 0.20 : 0.26, 6), skirtCol, isAdv ?  0.138 :  0.130, isAdv ? 0.50 : 0.59, 0);
 
-  // 3) 슬림한 어깨·상체 + 숄/붉은 띠 + 허리띠 + A라인 롱 로브
-  appendPart(new THREE.CylinderGeometry(0.265, 0.21, 0.56, 6), bodiceCol, 0, 1.28, 0, 1.12, 1.0, 0.66);
-  if (isJesus || isTurnaroundDisciple) {
-    appendPart(new THREE.BoxGeometry(0.24, 0.56, 0.10), shawlCol,  0.04, 1.24,  0.175, 1.0, 1.0, 1.0, 0.10, 0, -0.44);
-    appendPart(new THREE.BoxGeometry(0.28, 0.62, 0.10), shawlCol, -0.14, 0.72,  0.265, 1.0, 1.0, 1.0, 0.22, 0, -0.44);
-    appendPart(new THREE.BoxGeometry(0.24, 0.56, 0.10), shawlCol,  0.04, 1.24, -0.175, 1.0, 1.0, 1.0, -0.10, 0, -0.44);
-    appendPart(new THREE.BoxGeometry(0.28, 0.62, 0.10), shawlCol, -0.14, 0.72, -0.265, 1.0, 1.0, 1.0, -0.22, 0, -0.44);
-  } else if (!isZac && !isParalytic) {
-    appendPart(new THREE.CylinderGeometry(0.19, 0.35, 0.22, 6), shawlCol, 0, 1.46, -0.01, 1.08, 1.0, 0.72);
-  }
-  appendPart(new THREE.CylinderGeometry(0.24, 0.25, 0.09, 6), beltCol, 0, 0.98, 0, 1.02, 1.0, 0.72);
-  appendPart(new THREE.CylinderGeometry(0.23, 0.41, 0.88, 7), skirtCol, 0, 0.54, 0, 1.0, 1.0, 0.74);
-  if (isJesus || (isTurnaroundDisciple && (preset === 'peter' || preset === 'james'))) {
-    const tp = TURNAROUND_DISCIPLE_PALETTES[isJesus ? 'jesus' : preset];
-    appendPart(new THREE.IcosahedronGeometry(0.165, 0), tp.beard, 0, 1.74, 0.12);
-  } else if (isParalytic) {
-    appendPart(new THREE.IcosahedronGeometry(0.168, 0), PARALYTIC_CLAY_PALETTE.beard, 0, 1.73, 0.12);
-  } else if (isHero) {
-    appendPart(new THREE.BoxGeometry(0.14, 0.20, 0.20), HERO_CLAY_PALETTE.pouchLeather, 0.30, 0.89, 0.05);
-    appendPart(new THREE.CylinderGeometry(0.36, 0.42, 0.62, 6, 1, false, Math.PI * 0.55, Math.PI * 0.90), shawlCol, 0, 0.88, -0.05, 1.0, 1.0, 0.85);
-  } else if (isZac) {
-    appendPart(new THREE.BoxGeometry(0.14, 0.20, 0.20), ZACCHAEUS_CLAY_PALETTE.pouch, 0.30, 0.89, 0.05);
-    appendPart(new THREE.IcosahedronGeometry(0.16, 0), ZACCHAEUS_CLAY_PALETTE.beard, 0, 1.72, 0.11);
-  }
+    // 3) 정강이 맨다리 & 운동화
+    appendPart(new THREE.CylinderGeometry(0.068, 0.058, isAdv ? 0.30 : 0.36, 5), skinCol, isAdv ? -0.138 : -0.130, isAdv ? 0.25 : 0.28, 0);
+    appendPart(new THREE.CylinderGeometry(0.068, 0.058, isAdv ? 0.30 : 0.36, 5), skinCol, isAdv ?  0.138 :  0.130, isAdv ? 0.25 : 0.28, 0);
+    appendPart(new THREE.CylinderGeometry(0.072, 0.095, 0.26, 6), shoeCol, isAdv ? -0.138 : -0.130, 0.080, 0.05, 1.0, 1.0, 0.72, Math.PI * 0.48, 0, 0);
+    appendPart(new THREE.CylinderGeometry(0.072, 0.095, 0.26, 6), shoeCol, isAdv ?  0.138 :  0.130, 0.080, 0.05, 1.0, 1.0, 0.72, Math.PI * 0.48, 0, 0);
 
-  // 4) 자연스럽게 내려온 양팔 & 손
-  appendPart(new THREE.CylinderGeometry(0.098, 0.068, 0.56, 5), sleeveCol, -0.32, 1.25, 0, 1, 1, 1, 0, 0, -0.20);
-  appendPart(new THREE.CylinderGeometry(0.098, 0.068, 0.56, 5), sleeveCol,  0.32, 1.25, 0, 1, 1, 1, 0, 0,  0.20);
-  if (isClubKid) {
+    // 4) 반팔 소매 · 맨팔 · 손 & 오른팔 로고 점
+    const armY = isAdv ? 1.15 : 1.30;
+    appendPart(new THREE.CylinderGeometry(0.105, 0.125, 0.20, 6), sleeveCol, -0.30, armY, 0, 1, 1, 1, 0, 0, -0.22);
+    appendPart(new THREE.CylinderGeometry(0.105, 0.125, 0.20, 6), sleeveCol,  0.30, armY, 0, 1, 1, 1, 0, 0,  0.22);
+    appendPart(new THREE.CylinderGeometry(0.068, 0.056, isAdv ? 0.22 : 0.26, 5), skinCol, -0.33, armY - 0.19, 0, 1, 1, 1, 0, 0, -0.10);
+    appendPart(new THREE.CylinderGeometry(0.068, 0.056, isAdv ? 0.22 : 0.26, 5), skinCol,  0.33, armY - 0.19, 0, 1, 1, 1, 0, 0,  0.10);
     appendPart(
-      new THREE.IcosahedronGeometry(0.065, 0),
-      preset === 'pathfinder' ? '#dc2626' : '#1d4ed8',
-      -0.365, 1.37, 0,
+      new THREE.IcosahedronGeometry(0.062, 0),
+      isAdv ? '#1d4ed8' : '#dc2626',
+      -0.365, armY, 0,
       0.35, 1.0, 0.9,
-      0, 0, -0.20
+      0, 0, -0.22
     );
-  }
-  appendPart(new THREE.IcosahedronGeometry(0.062, 0), skinCol, -0.38, 0.94, 0.02);
-  appendPart(new THREE.IcosahedronGeometry(0.062, 0), skinCol,  0.38, 0.94, 0.02);
+  } else {
+    // 1) 둥근 로우폴리 머리 & 목 (두건 착용 시에도 정면 얼굴이 선명히 드러나도록 살짝 전방 배치)
+    appendPart(new THREE.IcosahedronGeometry(0.242, 0), skinCol, 0, 1.92, isHooded ? 0.055 : 0.015, 0.98, 1.10, 0.96);
+    appendPart(new THREE.CylinderGeometry(0.088, 0.112, 0.18, 5), skinCol, 0, 1.63, 0);
 
-  // 5) 두 발(경사 다면체 슈즈/샌들 실루엣)
-  appendPart(new THREE.CylinderGeometry(0.072, 0.095, 0.26, 6), shoeCol, -0.14, 0.065, 0.05, 1.0, 1.0, 0.72, Math.PI * 0.48, 0, 0);
-  appendPart(new THREE.CylinderGeometry(0.072, 0.095, 0.26, 6), shoeCol,  0.14, 0.065, 0.05, 1.0, 1.0, 0.72, Math.PI * 0.48, 0, 0);
+    // 2) 머리 위 헤어 / 두건 / 투구 윤곽
+    if (isJesus || (isTurnaroundDisciple && preset !== 'peter')) {
+      appendPart(new THREE.IcosahedronGeometry(0.285, 0), hairCol, 0, 1.97, -0.04, 1.10, 1.12, 1.08);
+      appendPart(new THREE.CylinderGeometry(0.26, 0.28, 0.36, 6), hairCol, 0, 1.74, -0.06, 1.05, 1.0, 0.88);
+    } else if (isHelmet) {
+      appendPart(new THREE.IcosahedronGeometry(0.29, 0), '#64748b', 0, 2.02, -0.02, 1.04, 0.92, 1.08);
+      appendPart(new THREE.BoxGeometry(0.09, 0.18, 0.42), '#dc2626', 0, 2.28, -0.03);
+    } else if (isHooded) {
+      // 두건이 얼굴을 덮지 않고 머리 뒤·위·양옆을 감싸는 자연스러운 윤곽
+      appendPart(new THREE.IcosahedronGeometry(0.295, 0), hoodCol, 0, 2.01, -0.095, 1.08, 1.12, 0.96);
+      appendPart(new THREE.CylinderGeometry(0.27, 0.34, 0.38, 6), hoodCol, 0, 1.73, -0.105, 1.08, 1.0, 0.86);
+    } else if (isHeadband) {
+      appendPart(new THREE.IcosahedronGeometry(0.272, 0), hairCol, 0, 2.01, -0.03, 1.08, 0.96, 1.06);
+      appendPart(new THREE.TorusGeometry(0.285, 0.025, 5, 12), cfg.agal1 || '#9e7d56', 0, 2.01, -0.015, 1.0, 1.0, 0.96, Math.PI * 0.5, 0, 0);
+    } else {
+      appendPart(new THREE.IcosahedronGeometry(0.268, 0), hairCol, 0, 2.01, -0.03, 1.06, 0.95, 1.06);
+    }
 
-  // 6) 천사 날개 실루엣
-  if (hasWings) {
-    appendPart(new THREE.ConeGeometry(0.34, 1.20, 4), '#fef9c3', -0.44, 1.38, -0.30, 0.45, 1.0, 1.0, 0, 0,  0.68);
-    appendPart(new THREE.ConeGeometry(0.34, 1.20, 4), '#fef9c3',  0.44, 1.38, -0.30, 0.45, 1.0, 1.0, 0, 0, -0.68);
+    // 3) 슬림한 어깨·상체 + 숄/붉은 띠 + 허리띠 + A라인 롱 로브
+    appendPart(new THREE.CylinderGeometry(0.265, 0.21, 0.56, 6), bodiceCol, 0, 1.28, 0, 1.12, 1.0, 0.66);
+    if (isJesus || isTurnaroundDisciple) {
+      appendPart(new THREE.BoxGeometry(0.24, 0.56, 0.10), shawlCol,  0.04, 1.24,  0.175, 1.0, 1.0, 1.0, 0.10, 0, -0.44);
+      appendPart(new THREE.BoxGeometry(0.28, 0.62, 0.10), shawlCol, -0.14, 0.72,  0.265, 1.0, 1.0, 1.0, 0.22, 0, -0.44);
+      appendPart(new THREE.BoxGeometry(0.24, 0.56, 0.10), shawlCol,  0.04, 1.24, -0.175, 1.0, 1.0, 1.0, -0.10, 0, -0.44);
+      appendPart(new THREE.BoxGeometry(0.28, 0.62, 0.10), shawlCol, -0.14, 0.72, -0.265, 1.0, 1.0, 1.0, -0.22, 0, -0.44);
+    } else if (!isZac && !isParalytic) {
+      appendPart(new THREE.CylinderGeometry(0.19, 0.35, 0.22, 6), shawlCol, 0, 1.46, -0.01, 1.08, 1.0, 0.72);
+    }
+    appendPart(new THREE.CylinderGeometry(0.24, 0.25, 0.09, 6), beltCol, 0, 0.98, 0, 1.02, 1.0, 0.72);
+    appendPart(new THREE.CylinderGeometry(0.23, 0.41, 0.88, 7), skirtCol, 0, 0.54, 0, 1.0, 1.0, 0.74);
+    if (isJesus || (isTurnaroundDisciple && (preset === 'peter' || preset === 'james'))) {
+      const tp = TURNAROUND_DISCIPLE_PALETTES[isJesus ? 'jesus' : preset];
+      appendPart(new THREE.IcosahedronGeometry(0.165, 0), tp.beard, 0, 1.74, 0.12);
+    } else if (isParalytic) {
+      appendPart(new THREE.IcosahedronGeometry(0.168, 0), PARALYTIC_CLAY_PALETTE.beard, 0, 1.73, 0.12);
+    } else if (isHero) {
+      appendPart(new THREE.BoxGeometry(0.14, 0.20, 0.20), HERO_CLAY_PALETTE.pouchLeather, 0.30, 0.89, 0.05);
+      appendPart(new THREE.CylinderGeometry(0.36, 0.42, 0.62, 6, 1, false, Math.PI * 0.55, Math.PI * 0.90), shawlCol, 0, 0.88, -0.05, 1.0, 1.0, 0.85);
+    } else if (isZac) {
+      appendPart(new THREE.BoxGeometry(0.14, 0.20, 0.20), ZACCHAEUS_CLAY_PALETTE.pouch, 0.30, 0.89, 0.05);
+      appendPart(new THREE.IcosahedronGeometry(0.16, 0), ZACCHAEUS_CLAY_PALETTE.beard, 0, 1.72, 0.11);
+    }
+
+    // 4) 자연스럽게 내려온 양팔 & 손
+    appendPart(new THREE.CylinderGeometry(0.098, 0.068, 0.56, 5), sleeveCol, -0.32, 1.25, 0, 1, 1, 1, 0, 0, -0.20);
+    appendPart(new THREE.CylinderGeometry(0.098, 0.068, 0.56, 5), sleeveCol,  0.32, 1.25, 0, 1, 1, 1, 0, 0,  0.20);
+    if (isAnyClubKid) {
+      appendPart(
+        new THREE.IcosahedronGeometry(0.065, 0),
+        (preset === 'pathfinder') ? '#dc2626' : '#1d4ed8',
+        -0.365, 1.37, 0,
+        0.35, 1.0, 0.9,
+        0, 0, -0.20
+      );
+    }
+    appendPart(new THREE.IcosahedronGeometry(0.062, 0), skinCol, -0.38, 0.94, 0.02);
+    appendPart(new THREE.IcosahedronGeometry(0.062, 0), skinCol,  0.38, 0.94, 0.02);
+
+    // 5) 두 발(경사 다면체 슈즈/샌들 실루엣)
+    appendPart(new THREE.CylinderGeometry(0.072, 0.095, 0.26, 6), shoeCol, -0.14, 0.065, 0.05, 1.0, 1.0, 0.72, Math.PI * 0.48, 0, 0);
+    appendPart(new THREE.CylinderGeometry(0.072, 0.095, 0.26, 6), shoeCol,  0.14, 0.065, 0.05, 1.0, 1.0, 0.72, Math.PI * 0.48, 0, 0);
+
+    // 6) 천사 날개 실루엣
+    if (hasWings) {
+      appendPart(new THREE.ConeGeometry(0.34, 1.20, 4), '#fef9c3', -0.44, 1.38, -0.30, 0.45, 1.0, 1.0, 0, 0,  0.68);
+      appendPart(new THREE.ConeGeometry(0.34, 1.20, 4), '#fef9c3',  0.44, 1.38, -0.30, 0.45, 1.0, 1.0, 0, 0, -0.68);
+    }
   }
 
   const merged = new THREE.BufferGeometry();
@@ -9342,5 +11498,182 @@ window.addLowPolyCactusAndScrub = function (x, z, scale = 1.0) {
     root.add(stoneShopGrp);
     root.add(staticShop);
     return { root, npc: keeper, shopId, pos: { x: sx, y: sy, z: sz }, yaw };
+  };
+})();
+
+// =========================================================================
+// [1세기 나무 음각 이정표 빌더 이식] window.createCarvedWoodenSignpostMesh
+// =========================================================================
+(function () {
+  const _woodSignMatCache = {};
+  function _signRand(seed) {
+    const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  function _drawFittedCarvedText(ctx, text, maxW, centerX, centerY, basePx, minPx, fontFamily) {
+    let sz = basePx;
+    while (sz > minPx) {
+      ctx.font = `bold ${sz}px ${fontFamily}`;
+      if (ctx.measureText(text).width <= maxW) break;
+      sz -= 2;
+    }
+    ctx.font = `bold ${sz}px ${fontFamily}`;
+    ctx.fillStyle = 'rgba(232, 198, 154, 0.42)';
+    ctx.fillText(text, centerX + 1.5, centerY + 1.6);
+    ctx.fillStyle = '#261306';
+    ctx.fillText(text, centerX, centerY);
+  }
+  function _createWoodBoardMaterials(titleText, subText, seed = 700) {
+    const cleanTitle = String(titleText || '').trim();
+    const cleanSub = String(subText || '').trim();
+    const key = `${cleanTitle}|${cleanSub}`;
+    if (_woodSignMatCache[key]) return _woodSignMatCache[key];
+
+    const fallbackSide = new THREE.MeshPhongMaterial({ color: '#5b3519', flatShading: true, shininess: 0, specular: 0x000000 });
+    const fallbackFace = new THREE.MeshPhongMaterial({ color: '#8a5933', flatShading: true, shininess: 0, specular: 0x000000 });
+    fallbackSide.userData = { _cached: true };
+    fallbackFace.userData = { _cached: true };
+    if (typeof document === 'undefined' || typeof THREE === 'undefined' || typeof THREE.CanvasTexture !== 'function') {
+      return [fallbackSide, fallbackSide, fallbackSide, fallbackSide, fallbackFace, fallbackFace];
+    }
+
+    const paintWoodPlanks = (isFront) => {
+      const W = 512, H = 256;
+      const cv = document.createElement('canvas');
+      cv.width = W;
+      cv.height = H;
+      const ctx = cv.getContext('2d');
+      if (!ctx) return null;
+
+      const plankCols = ['#8a5933', '#7e4f2c', '#8f5e36'];
+      const plankH = H / 3;
+      for (let p = 0; p < 3; p++) {
+        ctx.fillStyle = plankCols[p];
+        ctx.fillRect(0, p * plankH, W, plankH + 1);
+      }
+
+      for (let i = 0; i < 64; i++) {
+        const gy = _signRand(seed + i * 11) * H;
+        const gAlpha = 0.08 + _signRand(seed + i * 17) * 0.14;
+        ctx.strokeStyle = i % 3 === 0 ? `rgba(222, 184, 138, ${gAlpha * 0.55})` : `rgba(48, 24, 9, ${gAlpha})`;
+        ctx.lineWidth = 1 + _signRand(seed + i * 23) * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        const midWave = (_signRand(seed + i * 29) - 0.5) * 14;
+        ctx.quadraticCurveTo(W * 0.5, gy + midWave, W, gy + (_signRand(seed + i * 31) - 0.5) * 10);
+        ctx.stroke();
+      }
+
+      for (let p = 1; p < 3; p++) {
+        const sy = Math.round(p * plankH);
+        ctx.fillStyle = '#3e210c';
+        ctx.fillRect(0, sy - 2, W, 4);
+        ctx.fillStyle = 'rgba(228, 190, 144, 0.28)';
+        ctx.fillRect(0, sy + 2, W, 2);
+      }
+
+      ctx.strokeStyle = '#4a2910';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, W - 10, H - 10);
+
+      if (isFront) {
+        ctx.strokeStyle = 'rgba(230, 194, 148, 0.30)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(20, 20, W - 40, H - 40);
+        ctx.strokeStyle = '#3c1f0a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(18, 18, W - 36, H - 36);
+
+        const fontSerif = '"Batang", "Gungsuh", "Nanum Myeongjo", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (cleanSub) {
+          _drawFittedCarvedText(ctx, cleanTitle, W - 76, W * 0.5, H * 0.39, 46, 24, fontSerif);
+          _drawFittedCarvedText(ctx, cleanSub, W - 72, W * 0.5, H * 0.72, 23, 14, fontSerif);
+        } else {
+          _drawFittedCarvedText(ctx, cleanTitle, W - 76, W * 0.5, H * 0.52, 50, 26, fontSerif);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.needsUpdate = true;
+      return tex;
+    };
+
+    try {
+      const fTex = paintWoodPlanks(true);
+      const bTex = paintWoodPlanks(false);
+      if (fTex) fTex.userData = { _cached: true };
+      if (bTex) bTex.userData = { _cached: true };
+      const frontMat = fTex
+        ? new THREE.MeshPhongMaterial({ map: fTex, flatShading: true, shininess: 0, specular: 0x000000 })
+        : fallbackFace;
+      const backMat = bTex
+        ? new THREE.MeshPhongMaterial({ map: bTex, flatShading: true, shininess: 0, specular: 0x000000 })
+        : fallbackFace;
+      const mats = [fallbackSide, fallbackSide, fallbackSide, fallbackSide, frontMat, backMat];
+      mats.forEach(m => { if (m) m.userData = Object.assign({}, m.userData, { _cached: true }); });
+      _woodSignMatCache[key] = mats;
+      return mats;
+    } catch (e) {
+      return [fallbackSide, fallbackSide, fallbackSide, fallbackSide, fallbackFace, fallbackFace];
+    }
+  }
+
+  window.createCarvedWoodenSignpostMesh = function (titleText, subText, opts = {}) {
+    const width = (opts && typeof opts.width === 'number') ? opts.width : 2.25;
+    const height = (opts && typeof opts.height === 'number') ? opts.height : 0.96;
+    const postHeight = (opts && typeof opts.postHeight === 'number') ? opts.postHeight : 1.55;
+    const seed = (opts && typeof opts.seed === 'number') ? opts.seed : 700;
+
+    const grp = new THREE.Group();
+    const postX = width * 0.36;
+    const woodPostCol = '#5b3519';
+    const woodTrimCol = '#4a2a12';
+
+    [-postX, postX].forEach((px, idx) => {
+      const pGeo = (typeof createOrganicBoxGeo === 'function')
+        ? createOrganicBoxGeo(0.16, postHeight, 0.16, seed + idx * 13, 0.045, 0.94, 2)
+        : new THREE.BoxGeometry(0.16, postHeight, 0.16);
+      const post = createLowPolyMesh(pGeo, woodPostCol, px, postHeight * 0.5, 0, true);
+      grp.add(post);
+
+      const cap = createLowPolyMesh(new THREE.CylinderGeometry(0.055, 0.11, 0.10, 4), woodTrimCol, px, postHeight + 0.04, 0, false);
+      cap.rotation.y = Math.PI * 0.25;
+      grp.add(cap);
+
+      [[-0.14, 0.11, 0.08], [0.14, -0.09, 0.10], [0.02, 0.15, 0.07]].forEach(([ox, oz, rad], si) => {
+        const stCol = (si + idx) % 2 === 0 ? '#d6c7ae' : '#c4b090';
+        const st = createLowPolyMesh(new THREE.DodecahedronGeometry(rad, 0), stCol, px + ox, rad * 0.65, oz, true);
+        st.scale.set(1.22, 0.72, 1.12);
+        st.rotation.y = _signRand(seed + idx * 19 + si * 7) * Math.PI;
+        grp.add(st);
+      });
+    });
+
+    const boardY = postHeight - height * 0.44;
+    const braceGeo = (typeof createOrganicBoxGeo === 'function')
+      ? createOrganicBoxGeo(width * 0.90, 0.11, 0.07, seed + 41, 0.03, 0.98, 1)
+      : new THREE.BoxGeometry(width * 0.90, 0.11, 0.07);
+    grp.add(createLowPolyMesh(braceGeo, woodTrimCol, 0, boardY, -0.09, false));
+
+    const boardMats = _createWoodBoardMaterials(titleText, subText, seed);
+    const boardGeo = new THREE.BoxGeometry(width, height, 0.11);
+    const board = new THREE.Mesh(boardGeo, boardMats);
+    board.position.set(0, boardY, 0.06);
+    board.castShadow = true;
+    board.receiveShadow = true;
+    grp.add(board);
+
+    [[-postX, height * 0.30], [postX, height * 0.30], [-postX, -height * 0.30], [postX, -height * 0.30]].forEach(([dx, dy]) => {
+      const peg = createLowPolyMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.04, 5), '#3c200b', dx, boardY + dy, 0.125, false);
+      peg.rotation.x = Math.PI * 0.5;
+      grp.add(peg);
+    });
+
+    grp.userData.signpostStyle = 'carved_wood_1c_v1';
+    grp.userData.signTitle = String(titleText || '');
+    grp.userData.signSub = String(subText || '');
+    return grp;
   };
 })();

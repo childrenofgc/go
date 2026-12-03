@@ -5,7 +5,19 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.core = '4.9.0';
+window.__GAME_BUILD_VERSIONS__.core = '5.2.1';
+
+function installEp4MattePhongSpecGuard() {
+  if (typeof THREE !== 'undefined' && THREE.ShaderChunk && THREE.ShaderChunk.lights_phong_pars_fragment) {
+    if (!THREE.ShaderChunk.lights_phong_pars_fragment.includes('__EP4_MATTE_SPEC_GUARD__')) {
+      THREE.ShaderChunk.lights_phong_pars_fragment = THREE.ShaderChunk.lights_phong_pars_fragment.replace(
+        'reflectedLight.directSpecular +=',
+        '/* __EP4_MATTE_SPEC_GUARD__ */ float _ep4SpecOn = step(0.0005, material.specularShininess + material.specularColor.r + material.specularColor.g + material.specularColor.b);\n\treflectedLight.directSpecular += _ep4SpecOn *'
+      );
+    }
+  }
+}
+installEp4MattePhongSpecGuard();
 
 // 퀴즈 선택지 순서 무작위 셔플 공용 헬퍼 (정답이 항상 1번에 고정되지 않도록 보장)
 function shuffleQuizOptions(opts, ansIdx = 0) {
@@ -567,6 +579,42 @@ function bindCoreBgmVisibilityHandlers() {
 }
 bindCoreBgmVisibilityHandlers();
 
+function bindGlobalContextMenuAndLongPressGuard() {
+  if (typeof document === 'undefined' || window.__ep4ContextMenuGuardBound) return;
+  window.__ep4ContextMenuGuardBound = true;
+
+  const isEditableTextTarget = (target) => {
+    if (!target || target.nodeType !== 1) return false;
+    if (target.isContentEditable) return true;
+    const tag = String(target.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA') return true;
+    if (tag === 'INPUT') {
+      const tp = String(target.type || 'text').toLowerCase();
+      return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'file', 'image'].includes(tp);
+    }
+    return Boolean(typeof target.closest === 'function' && target.closest('input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]'));
+  };
+
+  document.addEventListener('contextmenu', (e) => {
+    if (!isEditableTextTarget(e && e.target)) {
+      e.preventDefault();
+    }
+  }, { capture: true });
+
+  document.addEventListener('selectstart', (e) => {
+    if (!isEditableTextTarget(e && e.target)) {
+      e.preventDefault();
+    }
+  }, { capture: true });
+
+  document.addEventListener('dragstart', (e) => {
+    if (!isEditableTextTarget(e && e.target)) {
+      e.preventDefault();
+    }
+  }, { capture: true });
+}
+bindGlobalContextMenuAndLongPressGuard();
+
 // =========================================================================
 // [디바이스 성능 감지 · 발열/배터리 절전 · 프레임/해상도/그림자 통합 관리자]
 // - 120Hz/144Hz 고주사율 기기에서 불필요한 120fps 풀렌더링 폭주를 막고
@@ -1093,7 +1141,9 @@ function syncOverlayModalBodyClass() {
     'ending-map-choice-modal',
     'graphics-perf-modal',
     'game-exit-confirm-modal',
-    'game-closed-screen'
+    'game-closed-screen',
+    'mp-craft-shop-modal',
+    'mp-grain-shop-modal'
   ];
   let anyOpen = fullModalIds.some(id => {
     const el = document.getElementById(id);
@@ -1173,6 +1223,7 @@ window.toggleHudMenu = toggleHudMenu;
 if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', (e) => {
     if (!isHudMenuOpen) return;
+    if (window.isUiTutorialActive) return;
     const wrap = document.getElementById('hud-menu-wrap');
     if (wrap && !wrap.contains(e.target)) {
       setHudMenuOpen(false);
@@ -1848,12 +1899,13 @@ function _getStageProgressTutorialDesc() {
 
 function buildUiTutorialSteps(isManual = false) {
   const steps = [];
+  const isMpVillage = Boolean(window.isMiracleMultiplayerMode && window.MiracleMpVillage);
 
   if (_isTutorialTargetVisible('hud-menu-btn')) {
     steps.push({
       id: 'hud-menu-btn',
       title: '☰ 메뉴 버튼',
-      desc: '내 이름이 적힌 메뉴 버튼을 누르면 현재 맵·레벨 확인, 월드맵 이동, 모험의 증표, 화면안내, 음악 끄기·전체화면, 게임 종료를 열 수 있어요!',
+      desc: '내 이름이 적힌 메뉴 버튼을 누르면 현재 맵·레벨 확인, 월드맵 이동, 모험의 증표, 화면안내, 음악 끄기·전체화면, 그래픽·절전, 게임 종료를 열 수 있어요!',
       shape: 'pill'
     });
     if (document.getElementById('hud-badges-btn')) {
@@ -1862,6 +1914,15 @@ function buildUiTutorialSteps(isManual = false) {
         openMenu: true,
         title: '🏅 모험의 증표',
         desc: '에피소드마다 완주해 모은 입체 인증 카드를 횡스크롤로 모아볼 수 있어요! 카드를 터치하면 앞면 그림과 뒷면 인증서·누적 클리어 레벨이 뒤집혀 보입니다.',
+        shape: 'pill'
+      });
+    }
+    if (document.getElementById('hud-perf-btn')) {
+      steps.push({
+        id: 'hud-perf-btn',
+        openMenu: true,
+        title: '⚡ 그래픽 · 절전 설정',
+        desc: '기기 사양에 맞춰 [자동 · 절전 · 균형 · 고화질] 프리셋과 최대 프레임(FPS), 해상도, 그림자 품질을 조절할 수 있어요! 휴대폰 발열이나 배터리 소모가 신경 쓰일 때 절전·자동 모드를 사용해 보세요.',
         shape: 'pill'
       });
     }
@@ -1886,20 +1947,34 @@ function buildUiTutorialSteps(isManual = false) {
   }
 
   if (_isTutorialTargetVisible('miracle-notebook-btn')) {
-    const nbTotal = (typeof getMiracleNotebookTotalCount === 'function') ? getMiracleNotebookTotalCount() : 36;
-    steps.push({
-      id: 'miracle-notebook-btn',
-      title: '📖 탐험 수첩',
-      desc: `오픈월드를 걸으며 들은 소문, 직접 목격한 기적과 비유, 예수님의 말씀을 모아 읽어보고 수집 개수(0/${nbTotal})도 바로 확인할 수 있어요!`,
-      shape: 'box'
-    });
+    if (isMpVillage) {
+      const mpTotal = (typeof window.MiracleMpVillage.getTotalActiveFootprints === 'function')
+        ? window.MiracleMpVillage.getTotalActiveFootprints()
+        : 11;
+      steps.push({
+        id: 'miracle-notebook-btn',
+        title: '📖 마을 일지',
+        desc: `오늘의 협동 과업, 마을 발자취(0/${mpTotal}), 나의 섬김 기록, 실시간 마을 소식을 한눈에 확인하고, [이동] 버튼으로 원하는 장소 위치도 빛기둥으로 찾아볼 수 있어요!`,
+        shape: 'box'
+      });
+    } else {
+      const nbTotal = (typeof getMiracleNotebookTotalCount === 'function') ? getMiracleNotebookTotalCount() : 36;
+      steps.push({
+        id: 'miracle-notebook-btn',
+        title: '📖 탐험 수첩',
+        desc: `오픈월드를 걸으며 들은 소문, 직접 목격한 기적과 비유, 예수님의 말씀을 모아 읽어보고 수집 개수(0/${nbTotal})도 바로 확인할 수 있어요!`,
+        shape: 'box'
+      });
+    }
   }
 
-  if (isManual && _isTutorialTargetVisible('miracle-mini-nav')) {
+  if ((isManual || isMpVillage) && _isTutorialTargetVisible('miracle-mini-nav')) {
     steps.push({
       id: 'miracle-mini-nav',
       title: '🧭 방향 내비게이터',
-      desc: '다음 목표 지점이 어느 방향에, 얼마나 떨어져 있는지 화살표와 거리로 알려줘요!',
+      desc: isMpVillage
+        ? '다음 목표 지점이 어느 방향에, 얼마나 떨어져 있는지 화살표와 거리로 알려줘요! 내비게이터를 누르면 해당 목표 위치에 하늘 빛기둥이 솟아 위치를 바로 표시해 줘요!'
+        : '다음 목표 지점이 어느 방향에, 얼마나 떨어져 있는지 화살표와 거리로 알려줘요!',
       shape: 'pill'
     });
   }
@@ -1969,6 +2044,9 @@ function positionUiTutorialStep() {
   const pad = step.shape === 'circle' ? 5 : 6;
 
   let rect = { left: vw * 0.5 - 40, top: vh * 0.5 - 20, right: vw * 0.5 + 40, bottom: vh * 0.5 + 20, width: 80, height: 40 };
+  if (step.openMenu && target && typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   if (target && typeof target.getBoundingClientRect === 'function') {
     const r = target.getBoundingClientRect();
     if (r && r.width > 0 && r.height > 0) rect = r;
@@ -1996,8 +2074,9 @@ function positionUiTutorialStep() {
   const cardH = (cardRect && cardRect.height > 60) ? cardRect.height : 148;
 
   let dir = (cy < vh * 0.48) ? 'up' : 'down';
-  // 가로형 저높이 화면에서 좌측 탐험수첩/퀘스트 배지 강조 시 우측 배치로 가림 방지
-  if (isShortLandscape && cx < vw * 0.28 && cy > 45 && cy < vh * 0.65) {
+  if (step.openMenu && vw >= 520 && (sLeft + sW + arrowSize + cardW + 24 <= vw)) {
+    dir = 'left';
+  } else if (isShortLandscape && cx < vw * 0.28 && cy > 45 && cy < vh * 0.65) {
     dir = 'left';
   }
 
@@ -4164,7 +4243,7 @@ function resumeGameFromWorldMap() {
     restoreVis('miracle-breakfast-ui', v.miracleBreakfast);
   restoreVis('miracle-zacchaeus-ui', v.miracleZacchaeus);
   restoreVis('miracle-zac-drag-layer', v.miracleZacDrag);
-    if (typeof miracleSubMode !== 'undefined' && (miracleSubMode === 'main1_galilee' || miracleSubMode === 'main1_storm_night') && typeof syncMiracleStage1HudControlsVisibility === 'function') {
+    if (typeof miracleSubMode !== 'undefined' && miracleSubMode === 'main1_galilee' && typeof syncMiracleStage1HudControlsVisibility === 'function') {
       syncMiracleStage1HudControlsVisibility();
     }
     if (typeof updateMiracleNotebookHudBadge === 'function') updateMiracleNotebookHudBadge();
@@ -4457,6 +4536,29 @@ window.handleOpeningIdentityInput = function () {
   updateOpeningLogoState(true);
 };
 
+function shouldSkipEpisodeStageSelectModal(epKey) {
+  if (typeof isAllEpisodesThroughEp4Completed === 'function' && isAllEpisodesThroughEp4Completed()) {
+    return false;
+  }
+  if (typeof isEpisodeClearedForUnlock === 'function' && isEpisodeClearedForUnlock(epKey)) {
+    return false;
+  }
+  const prog = (playerProgressData && playerProgressData[epKey])
+    ? playerProgressData[epKey]
+    : { maxClearedStage: 0, completed: false, certIssued: false };
+  if (prog.completed || prog.certIssued || (prog.maxClearedStage || 0) > 0) {
+    return false;
+  }
+  if (epKey === 'miracle') {
+    const allMiracleUnlocked = Boolean(
+      (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen) ||
+      (typeof isMiracleAllStagesUnlocked === 'function' && isMiracleAllStagesUnlocked())
+    );
+    if (allMiracleUnlocked) return false;
+  }
+  return true;
+}
+
 function launchEpisode(ep) {
   const lockState = getEpisodeLockState(ep);
   if (lockState.locked) {
@@ -4466,6 +4568,13 @@ function launchEpisode(ep) {
   }
 
   playSfx('switch');
+  if (shouldSkipEpisodeStageSelectModal(ep)) {
+    closeEpisodeStageSelectModal();
+    currentEpisode = ep;
+    openScreen(null);
+    startVoxelGame(currentMode, 1, false);
+    return;
+  }
   openEpisodeStageSelectModal(ep);
 }
 
@@ -5893,6 +6002,16 @@ function setPlayerMeshVisibilityForCamera(isFpsMode) {
 }
 
 window.setGlobalCameraViewMode = function (mode = 'default') {
+  if (
+    window.isMiracleMultiplayerMode &&
+    window.MiracleMpVillage &&
+    (
+      (window.MiracleMpVillage.mpFishing && window.MiracleMpVillage.mpFishing.active) ||
+      (window.MiracleMpVillage.dorcasCutscene && window.MiracleMpVillage.dorcasCutscene.active)
+    )
+  ) {
+    return;
+  }
   const valid = (mode === 'default' || mode === 'topdown' || mode === 'fps' || mode === 'lookup') ? mode : 'default';
   window.globalCameraViewMode = valid;
   const btn = ensureGlobalCameraViewToggleUI();
@@ -5911,6 +6030,17 @@ window.setGlobalCameraViewMode = function (mode = 'default') {
 };
 
 window.cycleGlobalCameraViewMode = function () {
+  if (
+    window.isMiracleMultiplayerMode &&
+    window.MiracleMpVillage &&
+    (
+      (window.MiracleMpVillage.mpFishing && window.MiracleMpVillage.mpFishing.active) ||
+      (window.MiracleMpVillage.dorcasCutscene && window.MiracleMpVillage.dorcasCutscene.active)
+    )
+  ) {
+    if (typeof showToast === 'function') showToast('🎥 이벤트 진행 중에는 카메라 시점이 자동 연출돼요!');
+    return;
+  }
   // 에피소드 4 스테이지 1·2·3에서는 항상 기본 시점 카메라로 고정!
   const isMiracleLockedDefaultCam = (
     currentEpisode === 'miracle' &&
@@ -5970,6 +6100,16 @@ function applyCoreCameraByMode() {
   if (typeof davidThroneEnding !== 'undefined' && davidThroneEnding.seated && !davidThroneEnding.modalShown) return;
   if (typeof miracleAscensionState !== 'undefined' && miracleAscensionState.active) return;
   if (typeof miracleActiveFieldEvent !== 'undefined' && miracleActiveFieldEvent && miracleActiveFieldEvent.cutsceneCameraActive) return;
+  if (
+    window.isMiracleMultiplayerMode &&
+    window.MiracleMpVillage &&
+    (
+      (window.MiracleMpVillage.mpFishing && window.MiracleMpVillage.mpFishing.active) ||
+      (window.MiracleMpVillage.dorcasCutscene && window.MiracleMpVillage.dorcasCutscene.active)
+    )
+  ) {
+    return;
+  }
 
   const sinY = Math.sin(cameraYaw);
   const cosY = Math.cos(cameraYaw);
@@ -9382,7 +9522,9 @@ function canMoveTo(nx, nz, curY, isPlayer = false) {
   const isSinaiStage = (isPlayer && currentEpisode === 'exodus' && currentStage === 3);
   const stepAllowance = isSinaiStage
     ? ((!isGrounded || playerVelY > 0) ? 0.35 : 0.22)
-    : ((isPlayer && (!isGrounded || playerVelY > 0)) ? 1.25 : 0.65);
+    : (isPlayer
+        ? ((playerVelY > 1.5) ? 0.30 : ((!isGrounded || playerVelY > 0) ? 0.72 : 0.65))
+        : 0.65);
   const wallPad = isSinaiStage ? 0.26 : 0.05;
 
   for (const p of platforms) {
@@ -9410,8 +9552,8 @@ function getSupportHeight(x, z, curY) {
   const isSinaiStage = (currentEpisode === 'exodus' && currentStage === 3);
   const supportPad = isSinaiStage ? 0.34 : 0.25;
   const baseTol = isSinaiStage ? 0.65 : 0.75;
-  // 점프 상승 중(playerVelY > 1.5)에는 머리 위·옆 난간/2층 모서리에 걸려 공중에 멈추지 않도록 허용치 축소
-  const topTolerance = (playerVelY > 1.5) ? 0.06 : baseTol;
+  // 점프 상승 중(playerVelY > 1.5)에는 머리 위·옆 난간/2층 모서리에 걸려 공중에 멈추지 않도록 허용치 차단
+  const topTolerance = (playerVelY > 1.5) ? -0.02 : baseTol;
 
   for (const p of platforms) {
     if (p.topY < -100) continue;
@@ -9440,7 +9582,7 @@ function updateWorldLabelPos(lbl, worldVec, visible = true) {
 function resolvePlayerAntiStuckPushOut() {
   if (!playerPos) return;
   const curY = playerPos.y;
-  const stepAllow = (!isGrounded || playerVelY > 0) ? 1.25 : 0.65;
+  const stepAllow = (playerVelY > 1.5) ? 0.30 : ((!isGrounded || playerVelY > 0) ? 0.72 : 0.65);
   const isSinaiStage = (currentEpisode === 'exodus' && currentStage === 3);
   if (isSinaiStage) return;
 
@@ -9466,7 +9608,11 @@ function resolvePlayerAntiStuckPushOut() {
       const p = platforms[i];
       if (p.topY < -100) continue;
       if (p.passUnderY !== undefined && curY < p.passUnderY) continue;
-      if (curY + stepAllow >= p.topY) continue;
+      if (p.wallOnly) {
+        if (curY >= p.topY) continue;
+      } else if (curY + stepAllow >= p.topY) {
+        continue;
+      }
       if (playerPos.x > p.minX && playerPos.x < p.maxX && playerPos.z > p.minZ && playerPos.z < p.maxZ) {
         const dL = playerPos.x - p.minX;
         const dR = p.maxX - playerPos.x;
@@ -9571,6 +9717,7 @@ function buildRandomOpeningPreviewWorld(forcedId = null) {
 window.buildRandomOpeningPreviewWorld = buildRandomOpeningPreviewWorld;
 
 function initEngine(skipInitialPreview = false) {
+  installEp4MattePhongSpecGuard();
   const container = document.getElementById('canvas-container');
   const isMobDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (Math.min(window.innerWidth, window.innerHeight) <= 768);
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x7dd3fc);
@@ -9643,7 +9790,6 @@ function initEngine(skipInitialPreview = false) {
   setupControls();
 
   const handleViewportResize = () => {
-    const mobNow = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (Math.min(window.innerWidth, window.innerHeight) <= 768);
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     camera.aspect = aspect;
     
@@ -9651,8 +9797,7 @@ function initEngine(skipInitialPreview = false) {
     camera.fov = aspect < 1.0 ? 65 : 55;
     camera.updateProjectionMatrix();
     
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobNow ? 1.25 : 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    GamePerfManager.applyToRenderer(renderer);
     if (typeof positionMiracleLeftHudBelowTopBar === 'function') positionMiracleLeftHudBelowTopBar();
     if (typeof positionDavidStage3QuestTrackerBelowHUD === 'function') positionDavidStage3QuestTrackerBelowHUD();
     if (typeof window.positionMultiplayerRightHud === 'function') window.positionMultiplayerRightHud();
@@ -9660,29 +9805,38 @@ function initEngine(skipInitialPreview = false) {
   window.addEventListener('resize', handleViewportResize);
   window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 120));
 
-  let lastTime = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
     if (webglContextLostFlag) return;
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
-
-    updateBlazingPillars(dt, now);
-
     const isMenuScreenOpen = ['screen-opening', 'screen-class', 'screen-map'].some(id => {
       const el = document.getElementById(id);
       return el && !el.classList.contains('hidden');
     });
+    const isOverlayModalOpen = Boolean(document.body && document.body.classList.contains('overlay-modal-open'));
+    const isIdleUi = (!isPlaying && !stage2CountdownActive) || isMenuScreenOpen || isOverlayModalOpen;
+    const frameGate = GamePerfManager.shouldRenderFrame(now, isIdleUi);
+    if (!frameGate.render) return;
+    const dt = frameGate.dt;
+    const frameStartMs = (typeof performance !== 'undefined' && typeof performance.now === 'function') ? performance.now() : now;
+    const renderCoreFrame = (idleFlag) => {
+      GamePerfManager.prepareShadowFrame(renderer);
+      renderer.render(scene, camera);
+      const workEndMs = (typeof performance !== 'undefined' && typeof performance.now === 'function') ? performance.now() : now;
+      GamePerfManager.recordFrameSample(now, workEndMs - frameStartMs, idleFlag);
+    };
+
+    updateBlazingPillars(dt, now);
+
     if (!isPlaying && !stage2CountdownActive && isMenuScreenOpen) {
       if (pausedGameSession && pausedGameSession.active) {
-        renderer.render(scene, camera);
+        renderCoreFrame(true);
         return;
       }
       const ang = now * 0.00028;
       const pm = window.openingPreviewMeta || { cx: 0, cy: 3, cz: -10, rad: 28, camY: 14 };
       camera.position.set(pm.cx + Math.sin(ang) * pm.rad, pm.camY, pm.cz + Math.cos(ang) * pm.rad);
       camera.lookAt(pm.cx, pm.cy, pm.cz);
-      renderer.render(scene, camera);
+      renderCoreFrame(true);
       return;
     }
 
@@ -9699,7 +9853,7 @@ function initEngine(skipInitialPreview = false) {
           timeRemaining = 0;
           document.getElementById('hud-timer-val').textContent = '0.0초';
           openTimeAttackRetryModal();
-          renderer.render(scene, camera);
+          renderCoreFrame(true);
           return;
         }
       }
@@ -9741,13 +9895,13 @@ function initEngine(skipInitialPreview = false) {
     }
 
     if (epPlugin && typeof epPlugin.updateCutsceneFrame === 'function' && epPlugin.updateCutsceneFrame(dt, now)) {
-      renderer.render(scene, camera); return;
+      renderCoreFrame(false); return;
     }
     if (currentEpisode === 'noah' && typeof updateNoahCutsceneFrame === 'function' && updateNoahCutsceneFrame(dt, now)) {
-      renderer.render(scene, camera); return;
+      renderCoreFrame(false); return;
     }
     if (currentEpisode === 'exodus' && typeof updateExodusCutsceneFrame === 'function' && updateExodusCutsceneFrame(dt, now)) {
-      renderer.render(scene, camera); return;
+      renderCoreFrame(false); return;
     }
 
     if (isPlaying) {
@@ -9758,22 +9912,12 @@ function initEngine(skipInitialPreview = false) {
         playerGroup.position.copy(playerPos);
         applyCoreCameraByMode();
         updateWallTransparency();
-        renderer.render(scene, camera);
+        renderCoreFrame(isIdleUi);
         return;
       }
       cameraYaw = lerpAngle(cameraYaw, cameraTargetYaw, dt * 12);
       const prevGrounded = isGrounded;
       const prevVelY = playerVelY;
-      if (keys['Space'] && isGrounded) playerJump();
-      playerVelY -= 24 * dt;
-      playerPos.y += playerVelY * dt;
-      const floorY = getSupportHeight(playerPos.x, playerPos.z, playerPos.y);
-      if (playerPos.y <= floorY) {
-        playerPos.y = floorY;
-        playerVelY = 0;
-        isGrounded = true;
-        lastGroundedY = floorY;
-      }
 
       let rawX = joyX, rawZ = joyY;
       if (keys['ArrowLeft'] || keys['KeyA']) rawX = -1;
@@ -9783,12 +9927,17 @@ function initEngine(skipInitialPreview = false) {
       // 잠금 전 원본 방향 입력(조이스틱·키보드)을 보관 → 스테이지 3 넘어짐 후 방향기로 일어나기에 활용
       window.lastRawMoveInput = { x: rawX, z: rawZ, mag: Math.min(1, Math.hypot(rawX, rawZ)) };
 
-      if (typeof window.isPlayerMovementLocked === 'function' && window.isPlayerMovementLocked()) {
+      const movementLocked = Boolean(typeof window.isPlayerMovementLocked === 'function' && window.isPlayerMovementLocked());
+      if (movementLocked) {
         rawX = 0; rawZ = 0;
       }
+      if (keys['Space'] && (isGrounded || window.__ep4LadderState)) playerJump();
 
       if (playerSpeedBoostTimer > 0) playerSpeedBoostTimer -= dt;
       if (playerChopAnimTimer > 0) playerChopAnimTimer -= dt;
+
+      const inputMag = Math.min(1, Math.hypot(rawX, rawZ));
+      const ladderHandled = updateEp4LadderClimbing(dt, rawX, rawZ, inputMag, movementLocked);
 
       let baseSpeed = (currentEpisode === 'exodus' && currentStage === 2) ? 9.8 : 8.6;
       if (epPlugin && typeof epPlugin.getPlayerMoveSpeed === 'function') {
@@ -9805,46 +9954,73 @@ function initEngine(skipInitialPreview = false) {
         baseSpeed = 14.0;
       }
 
-      const inputMag = Math.min(1, Math.hypot(rawX, rawZ));
-      if (inputMag > 0.08) {
-        const len = Math.hypot(rawX, rawZ), nxInput = rawX / len, nzInput = rawZ / len;
-        const cosY = Math.cos(cameraYaw), sinY = Math.sin(cameraYaw);
-        const worldDirX = nxInput * cosY + nzInput * sinY, worldDirZ = -nxInput * sinY + nzInput * cosY;
-        currentMoveSpeed = baseSpeed * inputMag;
-        const vx = worldDirX * currentMoveSpeed * dt, vz = worldDirZ * currentMoveSpeed * dt;
-        const canX = canMoveTo(playerPos.x + vx, playerPos.z, playerPos.y, true);
-        if (canX) playerPos.x += vx;
-        const canZ = canMoveTo(playerPos.x, playerPos.z + vz, playerPos.y, true);
-        if (canZ) playerPos.z += vz;
-        // 건물 모서리나 좁은 틈에 끼였을 때 탈출 보정
-        if (!canX && !canZ) {
-          resolvePlayerAntiStuckPushOut();
-        }
-        const postMoveFloorY = getSupportHeight(playerPos.x, playerPos.z, playerPos.y);
-        if (isGrounded && postMoveFloorY >= playerPos.y - 0.15) {
-          playerPos.y = postMoveFloorY;
-          lastGroundedY = postMoveFloorY;
+      const forcedWalkSpd = Number(window.__ep4ForcedWalkSpeed) || 0;
+      if (!ladderHandled) {
+        const prevY = playerPos.y;
+        playerVelY -= 24 * dt;
+        playerPos.y += playerVelY * dt;
+        const floorY = getSupportHeight(playerPos.x, playerPos.z, (playerVelY <= 0) ? Math.max(playerPos.y, prevY) : playerPos.y);
+        if (playerPos.y <= floorY) {
+          playerPos.y = floorY;
+          playerVelY = 0;
+          isGrounded = true;
+          lastGroundedY = floorY;
+        } else if (playerPos.y > floorY + 0.12) {
+          isGrounded = false;
         }
 
-        playerFacing = lerpAngle(playerFacing, Math.atan2(worldDirX, worldDirZ), dt * 14);
-        walkCycle += dt * (currentMoveSpeed * 1.45);
-        if (!(currentEpisode === 'miracle' && window.ep4CharacterAnimator)) {
-          playerLimbs.lLeg.rotation.x = Math.sin(walkCycle) * 0.65; playerLimbs.rLeg.rotation.x = -Math.sin(walkCycle) * 0.65;
-          playerLimbs.lArm.rotation.x = -Math.sin(walkCycle) * 0.58; playerLimbs.rArm.rotation.x = Math.sin(walkCycle) * 0.58;
+        if (inputMag > 0.08) {
+          const len = Math.hypot(rawX, rawZ), nxInput = rawX / len, nzInput = rawZ / len;
+          const cosY = Math.cos(cameraYaw), sinY = Math.sin(cameraYaw);
+          const worldDirX = nxInput * cosY + nzInput * sinY, worldDirZ = -nxInput * sinY + nzInput * cosY;
+          currentMoveSpeed = baseSpeed * inputMag;
+          const vx = worldDirX * currentMoveSpeed * dt, vz = worldDirZ * currentMoveSpeed * dt;
+          const canX = canMoveTo(playerPos.x + vx, playerPos.z, playerPos.y, true);
+          if (canX) playerPos.x += vx;
+          const canZ = canMoveTo(playerPos.x, playerPos.z + vz, playerPos.y, true);
+          if (canZ) playerPos.z += vz;
+          // 건물 모서리나 좁은 틈에 끼였을 때 탈출 보정
+          if (!canX && !canZ) {
+            resolvePlayerAntiStuckPushOut();
+          }
+          const postMoveFloorY = getSupportHeight(playerPos.x, playerPos.z, playerPos.y);
+          const isSinaiNow = (currentEpisode === 'exodus' && currentStage === 3);
+          const downSnap = (!isSinaiNow && playerVelY <= 0) ? 0.52 : 0.15;
+          if (isGrounded && postMoveFloorY >= playerPos.y - downSnap) {
+            playerPos.y = postMoveFloorY;
+            lastGroundedY = postMoveFloorY;
+          }
+
+          playerFacing = lerpAngle(playerFacing, Math.atan2(worldDirX, worldDirZ), dt * 14);
+          walkCycle += dt * (currentMoveSpeed * 1.45);
+          if (!(currentEpisode === 'miracle' && window.ep4CharacterAnimator)) {
+            playerLimbs.lLeg.rotation.x = Math.sin(walkCycle) * 0.65; playerLimbs.rLeg.rotation.x = -Math.sin(walkCycle) * 0.65;
+            playerLimbs.lArm.rotation.x = -Math.sin(walkCycle) * 0.58; playerLimbs.rArm.rotation.x = Math.sin(walkCycle) * 0.58;
+          }
+        } else {
+          currentMoveSpeed = 0;
+          if (!(currentEpisode === 'miracle' && window.ep4CharacterAnimator)) {
+            if (forcedWalkSpd > 0.1) {
+              walkCycle += dt * (forcedWalkSpd * 1.45);
+              playerLimbs.lLeg.rotation.x = Math.sin(walkCycle) * 0.65; playerLimbs.rLeg.rotation.x = -Math.sin(walkCycle) * 0.65;
+              playerLimbs.lArm.rotation.x = -Math.sin(walkCycle) * 0.58; playerLimbs.rArm.rotation.x = Math.sin(walkCycle) * 0.58;
+            } else {
+              playerLimbs.lLeg.rotation.x = 0; playerLimbs.rLeg.rotation.x = 0;
+              playerLimbs.lArm.rotation.x = 0; playerLimbs.rArm.rotation.x = 0;
+            }
+          }
         }
+        resolvePlayerAntiStuckPushOut();
       } else {
         currentMoveSpeed = 0;
-        if (!(currentEpisode === 'miracle' && window.ep4CharacterAnimator)) {
-          playerLimbs.lLeg.rotation.x = 0; playerLimbs.rLeg.rotation.x = 0;
-          playerLimbs.lArm.rotation.x = 0; playerLimbs.rArm.rotation.x = 0;
-        }
       }
-      resolvePlayerAntiStuckPushOut();
 
       if (playerLimbs.axeTool) {
         if (playerChopAnimTimer > 0) {
           playerLimbs.axeTool.visible = true;
-          playerLimbs.lArm.rotation.x = -1.7 + Math.sin(now * 0.05) * 1.1;
+          if (!(currentEpisode === 'miracle' && window.ep4CharacterAnimator)) {
+            playerLimbs.lArm.rotation.x = -1.7 + Math.sin(now * 0.05) * 1.1;
+          }
         } else {
           playerLimbs.axeTool.visible = false;
         }
@@ -9863,9 +10039,9 @@ function initEngine(skipInitialPreview = false) {
 
       // [에피소드 4 전용] updateStageFrame 이후에 애니메이터를 실행해 스테이지/오픈월드 고유 포즈 스킵 플래그를 당 프레임에 즉시 반영
       if (currentEpisode === 'miracle' && window.ep4CharacterAnimator) {
-        const forcedWalkSpd = Number(window.__ep4ForcedWalkSpeed) || 0;
-        const animSpeed = Math.max(currentMoveSpeed, forcedWalkSpd);
-        const animMoving = (inputMag > 0.08 && currentMoveSpeed > 0.15) || forcedWalkSpd > 0.15;
+        const animForcedSpd = Number(window.__ep4ForcedWalkSpeed) || forcedWalkSpd;
+        const animSpeed = ladderHandled ? 0 : Math.max(currentMoveSpeed, animForcedSpd);
+        const animMoving = ladderHandled ? false : ((inputMag > 0.08 && currentMoveSpeed > 0.15) || animForcedSpd > 0.15);
         window.ep4CharacterAnimator.update(dt, now, {
           isGrounded,
           prevGrounded,
@@ -9874,6 +10050,8 @@ function initEngine(skipInitialPreview = false) {
           moveSpeed: animSpeed,
           maxSpeed: baseSpeed,
           isMoving: animMoving,
+          isClimbing: ladderHandled,
+          climbVel: (ladderHandled && window.__ep4LadderState) ? (window.__ep4LadderState.climbVel || 0) : 0,
           facingYaw: playerFacing,
           playerGroup,
           limbs: playerLimbs,
@@ -9881,7 +10059,7 @@ function initEngine(skipInitialPreview = false) {
           skipLegs: Boolean(window.__ep4SkipLegAnimThisFrame),
           skipBodyScale: Boolean(window.__ep4SkipBodyScaleThisFrame),
           skipFullPose: Boolean(window.__ep4SkipFullPoseAnimThisFrame),
-          isChopping: playerChopAnimTimer > 0,
+          isChopping: !ladderHandled && playerChopAnimTimer > 0,
           chopTimer: playerChopAnimTimer,
           chopDuration: 0.35
         });
@@ -9929,7 +10107,7 @@ function initEngine(skipInitialPreview = false) {
       updateGuideArrowVisuals(now);
     }
 
-    renderer.render(scene, camera);
+    renderCoreFrame(isIdleUi);
   }
   requestAnimationFrame(animate);
 }
@@ -9947,7 +10125,7 @@ function parseAdminDirectJumpParams() {
     const mpFlag = (p.get('mp') || '').trim();
     if (mpFlag === '1' || mpFlag.toLowerCase() === 'true') {
       const name = (p.get('name') || '관리자').trim() || '관리자';
-      const room = (p.get('room') || '광릉내1방').trim() || '광릉내1방';
+      const room = (p.get('room') || '광릉내 어린이').trim() || '광릉내 어린이';
       const charId = (p.get('char') || 'hero').trim() || 'hero';
       const autoEnter = (p.get('auto') || '1') !== '0';
       return { isMp: true, ep: 'miracle', mode: 'junior', stage: 1, name, room, charId, autoEnter };
@@ -9980,7 +10158,7 @@ function parseAdminDirectJumpParams() {
             mode: 'junior',
             stage: 1,
             name: String(saved.name || '관리자').trim() || '관리자',
-            room: String(saved.room || '광릉내1방').trim() || '광릉내1방',
+            room: String(saved.room || '광릉내 어린이').trim() || '광릉내 어린이',
             charId: String(saved.charId || 'hero').trim() || 'hero',
             autoEnter: saved.autoEnter !== false
           };

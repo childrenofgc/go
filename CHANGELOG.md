@@ -11,14 +11,54 @@
 | `1.2.3` | **Patch (수 버전)** | 오디오·카메라·UI 미세 보정, 용어 정비, 버그 수정 및 폴리싱 |
 
 > **버전 업데이트 시 동기화 체크리스트**
-> 1. `index.html`: `window.GAME_VERSION`, `window.GAME_BUILD_DATE`, 12개 `<script src="...?v=X.Y.Z">` (`game_catalog.js` 포함), `verifyScriptBuildConsistency()`의 `EXPECTED`
-> 2. 전체 12개 JS 파일 상단: `window.__GAME_BUILD_VERSIONS__.<key> = 'X.Y.Z';`
+> 1. `index.html`: `window.GAME_VERSION`, `window.GAME_BUILD_DATE`, 13개 `<script src="...?v=X.Y.Z">` (`game_catalog.js`·`ep4_mp_village.js` 포함), `verifyScriptBuildConsistency()`의 `EXPECTED`
+> 2. 전체 13개 JS 파일 상단: `window.__GAME_BUILD_VERSIONS__.<key> = 'X.Y.Z';`
 > 3. `admin.html`: `<script src="game_catalog.js?v=X.Y.Z">`, `ADMIN_GAME_VERSION` 및 버전 배지 (`#admin-version-badge`, `#admin-login-version-badge`)
 > 4. `index.html` 내 `#changelog-modal` 및 본 `CHANGELOG.md` 릴리즈 노트 추가
 
 ---
 
-## 🚀 최신 업데이트 (v4.3.0 ~ v4.9.0)
+## 🚀 최신 업데이트 (v4.3.0 ~ v5.2.1)
+
+### [v5.2.1] - 2026-12-03 (`Patch`)
+- **EP4 온라인 좌측 HUD「마을 일지」표기·진행도 연동 수정 (`ep4_miracle_base.js`)**:
+  - `updateMiracleNotebookHudBadge()`가 존재하지 않던 `getJournalProgressSummary` 대신 실제 발자취 메서드(`getUnlockedFootprintCount` / `getTotalActiveFootprints`)를 연동하고 2줄 라벨(`.book-title-lines`)을 `마을 일지` + `n/11`로 표시하도록 수정했으며, 탭 지정 열기(`openMiracleNotebookModal`)도 일치시켰습니다.
+- **EP4 온라인 「마을 일지」 전체 26종 일러스트 2.5D 아이소메트릭 스튜디오 고도화 (`ep4_mp_village.js`, `index.html`)**:
+  - `_renderShop25DSnapshot`에 비율별 렌더 타겟/캔버스 캐시(`_shop25DBuffers`: 기본 `576×456→320×253`, 성전 `640×384→320×192`, 파노라마 배너 `780×268→520×178`)를 도입하고 `_buildJournalPreviewModel(key)` · `getJournalIllustration(key)`를 구현했습니다.
+  - 성전·도르가·마을 축복 파노라마 배너·공동 건물 5종·꾸미기 4종·채집 활동 3종은 8각 디오라마 기단과 자연광 조명으로, 가방/소식 초소형 아이콘 7종은 기단 없는 타이트 2.5D PNG 캐시로 렌더링하며(WebGL 불가 시 2D SVG 자동 폴백), 자동 쪽 나누기와 모바일 무스크롤 레이아웃을 유지했습니다.
+
+### [v5.2.0] - 2026-12-03 (`Minor`)
+- **EP4 온라인 「마을살림 공방」 · 「🌾 곡물 가게」 실제 3D 에셋 2.5D 아이소메트릭 스튜디오 고도화 (`ep4_mp_village.js`, `index.html`)**:
+  - 기존 2D SVG 일러스트 대신 공유 Three.js WebGL `renderer`와 `THREE.WebGLRenderTarget`(`576×456`) + `OrthographicCamera`를 사용해 실제 로우 폴리 3D 모델(꽃길 화분·은혜의 거목/돌벤치/천막·잔치집 8단계/이웃 초청·실내 가구·밀단/씨앗 자루/보물상자)을 8각 디오라마 기단과 버텍스 밀착 프레이밍, 자연광 스튜디오 조명으로 `320×253` 고해상도 PNG로 캐시 렌더링합니다 (`_renderShop25DSnapshot`, `_buildShopPreviewModel`, `_buildGrainPreviewModel`, `getShopItemArtHtml`, `getGrainShopArtHtml`).
+  - WebGL 또는 `renderer`를 사용할 수 없는 환경에서는 기존 2D SVG(`getShopItemSvg`, `getGrainShopSvg`)로 자동 폴백되며, 데스크톱·모바일 가로/세로 모든 화면 비율에 맞춰 무스크롤로 자동 크기 조정되고 소형 정사각형 아이콘에서는 상단 칩 겹침을 방지했습니다.
+- **월드맵 첫 시작 에피소드 바로 시작 (`core.js`)**:
+  - `shouldSkipEpisodeStageSelectModal(epKey)`를 추가하여 클리어·완주 기록이 없는 첫 시작 에피소드를 선택하면 스테이지 선택창(`#episode-stage-select-modal`)을 생략하고 바로 `1`스테이지부터 시작하도록 개선했습니다.
+
+### [v5.1.1] - 2026-12-03 (`Patch`)
+- **헤롯 성전·전체 맵 계단/개체 빠짐 방지 물리·충돌 보강, 사다리 등반 복구 및 상점거리 아치 상단 점프 보행 개방**:
+  - **🧱 헤롯 성전 & 전체 맵 계단/개체 빠짐 원천 차단**: 성전 전면 망루 3기·성소·열주·화로 받침대 등 누락 충돌체 19종 및 실내 가구·여리고 여관·반석 부지·골고다 십자가 충돌을 보강하고, 전 계단 하부에 `wallOnly` 솔리드 코어와 저프레임 낙하 수직 스윕 착지를 적용해 계단 및 개체 내부로 빠지는 현상을 해결했습니다.
+  - **🪜 사다리 등반 복구 & 🏛️ 상점거리 아치 상단 보행 개방**: 상점·가옥 사다리 등반 루프를 복구하고, 북·남 석조 아치 상단 보행 플랫폼(중앙 하부 거리 통행 개방 유지)을 추가해 2층 다락 지붕에서 점프로 아치 위에 올라 횡단할 수 있습니다.
+
+### [v5.1.0] - 2026-12-03 (`Minor`)
+- **EP4 온라인 마을살림 공방 · 곡물 가게 상점 UI 개편 및 SVG 프레임 클리핑 적용 (`ep4_mp_village.js`, `index.html`)**:
+  - **마을살림 공방 그림 카드 4탭 상점화**: 무스크롤 그림 카드 그리드·페이지 넘김(◀/▶·점 표시·터치 스와이프)·우측 상세 패널·커스텀 SVG 상품 일러스트 UI로 개편했습니다(상시 낮 구성 4탭: `테라코타 꽃길`, `은혜의 거목`, `잔치집 증축` 8단계+`이웃 초청하기`, `실내 가구`).
+  - **곡물 가게 전용 모달 분리**: `🌾 곡물 가게`에 `mp-grain-shop-modal`을 신설해 수확한 황금 밀단 납품과 밀 씨앗 구입/무료 지원을 한 화면에서 처리하도록 개선하고, `updateHarvestButtonUI`/`performContextAction`과 연동했습니다.
+  - **SVG `<clipPath>` 프레임 클리핑 일괄 적용**: 상품 일러스트·마을 일지 프레임형 SVG(`temple`, `dorcas`, `village_celebration`, `fishing`, `farm`, `pasture`)의 하단 모서리가 둥근 테두리 밖으로 삐져나오지 않도록 고유 ID 클리핑을 적용했습니다.
+- **EP4 온라인 접속 UX · 신규 대원 2종 · 네비게이터 일치화 · 계단 충돌 보정 (`ep4_multiplayer.js`, `ep4_miracle_assets.js`, `ep4_mp_village.js`, `admin.html`, `index.html`)**:
+  - **온라인 마을 접속 UX 개편**: 기본 방 이름을 `광릉내 어린이`로 변경하고 최근 접속 마을 자동 입력, 플레이어별 방문 마을 로컬·Firebase(`mp_user_rooms`) 동기화, 「기존 마을 들어가기」 실시간 접속 인원 표시, 모바일 가로모드 컴팩트 레이아웃을 반영했습니다.
+  - **신규 「패스파인더 (NEW)」 · 「어드벤처러 (NEW)」 대원 2종 추가 (총 15종)**: 소프트 로우폴리 클레이 조형과 오른쪽 어깨 클럽 심볼 패치, 대기실 3스튜디오 조명을 적용했습니다.
+  - **네비게이터 클릭 빛기둥 목표 일치화 & 계단 충돌 보정**: 상단 미니 네비게이터 클릭 시 실제 목표 건물·밭·채집 위치에 정확히 빛기둥이 솟도록 통일하고(`locateFocusedSite` / `locateDirectPosition`), 반석 위의 집·4대 상점·헤롯 성전 계단 발판/난간 오르내림 충돌 판정을 다듬었습니다.
+- **튜토리얼 보강 · 가변형 액션 버튼 · 그래픽 절전/싱글 상자/엔딩 스킵 (`core.js`, `ep4_miracle_base.js`, `ep4_miracle_world.js`, `ep4_miracle_stages.js`, `index.html`)**:
+  - **화면 안내(튜토리얼) 확장**: 전 에피소드(EP1~4) 튜토리얼에 `⚙️ 그래픽·절전` 안내를 추가하고, EP4 온라인 마을에서는 `📖 마을 일지` 소개 및 `🧭 방향 내비게이터` 터치 위치 표시(빛기둥) 안내를 추가했으며 `openMenu` 좌측 안내 방향을 보정했습니다.
+  - **전 기기 가변형 액션·점프 버튼 & 시점 드래그 통과**: `#action-zone` 버튼들을 CSS `clamp()`/`min(dvh, vw)` 반응형으로 축소하고 여백 영역 `pointer-events-none`/버튼 `pointer-events-auto`를 적용했습니다.
+  - **렌더 성능 & EP4 싱글 보완**: 3D 캔버스 `GamePerfManager.shouldRenderFrame` / idle UI FPS 제한·반광 가드를 적용하고, EP4 싱글 보물상자 3개·재입장 반석 집 복원·엔딩 영상 재시청 시 건너뛰기 허용을 이식했습니다.
+
+### [v5.0.0] - 2026-12-02 (`Major`)
+- **EP4 온라인 협동 마을 풀 시스템 이식 — 상시 낮 버전 (`ep4_mp_village.js`, `ep4_multiplayer.js`, `ep4_miracle_assets.js`, `ep4_miracle_base.js`, `ep4_miracle_world.js`, `core.js`, `index.html`)**:
+  - **밤 변화 및 야간 전용 요소 전면 제외**: `MiracleDayNight` 주기, 야간 손 등불(`_attachNightOilLampToCharacter`), 따뜻한 마을 화로(`decor_braziers`) 및 잔치집 9단계 화로, 밤 원형 돌담 양 우리·저물녘 목자 이동·잠든 양젖 제한·밤 양털 3타 느린 깎기, 밤바다 대어 보너스 낚시(2배 입질/2~3마리), 밤 시세 변동은 제외하고 상시 낮 기준으로 쾌적하게 동작하도록 구성했습니다.
+  - **협동 건축 · 경제 · 생활 콘텐츠 이식**: 2층 반석 위의 집 계단·실내 가구 6종, 1세기 석조 상점 4종(우유·생선·곡물·옷), 마을살림 공방, 갈릴리 선착장 타이밍 낚시 미니게임, 야곱의 우물 연동 5단계 농사, 언덕 양떼 목장 & 흩어진 양떼 모으기 깜짝 이벤트(실시간 10분 제한 · 30~45분 쿨타임), 30단계 헤롯 성전 협동 건축, 도르가 사랑 나눔(900 달란트 · 30분 주기 재개방), 잔치집 앞마당 8단계 증축(계단 옆 벽·물항아리 마감) 및 이웃 초청(15분 유지), 외곽 NPC 상점 거리 방문 AI, 수확물 크로스 바구니(`createHarvestSlingBagProp`)를 모두 연동했습니다.
+  - **고도화된 [마을 일지] & Firebase 클라우드 동기화 (`ep4_mp_village.js`, `index.html`)**: 4탭(오늘의 협동 · 마을 발자취 · 나의 섬김 · 실시간 소식) 전체화면 글래스 수첩 모달과 중앙 게시판, 모바일 가로모드 가변 슬림 레이아웃(`mp-jn-mobile-land`) + 실측 기반 자동 쪽 나누기, 말씀 카드 팝업, CRDT 방 기여/뉴스/농장/건축 상태 및 개인 인벤토리 Firebase Realtime DB 클라우드 저장·Pull-Before-Push 동기화를 적용했습니다.
+  - **버전 동기화 (13개 전 모듈 `v5.0.0`)**: 신규 `ep4_mp_village.js` 모듈을 포함한 전체 13개 JS 파일과 `index.html`, `admin.html`, `CHANGELOG.md`를 `v5.0.0`으로 일괄 업그레이드했습니다.
 
 ### [v4.9.0] - 2026-12-02 (`Minor`)
 - **예루살렘 헤롯 성전 복합 단지 고증 리뉴얼 (`ep4_miracle_assets.js`, `ep4_miracle_world.js`)**:
