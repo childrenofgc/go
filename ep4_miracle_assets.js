@@ -6,7 +6,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_assets = '5.2.1';
+window.__GAME_BUILD_VERSIONS__.ep4_assets = '5.3.0';
 
 const _miracleDoubleSideMatCache = {};
 function matLowPolyDouble(hexColor) {
@@ -2157,13 +2157,13 @@ const CLUB_V2_PALETTES = {
     eye: '#1f1510',
     brow: '#4d2f19',
     mouth: '#9d5948',
-    shirt: '#457cb0',
-    shirtTrim: '#366694',
+    shirt: '#2563eb',
+    shirtTrim: '#1d4ed8',
     shorts: '#b59a70',
     shortsPocket: '#9e845b',
     shortsFlap: '#c4aa80',
-    belt: '#694427',
-    buckle: '#cbd5e1',
+    belt: '#5c381e',
+    buckle: '#dbe3ec',
     watchBand: '#363f4a',
     watchCase: '#242b33',
     watchFace: '#6f93ad',
@@ -2765,7 +2765,7 @@ function getClubV2ShirtGeo(variant) {
     [-0.52,  0.92]
   ];
   // 어드벤처러: 아래로 살짝 퍼지는 박시한 A라인 노란 티셔츠(y: 0.72..1.30)
-  // 패스파인더: 깔끔하게 떨어지는 블루 티셔츠(y: 0.88..1.47)
+  // 패스파인더: 벨트 상단(y: 0.922) 바로 위에서 깔끔히 떨어지는 진파랑 티셔츠(y: 0.924..1.47)
   const ringSpecs = isAdv ? [
     { y: 1.30, rx: 0.165, rz: 0.130, zOff:  0.000 },
     { y: 1.24, rx: 0.252, rz: 0.175, zOff:  0.000 },
@@ -2774,25 +2774,26 @@ function getClubV2ShirtGeo(variant) {
     { y: 0.85, rx: 0.274, rz: 0.206, zOff:  0.004 },
     { y: 0.72, rx: 0.284, rz: 0.212, zOff:  0.000 }
   ] : [
-    { y: 1.47, rx: 0.158, rz: 0.125, zOff:  0.000 },
-    { y: 1.40, rx: 0.252, rz: 0.172, zOff:  0.000 },
-    { y: 1.26, rx: 0.248, rz: 0.184, zOff:  0.005 },
-    { y: 1.12, rx: 0.236, rz: 0.176, zOff:  0.003 },
-    { y: 0.99, rx: 0.240, rz: 0.178, zOff:  0.000 },
-    { y: 0.88, rx: 0.246, rz: 0.182, zOff:  0.000 }
+    { y: 1.47,  rx: 0.158, rz: 0.125, zOff: 0.000 },
+    { y: 1.40,  rx: 0.252, rz: 0.172, zOff: 0.000 },
+    { y: 1.26,  rx: 0.248, rz: 0.184, zOff: 0.005 },
+    { y: 1.12,  rx: 0.236, rz: 0.176, zOff: 0.003 },
+    { y: 1.01,  rx: 0.238, rz: 0.176, zOff: 0.000 },
+    { y: 0.924, rx: 0.241, rz: 0.178, zOff: 0.000 }
   ];
 
   const geo = buildClubV2OrganicLoftGeo(
     colP,
     ringSpecs,
     [0, isAdv ? 1.315 : 1.485, 0],
-    [0, isAdv ? 0.720 : 0.880, 0],
+    [0, isAdv ? 0.720 : 0.924, 0],
     p.shirt,
     {
       facetNoise: 0.022,
       sculptFn: (pt, r, c) => {
-        // 앞·옆구리 미세 옷주름 요철
-        if (r >= 2 && r <= 4) {
+        // 앞·옆구리 미세 옷주름 요철 (패스파인더 밑단은 벨트 경계를 덮지 않도록 유지)
+        const maxFoldRow = isAdv ? 4 : 3;
+        if (r >= 2 && r <= maxFoldRow) {
           const fold = Math.sin(c * 1.9 + r * 1.4) * 0.005;
           pt[0] += (pt[0] >= 0 ? 1 : -1) * fold * 0.5;
           pt[2] += fold;
@@ -2812,38 +2813,40 @@ function getClubV2ShirtGeo(variant) {
   return geo;
 }
 
+const CLUB_V2_WAIST_COL_PROFILE = [
+  [ 0.00,  1.00],
+  [ 0.54,  0.91],
+  [ 0.90,  0.56],
+  [ 1.00,  0.00],
+  [ 0.88, -0.58],
+  [ 0.52, -0.92],
+  [ 0.00, -1.00],
+  [-0.52, -0.92],
+  [-0.88, -0.58],
+  [-1.00,  0.00],
+  [-0.90,  0.56],
+  [-0.54,  0.91]
+];
+
 const _clubV2ShortsHipGeoCache = {};
 function getClubV2ShortsHipGeo(variant) {
   if (_clubV2ShortsHipGeoCache[variant]) return _clubV2ShortsHipGeoCache[variant];
   const p = CLUB_V2_PALETTES[variant];
   const isAdv = (variant === 'adventurer_v2');
-  const colP = [
-    [ 0.00,  1.00],
-    [ 0.54,  0.91],
-    [ 0.90,  0.56],
-    [ 1.00,  0.00],
-    [ 0.88, -0.58],
-    [ 0.52, -0.92],
-    [ 0.00, -1.00],
-    [-0.52, -0.92],
-    [-0.88, -0.58],
-    [-1.00,  0.00],
-    [-0.90,  0.56],
-    [-0.54,  0.91]
-  ];
+  const colP = CLUB_V2_WAIST_COL_PROFILE;
   const ringSpecs = isAdv ? [
     { y: 0.80, rx: 0.258, rz: 0.194, zOff: 0 },
     { y: 0.70, rx: 0.264, rz: 0.200, zOff: 0 },
     { y: 0.58, rx: 0.256, rz: 0.192, zOff: 0 }
   ] : [
-    { y: 0.94, rx: 0.240, rz: 0.178, zOff: 0 },
-    { y: 0.82, rx: 0.246, rz: 0.184, zOff: 0 },
-    { y: 0.68, rx: 0.236, rz: 0.176, zOff: 0 }
+    { y: 0.945, rx: 0.238, rz: 0.176, zOff: 0 },
+    { y: 0.82,  rx: 0.246, rz: 0.184, zOff: 0 },
+    { y: 0.68,  rx: 0.236, rz: 0.176, zOff: 0 }
   ];
   const geo = buildClubV2OrganicLoftGeo(
     colP,
     ringSpecs,
-    [0, isAdv ? 0.81 : 0.95, 0],
+    [0, isAdv ? 0.81 : 0.955, 0],
     [0, isAdv ? 0.57 : 0.67, 0],
     p.shorts,
     {
@@ -2858,6 +2861,35 @@ function getClubV2ShortsHipGeo(variant) {
   );
   _clubV2ShortsHipGeoCache[variant] = geo;
   return geo;
+}
+
+let _clubV2BeltGeo = null;
+function getClubV2BeltGeo() {
+  if (_clubV2BeltGeo) return _clubV2BeltGeo;
+  const p = CLUB_V2_PALETTES.pathfinder_v2;
+  const ringSpecs = [
+    { y: 0.922, rx: 0.246, rz: 0.184, zOff: 0 },
+    { y: 0.916, rx: 0.258, rz: 0.195, zOff: 0 },
+    { y: 0.876, rx: 0.259, rz: 0.196, zOff: 0 },
+    { y: 0.870, rx: 0.247, rz: 0.185, zOff: 0 }
+  ];
+  _clubV2BeltGeo = buildClubV2OrganicLoftGeo(
+    CLUB_V2_WAIST_COL_PROFILE,
+    ringSpecs,
+    [0, 0.922, 0],
+    [0, 0.870, 0],
+    p.belt,
+    {
+      facetNoise: 0.014,
+      colorFn: (pt, r, c, rows, cols, bCol, outCol, jitter) => {
+        let ao = 1.0;
+        if (r <= 1) ao = 1.03;
+        if (r === rows - 1) ao = 0.88;
+        _applyWarmAOTint(bCol, ao, jitter, outCol);
+      }
+    }
+  );
+  return _clubV2BeltGeo;
 }
 
 let _clubV2PentPocketGeo = null;
@@ -3180,10 +3212,10 @@ function createClubV2ShortsHipGroup(variant) {
   g.add(hipMesh);
 
   // 앞면 지퍼 플라이 미세 봉제선
-  const flyY = isAdv ? 0.675 : 0.805;
+  const flyY = isAdv ? 0.675 : 0.785;
   const flyZ = isAdv ? 0.194 : 0.180;
   const flyMesh = createClubV2Mesh(
-    new THREE.BoxGeometry(0.016, 0.105, 0.016),
+    new THREE.BoxGeometry(0.016, isAdv ? 0.105 : 0.095, 0.016),
     p.shortsPocket,
     0, flyY, flyZ,
     { ...clothOpt, castShadow: false }
@@ -3192,7 +3224,7 @@ function createClubV2ShortsHipGroup(variant) {
 
   // 뒷면 오각 뒷주머니 2개
   const pocketZ = isAdv ? -0.192 : -0.174;
-  const pocketY = isAdv ? 0.680 : 0.810;
+  const pocketY = isAdv ? 0.680 : 0.788;
   [-1, 1].forEach((side) => {
     const pk = createClubV2Mesh(
       getClubV2PentPocketGeo(),
@@ -3211,7 +3243,7 @@ function createClubV2ShortsHipGroup(variant) {
         new THREE.BoxGeometry(0.106, 0.028, 0.024),
         p.shortsFlap,
         side * 0.095,
-        pocketY + 0.044,
+        pocketY + 0.042,
         pocketZ - 0.006,
         { ...clothOpt, castShadow: false }
       );
@@ -3220,35 +3252,34 @@ function createClubV2ShortsHipGroup(variant) {
     }
   });
 
-  // 패스파인더 전용 가죽 벨트 + 직사각형 벨트 고리 5개 + 각진 사각 은색 버클 프레임
+  // 패스파인더 전용 입체 360° 가죽 벨트 + 카키 벨트 고리 5개 + 각진 사각 은색 버클 프레임
   if (!isAdv) {
-    const beltOpt = { roughness: 0.78, metalness: 0.05, castShadow: false };
-    const beltGeo = buildClubV2VertexColoredGeo(
-      new THREE.CylinderGeometry(0.244, 0.247, 0.044, 12),
-      p.belt,
-      (x, y, z, bCol, outCol, jitter) => _applyWarmAOTint(bCol, 0.98, jitter, outCol)
-    );
-    const beltMesh = createClubV2Mesh(beltGeo, p.belt, 0, 0.912, 0, beltOpt);
-    beltMesh.scale.set(1.0, 1.0, 0.76);
+    const beltOpt = { roughness: 0.74, metalness: 0.05, castShadow: false };
+    const beltMesh = createClubV2Mesh(getClubV2BeltGeo(), p.belt, 0, 0, 0, beltOpt);
     g.add(beltMesh);
 
-    const loopGeo = new THREE.BoxGeometry(0.022, 0.054, 0.020);
-    [0.52, -0.52, 1.48, -1.48, Math.PI].forEach((ang) => {
-      const lx = Math.sin(ang) * 0.246;
-      const lz = Math.cos(ang) * 0.187;
-      const lp = createClubV2Mesh(loopGeo, p.belt, lx, 0.912, lz, beltOpt);
-      lp.rotation.y = ang;
+    const loopGeo = buildClubV2VertexColoredGeo(
+      new THREE.BoxGeometry(0.024, 0.060, 0.018),
+      p.shortsFlap
+    );
+    [1, 11, 3, 9, 6].forEach((colIdx) => {
+      const cp = CLUB_V2_WAIST_COL_PROFILE[colIdx];
+      const lx = cp[0] * 0.259 * 1.018;
+      const lz = cp[1] * 0.196 * 1.018;
+      const lp = createClubV2Mesh(loopGeo, p.shortsFlap, lx, 0.896, lz, { ...clothOpt, castShadow: false });
+      lp.rotation.y = Math.atan2(cp[0] / 0.259, cp[1] / 0.196);
       g.add(lp);
     });
 
-    // 각진 4각 버클 프레임 (둥근 토러스 대신 깔끔한 직사각 버클!)
-    const buckleOpt = { roughness: 0.34, metalness: 0.35, castShadow: false };
-    const bTop = createClubV2Mesh(new THREE.BoxGeometry(0.062, 0.011, 0.018), p.buckle, 0, 0.931, 0.187, buckleOpt);
-    const bBot = createClubV2Mesh(new THREE.BoxGeometry(0.062, 0.011, 0.018), p.buckle, 0, 0.893, 0.187, buckleOpt);
-    const bL   = createClubV2Mesh(new THREE.BoxGeometry(0.011, 0.048, 0.018), p.buckle, -0.026, 0.912, 0.187, buckleOpt);
-    const bR   = createClubV2Mesh(new THREE.BoxGeometry(0.011, 0.048, 0.018), p.buckle,  0.026, 0.912, 0.187, buckleOpt);
-    const bPin = createClubV2Mesh(new THREE.BoxGeometry(0.009, 0.042, 0.020), p.buckle, -0.004, 0.912, 0.189, buckleOpt);
-    g.add(bTop, bBot, bL, bR, bPin);
+    // 각진 4각 버클 프레임 + 안쪽 어두운 가죽 배경판으로 버클 개구부 대비 강조
+    const buckleBack = createClubV2Mesh(new THREE.BoxGeometry(0.052, 0.036, 0.008), '#3d2312', 0, 0.896, 0.197, beltOpt);
+    const buckleOpt = { roughness: 0.30, metalness: 0.42, castShadow: false };
+    const bTop = createClubV2Mesh(new THREE.BoxGeometry(0.072, 0.012, 0.016), p.buckle, 0, 0.916, 0.201, buckleOpt);
+    const bBot = createClubV2Mesh(new THREE.BoxGeometry(0.072, 0.012, 0.016), p.buckle, 0, 0.876, 0.201, buckleOpt);
+    const bL   = createClubV2Mesh(new THREE.BoxGeometry(0.012, 0.052, 0.016), p.buckle, -0.030, 0.896, 0.201, buckleOpt);
+    const bR   = createClubV2Mesh(new THREE.BoxGeometry(0.012, 0.052, 0.016), p.buckle,  0.030, 0.896, 0.201, buckleOpt);
+    const bPin = createClubV2Mesh(new THREE.BoxGeometry(0.010, 0.044, 0.018), p.buckle, -0.006, 0.896, 0.203, buckleOpt);
+    g.add(buckleBack, bTop, bBot, bL, bR, bPin);
   }
   return g;
 }
@@ -7901,9 +7932,9 @@ function getMergedLowPolySilhouetteGeo(preset, cfg, isFemale) {
     appendPart(new THREE.IcosahedronGeometry(headR * 1.10, 0), hairCol, 0, headY + 0.05, -0.02, isAdv ? 1.08 : 1.02, 0.96, 1.02);
 
     // 2) 티셔츠 상체 & 벨트 & 반바지 골반/양다리
-    appendPart(new THREE.CylinderGeometry(0.24, 0.26, isAdv ? 0.56 : 0.58, 6), bodiceCol, 0, isAdv ? 1.01 : 1.18, 0, 1.05, 1.0, 0.74);
+    appendPart(new THREE.CylinderGeometry(0.24, 0.25, isAdv ? 0.56 : 0.54, 6), bodiceCol, 0, isAdv ? 1.01 : 1.20, 0, 1.05, 1.0, 0.74);
     if (!isAdv) {
-      appendPart(new THREE.CylinderGeometry(0.245, 0.248, 0.05, 6), beltCol, 0, 0.91, 0, 1.02, 1.0, 0.74);
+      appendPart(new THREE.CylinderGeometry(0.254, 0.256, 0.06, 6), beltCol, 0, 0.895, 0, 1.02, 1.0, 0.74);
     }
     appendPart(new THREE.CylinderGeometry(0.245, 0.245, 0.24, 6), skirtCol, 0, isAdv ? 0.68 : 0.80, 0, 1.02, 1.0, 0.74);
     appendPart(new THREE.CylinderGeometry(0.115, 0.122, isAdv ? 0.20 : 0.26, 6), skirtCol, isAdv ? -0.138 : -0.130, isAdv ? 0.50 : 0.59, 0);

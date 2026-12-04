@@ -5,7 +5,7 @@
 // - 2단계: 갈릴리 낚시 · 우물 연동 5단계 농사 · 언덕 양떼 목장 · 상점 납품/NPC 손님 판매 · 5단계 성전 건축 · 마을 꾸미기
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
+window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
 
 (function () {
   const MAX_NEWS_ITEMS = 40;
@@ -1493,6 +1493,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
 
     roomId: '광릉내 어린이',
     resetEpoch: 0,
+    adminBonusTalents: 0,
     firebaseHydrated: false,
     lastCloudSyncAt: 0,
     contribDirty: false,
@@ -1801,6 +1802,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
     initRoom(roomId) {
       this.roomId = String(roomId || '광릉내 어린이').trim().slice(0, 16) || '광릉내 어린이';
       this.resetEpoch = 0;
+      this.adminBonusTalents = 0;
       this.firebaseHydrated = false;
       this.lastCloudSyncAt = 0;
       this.contribDirty = false;
@@ -1874,6 +1876,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
             this.resetEpoch = Math.max(0, Number(parsed.resetEpoch) || 0);
+            this.adminBonusTalents = Number.isFinite(Number(parsed.adminBonusTalents)) ? Math.round(Number(parsed.adminBonusTalents)) : 0;
             if (parsed.contribs && typeof parsed.contribs === 'object') {
               Object.keys(parsed.contribs).forEach(ck => {
                 const c = parsed.contribs[ck];
@@ -2017,6 +2020,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
       try {
         localStorage.setItem(this.getRoomStorageKey(), JSON.stringify({
           resetEpoch: this.resetEpoch,
+          adminBonusTalents: this.adminBonusTalents || 0,
           contribs: this.contribs,
           footprints: this.footprints,
           decorations: this.decorations,
@@ -2173,8 +2177,9 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
       const offeredToTemple = Math.min(TEMPLE_TARGET_TALENTS, rawOffered);
       const extraThanksOffering = Math.max(0, rawOffered - TEMPLE_TARGET_TALENTS);
       const eventRewardTalents = Math.max(0, Number(this.randomEvent && this.randomEvent.totalRewardTalents) || 0);
+      const adminBonusTalents = Number.isFinite(Number(this.adminBonusTalents)) ? Math.round(Number(this.adminBonusTalents)) : 0;
       totalEarned += eventRewardTalents;
-      const availableTalents = Math.max(0, totalEarned - rawOffered - rawDorcasOffered - spentOnDecor - spentOnSeeds - spentOnFeast);
+      const availableTalents = Math.max(0, totalEarned + adminBonusTalents - rawOffered - rawDorcasOffered - spentOnDecor - spentOnSeeds - spentOnFeast);
       const templeStage = (offeredToTemple >= TEMPLE_TARGET_TALENTS)
         ? TEMPLE_MAX_STAGE
         : (offeredToTemple > 0 ? Math.min(TEMPLE_MAX_STAGE - 1, Math.floor(offeredToTemple / TEMPLE_STEP_TALENTS) + 1) : 0);
@@ -2199,6 +2204,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
       this.treasury = {
         talents: availableTalents,
         totalEarned,
+        adminBonusTalents,
         offeredToTemple,
         offeredToDorcas: dorcasCycleOffered,
         spentOnDecor,
@@ -2208,6 +2214,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
 
       return {
         totalEarned,
+        adminBonusTalents,
         offeredToTemple,
         extraThanksOffering,
         rawOffered,
@@ -2406,6 +2413,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
       let changed = false;
       if (incomingEpoch > this.resetEpoch) {
         this.resetEpoch = incomingEpoch;
+        this.adminBonusTalents = 0;
         this.contribs = {};
         this.footprints = {};
         this.decorations = {};
@@ -2418,7 +2426,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
         this.news = [];
         this.bag = { wood: 0, stone: 0, fish: 0, wheat: 0, milk: 0, wool: 0, seed: 0, waterBucket: 0 };
         this.harvestOrder = [];
-        this.bagUpdatedAt = Date.now();
+        this.bagUpdatedAt = 0;
         this.bagDirty = false;
         this._lastSavedBagSig = this._getBagSignature();
         this.saveBagLocal({ skipCloud: true, preserveTs: true });
@@ -2427,6 +2435,14 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
       } else if (incomingEpoch < this.resetEpoch) {
         // 오래된 스냅샷 무시
         return false;
+      }
+
+      if (data.meta && data.meta.adminBonusTalents !== undefined) {
+        const incBonus = Number.isFinite(Number(data.meta.adminBonusTalents)) ? Math.round(Number(data.meta.adminBonusTalents)) : 0;
+        if (incBonus !== (this.adminBonusTalents || 0)) {
+          this.adminBonusTalents = incBonus;
+          changed = true;
+        }
       }
 
       // 2) 구버전 mission 필드 호환 마이그레이션 (epoch 0인 경우)
@@ -4907,6 +4923,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
 
     resetRoomVillage() {
       this.resetEpoch = (Number(this.resetEpoch) || 0) + 1;
+      this.adminBonusTalents = 0;
       this.contribs = {};
       this.footprints = {};
       this.decorations = {};
@@ -4975,7 +4992,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.2.1';
           fetch(`${base}/mp_rooms/${roomKey}/meta.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ resetEpoch: this.resetEpoch, ts: Date.now() })
+            body: JSON.stringify({ resetEpoch: this.resetEpoch, adminBonusTalents: 0, ts: Date.now() })
           }).catch(() => {});
           fetch(`${base}/mp_rooms/${roomKey}/footprints.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
           fetch(`${base}/mp_rooms/${roomKey}/decorations.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});

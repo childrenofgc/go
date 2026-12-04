@@ -25,7 +25,7 @@
       <div class="text-5xl mb-3">🔐</div>
       <div class="flex items-center justify-center gap-2 mb-1">
         <h1 class="font-jua text-2xl text-amber-300">어린이부 관리자 페이지</h1>
-        <span id="admin-login-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-[11px]">v5.2.1</span>
+        <span id="admin-login-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-[11px]">v5.3.0</span>
       </div>
       <p class="text-xs text-slate-300 mb-4">광릉내 재림교회 어린이부 · 선생님 전용 비밀번호를 입력하세요</p>
       <input id="admin-pw-input" type="password" placeholder="비밀번호 입력"
@@ -48,7 +48,7 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="font-jua text-xl sm:text-2xl text-amber-300">출발! 탐험대! 관리자 시스템</h1>
-            <span id="admin-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-xs">v5.2.1</span>
+            <span id="admin-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-xs">v5.3.0</span>
           </div>
           <p class="text-xs text-slate-400">광릉내 재림교회 어린이부 · 스테이지 즉시 이동, 탐험수첩·발자취 조회/수정 및 접속 기록 관리</p>
         </div>
@@ -92,10 +92,10 @@
             class="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/60 text-xs font-bold text-emerald-200 w-28 text-center" />
           <select id="admin-mp-char-select" class="px-2.5 py-2 rounded-lg bg-slate-900 border border-emerald-500/60 text-xs font-bold text-white">
             <option value="hero">🧭 갈릴리 탐험가</option>
-            <option value="pathfinder">🏕️ 패스파인더 대원</option>
-            <option value="adventurer">⭐ 어드벤처러 대원</option>
-            <option value="pathfinder_v2">🏕️ 패스파인더 (NEW)</option>
-            <option value="adventurer_v2">⭐ 어드벤처러 (NEW)</option>
+            <option value="pathfinder">🏕️ 든든한 패스파인더 대원</option>
+            <option value="adventurer">⭐ 용감한 어드벤처러 대원</option>
+            <option value="pathfinder_v2">🏕️ 씩씩한 패스파인더 대원</option>
+            <option value="adventurer_v2">⭐ 명랑한 어드벤처러 대원</option>
             <option value="peter">⚓ 베드로</option>
             <option value="james">⛵ 야고보</option>
             <option value="john">❤️ 요한</option>
@@ -198,6 +198,98 @@
           </thead>
           <tbody id="profiles-tbody" class="divide-y divide-slate-800">
             <tr><td colspan="7" class="p-6 text-center text-slate-400">데이터를 불러오는 중입니다...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 섹션 B-2: 온라인 멀티플레이 마을(방) 진행상황 · 마을 일지 관리 (Firebase Realtime DB 연동) -->
+    <section id="section-mp-rooms" class="mc-card rounded-2xl p-4 sm:p-5 space-y-4 border-emerald-500/40">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+        <div>
+          <h2 class="font-jua text-lg sm:text-xl text-emerald-300">🌐 온라인 마을(방) 진행상황 · 마을 일지 관리</h2>
+          <p class="text-xs text-slate-400">온라인 멀티플레이 각 마을의 실시간 접속자, 마을 일지(11종), 공동 건축(5종), 성전·도르가 헌금, 공방 꾸미기, 소식을 조회하고 직접 수정·공지·초기화할 수 있습니다.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openOrInspectMpRoomByInput()" class="mc-btn px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold">➕ 방 조회/생성</button>
+          <button type="button" onclick="downloadMpRoomsCsv()" class="mc-btn px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">📥 마을 현황 CSV</button>
+          <button type="button" onclick="fetchMpRooms()" class="mc-btn px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">🔄 새로고침</button>
+        </div>
+      </div>
+
+      <!-- Firebase 루트 읽기 권한 제한 시 폴백 안내 배너 -->
+      <div id="mp-rooms-rule-banner" class="hidden rounded-xl border-2 border-amber-400/70 bg-amber-950/50 p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-amber-200 leading-relaxed">
+          ⚠️ <b>Firebase 전체 방 목록(`/mp_rooms`) 루트 읽기 권한이 제한되어 있습니다.</b><br/>
+          기본 마을(<code>광릉내 어린이</code>)과 아래에서 직접 조회한 방은 개별 경로로 정상 관리되며, 전체 방 자동 스캔을 쓰려면 Firebase Realtime Database 규칙에서 <code>mp_rooms</code> <code>.read: true</code>를 허용해 주세요.
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-amber-400/50 text-[11px] font-mono text-amber-300">/mp_rooms/.read</span>
+      </div>
+
+      <!-- 방 이름 직접 조회/신규 생성 인라인 바 -->
+      <div class="bg-slate-900/90 border border-emerald-500/40 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <span class="font-jua text-xs sm:text-sm text-emerald-300">🏡 방 직접 조회 · 열기:</span>
+          <input id="mp-room-direct-input" type="text" maxlength="16" placeholder="마을(방) 이름 입력 (예: 광릉내 어린이)"
+            onkeydown="if(event.key==='Enter') openOrInspectMpRoomByInput()"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white w-56" />
+          <button type="button" onclick="openOrInspectMpRoomByInput()" class="mc-btn px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-jua text-xs">
+            🔍 조회/열기
+          </button>
+        </div>
+        <div id="mp-rooms-action-status" class="text-xs text-emerald-300 font-bold px-2"></div>
+      </div>
+
+      <!-- 마을 요약 통계 카드 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-center">
+          <div class="text-xs text-slate-400">전체 온라인 마을</div>
+          <div id="stat-mp-rooms-count" class="font-jua text-2xl text-white mt-1">0개</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-center">
+          <div class="text-xs text-slate-400">현재 실시간 접속 대원</div>
+          <div id="stat-mp-online-now" class="font-jua text-2xl text-emerald-400 mt-1">0명</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-center">
+          <div class="text-xs text-slate-400">마을 일지 완공 합계</div>
+          <div id="stat-mp-fp-total" class="font-jua text-2xl text-amber-300 mt-1">0개</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-center">
+          <div class="text-xs text-slate-400">누적 성전 헌금 합계</div>
+          <div id="stat-mp-temple-total" class="font-jua text-2xl text-cyan-300 mt-1">🪙 0</div>
+        </div>
+      </div>
+
+      <!-- 검색 및 필터 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input id="mp-room-filter-q" type="text" placeholder="🔍 마을 이름 또는 참여 대원 검색..." oninput="renderMpRoomsTable()"
+          class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+        <select id="mp-room-filter-type" onchange="renderMpRoomsTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+          <option value="all">모든 마을</option>
+          <option value="online">🟢 현재 접속 중</option>
+          <option value="temple_done">⛪ 성전 완공 마을</option>
+          <option value="has_fp">📖 일지 1개 이상 달성</option>
+          <option value="empty">🌱 미진행 · 새 마을</option>
+        </select>
+        <div id="mp-rooms-db-badge" class="flex items-center justify-end text-[11px] font-mono text-slate-400 px-2 truncate"></div>
+      </div>
+
+      <!-- 마을 목록 테이블 -->
+      <div class="overflow-x-auto rounded-xl border border-slate-700 bg-slate-900/70 max-h-96">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-800 text-slate-300 sticky top-0">
+            <tr>
+              <th class="p-3">마을(방) · 접속</th>
+              <th class="p-3">마을 일지</th>
+              <th class="p-3">공동 건축 (5종)</th>
+              <th class="p-3">경제 · 성전 · 도르가</th>
+              <th class="p-3">꾸미기 · 별점</th>
+              <th class="p-3">참여 대원 · 최근 활동</th>
+              <th class="p-3 text-center">관리</th>
+            </tr>
+          </thead>
+          <tbody id="mp-rooms-tbody" class="divide-y divide-slate-800">
+            <tr><td colspan="7" class="p-6 text-center text-slate-400">온라인 마을 데이터를 불러오는 중입니다...</td></tr>
           </tbody>
         </table>
       </div>
@@ -428,6 +520,270 @@
           <button type="button" onclick="closeProfileEditorModal()" class="mc-btn px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold">취소</button>
           <button id="pe-save-btn" type="button" onclick="saveProfileFromEditor()" class="mc-btn px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-jua text-sm">
             💾 구글 시트에 저장
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 온라인 마을(방) 상세 조회 및 수정 모달 -->
+  <div id="mp-room-editor-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 sm:p-4">
+    <div class="mc-card max-w-5xl w-full rounded-2xl p-4 sm:p-5 border-2 border-emerald-400 max-h-[92vh] flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-2xl">🏡</span>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="mre-room-title" class="font-jua text-lg text-emerald-300">마을(방) 관리</h3>
+              <span id="mre-epoch-badge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-[10px] text-slate-300 font-mono">epoch 0</span>
+              <span id="mre-online-badge" class="px-2 py-0.5 rounded-full bg-emerald-900/70 border border-emerald-400/50 text-[10px] text-emerald-200 font-bold">🟢 0명 접속중</span>
+            </div>
+            <p id="mre-summary-line" class="text-[11px] text-slate-400">마을 일지, 공동 건축, 공방 꾸미기, 달란트 기금, 성전·도르가 헌금, 소식 공지를 직접 수정합니다.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeMpRoomEditorModal()" class="mc-btn px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold">닫기 ✕</button>
+      </div>
+
+      <!-- 4개 탭 버튼 -->
+      <div class="flex flex-wrap gap-2">
+        <button id="mre-tab-btn-journal" type="button" onclick="switchMpRoomEditorTab('journal')"
+          class="mc-btn px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-jua text-xs sm:text-sm">
+          📖 마을 일지 · 건축 · 꾸미기 (<span id="mre-tab-fp-count">0/11</span>)
+        </button>
+        <button id="mre-tab-btn-economy" type="button" onclick="switchMpRoomEditorTab('economy')"
+          class="mc-btn px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 font-jua text-xs sm:text-sm">
+          🪙 경제 · 성전 · 도르가 · 농사·평가
+        </button>
+        <button id="mre-tab-btn-members" type="button" onclick="switchMpRoomEditorTab('members')"
+          class="mc-btn px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 font-jua text-xs sm:text-sm">
+          👥 참여 대원 · 가방 (<span id="mre-tab-members-count">0명</span>)
+        </button>
+        <button id="mre-tab-btn-news" type="button" onclick="switchMpRoomEditorTab('news')"
+          class="mc-btn px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 font-jua text-xs sm:text-sm">
+          📰 마을 소식 · 선생님 공지 (<span id="mre-tab-news-count">0</span>)
+        </button>
+      </div>
+
+      <!-- 탭 본문 스크롤 영역 -->
+      <div class="flex-1 overflow-y-auto pr-1 space-y-4">
+        <!-- 탭 1: 마을 일지 · 건축 · 꾸미기 -->
+        <div id="mre-tab-journal" class="space-y-4">
+          <div class="bg-slate-900/80 border border-amber-500/40 rounded-xl p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-jua text-sm text-amber-300">📖 마을 일지 발자취 스탬프</h4>
+                <p class="text-[11px] text-slate-400">일지 항목을 체크/해제하면 아래 연관 건축 자재·꾸미기 단계·성전·도르가가 자동으로 맞춰집니다.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="mreSetAllFootprints(true)" class="mc-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">✨ 일지 전체 완공</button>
+                <button type="button" onclick="mreSetAllFootprints(false)" class="mc-btn px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">🧹 전체 초기화</button>
+              </div>
+            </div>
+            <div id="mre-footprints-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-jua text-sm text-cyan-300">🏗️ 공동 건축물 (5종 · 나무 / 돌)</h4>
+                <p class="text-[11px] text-slate-400">총 자재 수량을 직접 조절할 수 있습니다. 증가분은 <code>관리자 조정</code>으로 기록되고, 감소 시 <code>epoch + 1</code>로 전 기기에 즉시 반영됩니다.</p>
+              </div>
+            </div>
+            <div id="mre-builds-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-pink-500/40 rounded-xl p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-jua text-sm text-pink-300">🎨 마을살림 공방 꾸미기</h4>
+                <p class="text-[11px] text-slate-400">각 꾸미기 설치 단계를 직접 지정합니다. 완료 단계 도달 시 일지 스탬프도 자동 체크됩니다.</p>
+              </div>
+            </div>
+            <div id="mre-decors-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- 탭 2: 경제 · 성전 · 도르가 · 농사·평가 -->
+        <div id="mre-tab-economy" class="hidden space-y-4">
+          <div id="mre-econ-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- 관리자 보너스 달란트 -->
+            <div class="bg-slate-900/80 border border-amber-400/50 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="font-jua text-sm text-amber-300">🪙 관리자 보너스 달란트 (공동 기금 조정)</h4>
+                <span id="mre-available-talents-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-jua text-xs">보유: 🪙 0</span>
+              </div>
+              <p class="text-[11px] text-slate-400">아이들의 납품·판매 통계를 건드리지 않고 공동 기금(<code>meta.adminBonusTalents</code>)만 안전하게 증감합니다.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="mre-admin-bonus-input" type="number" step="10" oninput="onMreEconomyFieldInput()"
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-amber-200 w-28 text-center" />
+                <button type="button" onclick="mreAddBonusTalents(100)" class="mc-btn px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-jua text-xs">+100</button>
+                <button type="button" onclick="mreAddBonusTalents(500)" class="mc-btn px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-jua text-xs">+500</button>
+                <button type="button" onclick="mreAddBonusTalents(1000)" class="mc-btn px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-jua text-xs">+1000</button>
+                <button type="button" onclick="mreSetBonusTalents(0)" class="mc-btn px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">0</button>
+              </div>
+            </div>
+
+            <!-- 예루살렘 성전 헌금 -->
+            <div class="bg-slate-900/80 border border-yellow-400/50 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="font-jua text-sm text-yellow-300">⛪ 예루살렘 성전 헌금</h4>
+                <span id="mre-temple-stage-badge" class="px-2 py-0.5 rounded-full bg-yellow-500/20 border border-yellow-400/50 text-yellow-200 font-jua text-xs">0 / 30단계</span>
+              </div>
+              <p class="text-[11px] text-slate-400">목표 <b>3,000 달란트</b> 달성 시 30단계 대성전 및 마을 일지 <code>예루살렘 성전</code>이 완공됩니다.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="mre-temple-offered-input" type="number" min="0" max="99999" step="50" oninput="onMreEconomyFieldInput()"
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-yellow-200 w-28 text-center" />
+                <button type="button" onclick="mreSetTempleOffered(3000)" class="mc-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">완공 (3000)</button>
+                <button type="button" onclick="mreSetTempleOffered(0)" class="mc-btn px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">0</button>
+              </div>
+            </div>
+
+            <!-- 도르가 사랑 헌금 -->
+            <div class="bg-slate-900/80 border border-rose-400/50 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="font-jua text-sm text-rose-300">💝 도르가 사랑 헌금 (여리고 여관)</h4>
+                <span id="mre-dorcas-badge" class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-200 font-jua text-xs">1회차 · 진행중</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">현재 회차 헌금 (0~900)</span>
+                  <input id="mre-dorcas-offered-input" type="number" min="0" max="900" step="50" oninput="onMreEconomyFieldInput()"
+                    class="w-full px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold text-rose-200" />
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">상태</span>
+                  <select id="mre-dorcas-status-select" onchange="onMreEconomyFieldInput()"
+                    class="w-full px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold text-white">
+                    <option value="active">도움 필요 (active)</option>
+                    <option value="healed">치유 완료 (healed)</option>
+                  </select>
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">누적 치유 완료 회수</span>
+                  <input id="mre-dorcas-completed-input" type="number" min="0" max="999" oninput="onMreEconomyFieldInput()"
+                    class="w-full px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold text-white" />
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">회차 번호 (cycle)</span>
+                  <input id="mre-dorcas-cycle-input" type="number" min="1" max="999" oninput="onMreEconomyFieldInput()"
+                    class="w-full px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold text-white" />
+                </label>
+              </div>
+            </div>
+
+            <!-- 농사 · 잔치 · 마을 평가 -->
+            <div class="bg-slate-900/80 border border-emerald-400/50 rounded-xl p-3 space-y-2">
+              <h4 class="font-jua text-sm text-emerald-300">🌾 농사 · 🎉 잔치 초청 · ⭐ 마을 평가</h4>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">농사 현재 단계</span>
+                  <select id="mre-farm-step-select" onchange="onMreEconomyFieldInput()"
+                    class="w-full px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold text-white">
+                    <option value="0">1단계: 돌 골라내기</option>
+                    <option value="1">2단계: 넝쿨 치우기</option>
+                    <option value="2">3단계: 씨앗 심기</option>
+                    <option value="3">4단계: 우물 물주기</option>
+                    <option value="4">5단계: 자람/수확</option>
+                  </select>
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">농사 누적 수확 회수 (cycle)</span>
+                  <input id="mre-farm-cycle-input" type="number" min="0" max="999" oninput="onMreEconomyFieldInput()"
+                    class="w-full px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold text-white" />
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">잔치집 이웃 초청 횟수</span>
+                  <input id="mre-feast-invite-input" type="number" min="0" max="999" oninput="onMreEconomyFieldInput()"
+                    class="w-full px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold text-white" />
+                </label>
+                <label class="space-y-1">
+                  <span class="text-[11px] text-slate-400">상점 진열 평가 점수 (0~30)</span>
+                  <input id="mre-rating-score-input" type="number" min="0" max="30" oninput="onMreEconomyFieldInput()"
+                    class="w-full px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-bold text-white" />
+                </label>
+              </div>
+              <div id="mre-rating-preview" class="text-[11px] text-amber-200 font-bold"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 탭 3: 참여 대원 · 가방 -->
+        <div id="mre-tab-members" class="hidden space-y-3">
+          <div class="bg-slate-900/80 border border-emerald-500/40 rounded-xl p-3 space-y-2">
+            <h4 class="font-jua text-sm text-emerald-300">🟢 현재 실시간 접속 중 대원</h4>
+            <div id="mre-online-players-list" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-jua text-sm text-amber-300">👷 참여 대원 기여 원장 · 가방 현황</h4>
+              <span class="text-[11px] text-slate-400">테스트 계정을 제거하려면 삭제를 누른 뒤 저장하세요(자동으로 <code>epoch + 1</code> 반영).</span>
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-slate-700">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-800 text-slate-300">
+                  <tr>
+                    <th class="p-2">대원 이름 (키)</th>
+                    <th class="p-2">건축 (나무/돌)</th>
+                    <th class="p-2">납품 / 판매</th>
+                    <th class="p-2">성전 · 도르가 헌금</th>
+                    <th class="p-2">활동 수</th>
+                    <th class="p-2">가방 보유 자원</th>
+                    <th class="p-2 text-center">삭제</th>
+                  </tr>
+                </thead>
+                <tbody id="mre-members-tbody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 탭 4: 마을 소식 · 선생님 공지 -->
+        <div id="mre-tab-news" class="hidden space-y-3">
+          <div class="bg-slate-900/80 border border-indigo-400/50 rounded-xl p-3 space-y-2">
+            <h4 class="font-jua text-sm text-indigo-300">📢 선생님 공지 올리기 (마을 중앙 게시판 · 마을 일지 즉시 반영)</h4>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="mre-notice-icon" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white">
+                <option value="📢">📢 공지</option>
+                <option value="🎉">🎉 축하</option>
+                <option value="🙏">🙏 말씀</option>
+                <option value="✨">✨ 응원</option>
+                <option value="🎁">🎁 선물</option>
+              </select>
+              <input id="mre-notice-text" type="text" maxlength="120" placeholder="예: 어린이부 친구들 오늘도 사랑하고 축복해요!"
+                onkeydown="if(event.key==='Enter') postAdminNoticeToMpRoom()"
+                class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs text-white" />
+              <button type="button" onclick="postAdminNoticeToMpRoom()" class="mc-btn px-3.5 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-jua text-xs">
+                📢 즉시 공지 올리기
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-jua text-sm text-amber-300">📰 실시간 마을 소식 피드</h4>
+              <button type="button" onclick="mreClearAllNews()" class="mc-btn px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-bold">🧹 소식 전체 비우기</button>
+            </div>
+            <div id="mre-news-list" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 모달 하단 저장 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="mre-save-status" class="text-xs text-amber-200 font-bold"></span>
+          <label class="inline-flex items-center gap-1.5 text-[11px] text-cyan-200 cursor-pointer">
+            <input id="mre-force-epoch" type="checkbox" onchange="updateMreEpochHint()" class="accent-cyan-400" />
+            <span>강제 동기화(<code>epoch + 1</code>)로 접속 기기 즉시 덮어쓰기</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="mreResetWholeRoomFromModal()" class="mc-btn px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold">🔄 방 초기화</button>
+          <button type="button" onclick="closeMpRoomEditorModal()" class="mc-btn px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold">취소</button>
+          <button id="mre-save-btn" type="button" onclick="saveMpRoomFromEditor()" class="mc-btn px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-jua text-sm">
+            💾 클라우드에 저장
           </button>
         </div>
       </div>
@@ -882,7 +1238,7 @@ function doPost(e) {
     </div>
   </div>
 
-  <script src="game_catalog.js?v=5.2.1"></script>
+  <script src="game_catalog.js?v=5.3.0"></script>
   <script>
     const ADMIN_PASSWORD = '3412';
     const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxAcGwFLUxFM-BLZGQpUjWMRhQklklXFXdGILvD-SbMgvGulElPgJ0ynyabd-tsC5ex/exec';
@@ -1190,7 +1546,7 @@ function doPost(e) {
       { key: 'senior', label: '🍎 소년반' }
     ];
 
-    const ADMIN_GAME_VERSION = '5.2.1';
+    const ADMIN_GAME_VERSION = '5.3.0';
     (function syncAdminVersionBadges() {
       const label = 'v' + ADMIN_GAME_VERSION;
       const b1 = document.getElementById('admin-version-badge');
@@ -1245,6 +1601,7 @@ function doPost(e) {
       syncCatalogStatusBanner();
       renderStageLauncher();
       fetchSheetRecords();
+      if (typeof fetchMpRooms === 'function') fetchMpRooms();
     }
 
     function renderStageLauncher() {
@@ -2448,6 +2805,1367 @@ function doPost(e) {
       a.href = url;
       const kstDate = formatKoreanTime(Date.now()).slice(0, 10);
       a.download = `출발탐험대_플레이기록_${kstDate}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // [섹션 B-2] 온라인 멀티플레이 마을(방) 진행상황 · 마을 일지 관리 (Firebase REST)
+    // =========================================================================
+    const ADMIN_MP_HAS_NIGHT_BRAZIERS = false;
+    const ADMIN_MP_DEFAULT_FIREBASE_URL = 'https://gwangneung-bible-game-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const ADMIN_MP_DEFAULT_ROOM = '광릉내 어린이';
+    const ADMIN_MP_KNOWN_ROOMS_KEY = 'bible_admin_mp_known_rooms_v1';
+    const ADMIN_MP_PLAYER_ACTIVE_MS = 35000;
+    const ADMIN_MP_TEMPLE_TARGET = 3000;
+    const ADMIN_MP_TEMPLE_STEP = 100;
+    const ADMIN_MP_TEMPLE_MAX_STAGE = 30;
+    const ADMIN_MP_DORCAS_TARGET = 900;
+
+    const ADMIN_MP_PROJECTS = [
+      { id: 'rock_house', name: '반석 위의 집', icon: '🏗️', woodReq: 20, stoneReq: 20, maxStage: 5 },
+      { id: 'shop_milk',  name: '양젖 가게',   icon: '🥛', woodReq: 8,  stoneReq: 6,  maxStage: 3 },
+      { id: 'shop_fish',  name: '생선 가게',   icon: '🐟', woodReq: 8,  stoneReq: 6,  maxStage: 3 },
+      { id: 'shop_grain', name: '곡물 가게',   icon: '🌾', woodReq: 8,  stoneReq: 6,  maxStage: 3 },
+      { id: 'shop_cloth', name: '옷가게',      icon: '👕', woodReq: 8,  stoneReq: 6,  maxStage: 3 }
+    ];
+    const ADMIN_MP_GOODS = {
+      milk:  { name: '양젖',   icon: '🥛', price: 12, nightPrice: 12 },
+      fish:  { name: '물고기', icon: '🐟', price: 22, nightPrice: 22 },
+      wheat: { name: '밀단',   icon: '🌾', price: 45, nightPrice: 45 },
+      wool:  { name: '양털',   icon: '🧶', price: 14, nightPrice: 14 }
+    };
+    const ADMIN_MP_DECORS = [
+      ...(ADMIN_MP_HAS_NIGHT_BRAZIERS ? [{ id: 'decor_braziers', name: '따뜻한 마을 화로 거리', icon: '🔥', maxSteps: 6, unitCost: 7, cost: 42 }] : []),
+      { id: 'decor_flowers',         name: '갈릴리 테라코타 꽃길', icon: '🌺', maxSteps: 8, unitCost: 5, cost: 40 },
+      { id: 'decor_landmark_tree',   name: '은혜의 거목 랜드마크', icon: '🌳', maxSteps: 6, costs: [10, 10, 20, 10, 10, 10], cost: 70 },
+      { id: 'decor_feast_courtyard', name: '잔치집 앞마당 증축',   icon: '🎉', maxSteps: ADMIN_MP_HAS_NIGHT_BRAZIERS ? 9 : 8, costs: ADMIN_MP_HAS_NIGHT_BRAZIERS ? [15, 15, 15, 20, 10, 15, 10, 10, 15] : [15, 15, 15, 20, 10, 15, 10, 10], cost: ADMIN_MP_HAS_NIGHT_BRAZIERS ? 125 : 110 },
+      { id: 'decor_house_interior',  name: '반석 위의 집 실내 가구', icon: '🛋️', maxSteps: 6, costs: [10, 15, 10, 10, 15, 10], cost: 70 }
+    ];
+    const ADMIN_MP_FOOTPRINTS = [
+      { id: 'rock_house',            name: '반석 위의 집 완공',       icon: '🏗️', kind: 'build' },
+      { id: 'shop_milk',             name: '양젖 가게 완공',           icon: '🥛', kind: 'build' },
+      { id: 'shop_fish',             name: '생선 가게 완공',           icon: '🐟', kind: 'build' },
+      { id: 'shop_grain',            name: '곡물 가게 완공',           icon: '🌾', kind: 'build' },
+      { id: 'shop_cloth',            name: '옷가게 완공',              icon: '👕', kind: 'build' },
+      { id: 'temple',                name: '예루살렘 대성전 완공',     icon: '⛪', kind: 'temple' },
+      { id: 'dorcas',                name: '도르가 사랑 헌금 완수',    icon: '💝', kind: 'dorcas' },
+      ...(ADMIN_MP_HAS_NIGHT_BRAZIERS ? [{ id: 'decor_braziers', name: '따뜻한 마을 화로 거리', icon: '🔥', kind: 'decor' }] : []),
+      { id: 'decor_flowers',         name: '갈릴리 테라코타 꽃길',     icon: '🌺', kind: 'decor' },
+      { id: 'decor_landmark_tree',   name: '은혜의 거목 랜드마크',     icon: '🌳', kind: 'decor' },
+      { id: 'decor_feast_courtyard', name: '잔치집 앞마당 증축',       icon: '🎉', kind: 'decor' },
+      { id: 'decor_house_interior',  name: '반석 위의 집 실내 가구',   icon: '🛋️', kind: 'decor' }
+    ];
+    const ADMIN_MP_RATING_TIERS = [
+      { minScore: 0,  stars: '★☆☆☆☆', title: '새싹 마을' },
+      { minScore: 20, stars: '★★☆☆☆', title: '정다운 마을' },
+      { minScore: 40, stars: '★★★☆☆', title: '활기찬 마을' },
+      { minScore: 60, stars: '★★★★☆', title: '은혜로운 마을' },
+      { minScore: 80, stars: '★★★★★', title: '소문난 복된 마을' }
+    ];
+
+    let allMpRooms = [];
+    let currentMpRoomDraft = null;
+    let currentMpRoomTab = 'journal';
+
+    function resolveMpFirebaseDbUrl() {
+      let url = ADMIN_MP_DEFAULT_FIREBASE_URL;
+      try {
+        const sp = new URLSearchParams(location.search || '');
+        const custom = String(sp.get('mp_fb') || '').trim();
+        if (custom && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(custom)) {
+          url = custom;
+        }
+      } catch (e) {}
+      return url.replace(/\/+$/, '');
+    }
+
+    function loadKnownMpRooms() {
+      const baseList = [ADMIN_MP_DEFAULT_ROOM];
+      try {
+        const raw = localStorage.getItem(ADMIN_MP_KNOWN_ROOMS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            arr.forEach(r => {
+              const clean = String(r || '').trim().slice(0, 16);
+              if (clean && !baseList.includes(clean)) baseList.push(clean);
+            });
+          }
+        }
+      } catch (e) {}
+      return baseList;
+    }
+
+    function rememberKnownMpRoom(roomId) {
+      const clean = String(roomId || '').trim().slice(0, 16);
+      if (!clean) return;
+      const list = loadKnownMpRooms();
+      if (!list.includes(clean)) list.push(clean);
+      try { localStorage.setItem(ADMIN_MP_KNOWN_ROOMS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function forgetKnownMpRoom(roomId) {
+      const clean = String(roomId || '').trim().slice(0, 16);
+      if (!clean || clean === ADMIN_MP_DEFAULT_ROOM) return;
+      const next = loadKnownMpRooms().filter(x => x !== clean);
+      try { localStorage.setItem(ADMIN_MP_KNOWN_ROOMS_KEY, JSON.stringify(next)); } catch (e) {}
+    }
+
+    async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 8000) {
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+      try {
+        return await fetch(url, Object.assign({}, options, ctrl ? { signal: ctrl.signal } : {}));
+      } finally {
+        if (tid) clearTimeout(tid);
+      }
+    }
+
+    function calcMpDecorSpent(decorId, count) {
+      const meta = ADMIN_MP_DECORS.find(d => d.id === decorId);
+      if (!meta) return 0;
+      const c = Math.max(0, Math.min(meta.maxSteps, Math.floor(Number(count) || 0)));
+      if (Array.isArray(meta.costs)) {
+        let sum = 0;
+        for (let i = 0; i < c; i++) sum += (meta.costs[i] || 0);
+        return sum;
+      }
+      return c * (meta.unitCost || 0);
+    }
+
+    function clonePlain(obj, fallback) {
+      try { return JSON.parse(JSON.stringify(obj === undefined ? fallback : obj)); } catch (e) { return fallback; }
+    }
+
+    function summarizeMpRoomSnapshot(roomId, rawData) {
+      const data = (rawData && typeof rawData === 'object') ? rawData : {};
+      const epoch = Math.max(0, Number(data.meta && data.meta.resetEpoch !== undefined ? data.meta.resetEpoch : data.resetEpoch) || 0);
+      const adminBonusTalents = Number.isFinite(Number(data.meta && data.meta.adminBonusTalents)) ? Math.round(Number(data.meta.adminBonusTalents)) : 0;
+
+      const contribsRaw = (data.contribs && typeof data.contribs === 'object') ? data.contribs : {};
+      const contribList = [];
+      let totalEarned = 0;
+      let rawOffered = 0;
+      let rawDorcasOffered = 0;
+      let spentOnSeeds = 0;
+      let spentOnFeast = 0;
+      const buildSums = {};
+      ADMIN_MP_PROJECTS.forEach(p => { buildSums[p.id] = { wood: 0, stone: 0 }; });
+
+      let latestActivityTs = Number(data.meta && data.meta.ts) || 0;
+      Object.keys(contribsRaw).forEach(ck => {
+        const rec = contribsRaw[ck];
+        if (!rec || typeof rec !== 'object') return;
+        const recEp = Number(rec.resetEpoch) || 0;
+        if (recEp !== epoch) return;
+        if (Number(rec.updatedAt) > latestActivityTs) latestActivityTs = Number(rec.updatedAt);
+
+        let userWood = 0, userStone = 0;
+        ADMIN_MP_PROJECTS.forEach(p => {
+          const b = rec.builds && rec.builds[p.id];
+          const w = Math.max(0, Number(b && b.wood) || 0);
+          const s = Math.max(0, Number(b && b.stone) || 0);
+          buildSums[p.id].wood += w;
+          buildSums[p.id].stone += s;
+          userWood += w;
+          userStone += s;
+        });
+
+        let userDel = 0, userSold = 0;
+        Object.keys(ADMIN_MP_GOODS).forEach(gid => {
+          const gm = ADMIN_MP_GOODS[gid];
+          const del = Math.max(0, Number(rec.delivered && rec.delivered[gid]) || 0);
+          const sol = Math.min(del, Math.max(0, Number(rec.sold && rec.sold[gid]) || 0));
+          const solNight = Math.min(sol, Math.max(0, Number(rec.soldNight && rec.soldNight[gid]) || 0));
+          const solDay = sol - solNight;
+          totalEarned += solDay * gm.price + solNight * gm.nightPrice;
+          userDel += del;
+          userSold += sol;
+        });
+
+        const off = Math.max(0, Number(rec.offeredTalents) || 0);
+        const doff = Math.max(0, Number(rec.offeredDorcas) || 0);
+        const ss = Math.max(0, Number(rec.spentOnSeeds) || 0);
+        const sf = Math.max(0, Number(rec.spentOnFeast) || 0);
+        rawOffered += off;
+        rawDorcasOffered += doff;
+        spentOnSeeds += ss;
+        spentOnFeast += sf;
+
+        const actSum = rec.actions && typeof rec.actions === 'object'
+          ? Object.values(rec.actions).reduce((a, v) => a + (Number(v) || 0), 0)
+          : 0;
+
+        contribList.push({
+          key: ck,
+          name: String(rec.name || ck),
+          wood: userWood,
+          stone: userStone,
+          delivered: userDel,
+          sold: userSold,
+          offeredTalents: off,
+          offeredDorcas: doff,
+          actionsCount: actSum,
+          updatedAt: Number(rec.updatedAt) || 0
+        });
+      });
+
+      const builds = {};
+      ADMIN_MP_PROJECTS.forEach(p => {
+        const w = Math.min(p.woodReq, buildSums[p.id].wood);
+        const s = Math.min(p.stoneReq, buildSums[p.id].stone);
+        const completed = (w >= p.woodReq && s >= p.stoneReq);
+        const total = w + s;
+        const pct = Math.min(100, Math.round((total / (p.woodReq + p.stoneReq)) * 100));
+        let stage = 0;
+        if (p.id === 'rock_house') {
+          stage = completed ? 5 : (total >= 32 ? 4 : (total >= 22 ? 3 : (total >= 12 ? 2 : (total >= 4 ? 1 : 0))));
+        } else {
+          stage = completed ? 3 : (pct >= 68 ? 2 : (pct >= 22 ? 1 : 0));
+        }
+        builds[p.id] = { wood: w, stone: s, woodReq: p.woodReq, stoneReq: p.stoneReq, pct, stage, completed };
+      });
+
+      const decorsRaw = (data.decorations && typeof data.decorations === 'object') ? data.decorations : {};
+      const decors = {};
+      let spentOnDecor = 0;
+      let totalDecorCount = 0;
+      let totalDecorMax = 0;
+      ADMIN_MP_DECORS.forEach(d => {
+        const rawD = decorsRaw[d.id];
+        const cnt = (rawD && typeof rawD === 'object')
+          ? (typeof rawD.count === 'number' ? Math.max(0, Math.min(d.maxSteps, Math.floor(rawD.count))) : d.maxSteps)
+          : 0;
+        decors[d.id] = { count: cnt, maxSteps: d.maxSteps, completed: cnt >= d.maxSteps };
+        spentOnDecor += calcMpDecorSpent(d.id, cnt);
+        totalDecorCount += cnt;
+        totalDecorMax += d.maxSteps;
+      });
+      if (!ADMIN_MP_HAS_NIGHT_BRAZIERS && decorsRaw.decor_braziers && typeof decorsRaw.decor_braziers === 'object') {
+        const bc = typeof decorsRaw.decor_braziers.count === 'number' ? Math.max(0, Math.min(6, Math.floor(decorsRaw.decor_braziers.count))) : 6;
+        spentOnDecor += bc * 7;
+      }
+
+      const eventRewardTalents = Math.max(0, Number(data.randomEvent && data.randomEvent.totalRewardTalents) || 0);
+      totalEarned += eventRewardTalents;
+      const availableTalents = Math.max(0, totalEarned + adminBonusTalents - rawOffered - rawDorcasOffered - spentOnDecor - spentOnSeeds - spentOnFeast);
+      const offeredToTemple = Math.min(ADMIN_MP_TEMPLE_TARGET, rawOffered);
+      const templeStage = (offeredToTemple >= ADMIN_MP_TEMPLE_TARGET)
+        ? ADMIN_MP_TEMPLE_MAX_STAGE
+        : (offeredToTemple > 0 ? Math.min(ADMIN_MP_TEMPLE_MAX_STAGE - 1, Math.floor(offeredToTemple / ADMIN_MP_TEMPLE_STEP) + 1) : 0);
+      const templeCompleted = offeredToTemple >= ADMIN_MP_TEMPLE_TARGET;
+
+      const drRaw = (data.dorcas && typeof data.dorcas === 'object' && (Number(data.dorcas.resetEpoch) || 0) === epoch) ? data.dorcas : {};
+      const dorcasHealed = drRaw.status === 'healed';
+      const dorcasCycleOffered = dorcasHealed
+        ? ADMIN_MP_DORCAS_TARGET
+        : Math.min(ADMIN_MP_DORCAS_TARGET, Math.max(0, rawDorcasOffered - (Number(drRaw.cycleStartOffered) || 0)));
+      const dorcasCompletedCount = Math.max(0, Number(drRaw.completedCount) || 0);
+
+      const fpRaw = (data.footprints && typeof data.footprints === 'object') ? data.footprints : {};
+      const footprints = {};
+      ADMIN_MP_FOOTPRINTS.forEach(fp => {
+        if (fpRaw[fp.id] && typeof fpRaw[fp.id] === 'object') {
+          footprints[fp.id] = clonePlain(fpRaw[fp.id], { id: fp.id });
+        } else if (fp.kind === 'build' && builds[fp.id] && builds[fp.id].completed) {
+          footprints[fp.id] = { id: fp.id, completedAt: latestActivityTs || Date.now(), completedBy: '마을 친구들' };
+        } else if (fp.kind === 'temple' && templeCompleted) {
+          footprints[fp.id] = { id: 'temple', completedAt: latestActivityTs || Date.now(), completedBy: '마을 친구들' };
+        } else if (fp.kind === 'decor' && decors[fp.id] && decors[fp.id].completed) {
+          footprints[fp.id] = { id: fp.id, completedAt: latestActivityTs || Date.now(), completedBy: '마을 친구들' };
+        }
+      });
+      const fpUnlockedCount = ADMIN_MP_FOOTPRINTS.filter(fp => Boolean(footprints[fp.id])).length;
+
+      const now = Date.now();
+      const playersRaw = (data.players && typeof data.players === 'object') ? data.players : {};
+      const activePlayers = Object.keys(playersRaw).map(pid => playersRaw[pid]).filter(p => p && typeof p === 'object' && (now - (Number(p.ts) || 0)) <= ADMIN_MP_PLAYER_ACTIVE_MS);
+
+      const rtRaw = (data.rating && typeof data.rating === 'object' && (Number(data.rating.resetEpoch) || 0) === epoch) ? data.rating : {};
+      const stockScore = Math.max(0, Math.min(30, Number(rtRaw.stockScore) || 0));
+      const dorcasScore = Math.min(20, Math.max(dorcasCompletedCount * 20, Math.round((dorcasCycleOffered / ADMIN_MP_DORCAS_TARGET) * 20)));
+      const buildCompletedCnt = ADMIN_MP_PROJECTS.filter(p => builds[p.id].completed).length;
+      const decorCompletedCnt = ADMIN_MP_DECORS.filter(d => decors[d.id].completed).length;
+      const buildDecorScore = Math.min(30, buildCompletedCnt * 4 + decorCompletedCnt * 2);
+      const templeRatingScore = Math.min(20, Math.round((offeredToTemple / ADMIN_MP_TEMPLE_TARGET) * 20));
+      const ratingTotalScore = Math.min(100, Math.round(stockScore + dorcasScore + buildDecorScore + templeRatingScore));
+      let ratingTier = ADMIN_MP_RATING_TIERS[0];
+      ADMIN_MP_RATING_TIERS.forEach(t => { if (ratingTotalScore >= t.minScore) ratingTier = t; });
+
+      const farmRaw = (data.farm && typeof data.farm === 'object' && (Number(data.farm.resetEpoch) || 0) === epoch) ? data.farm : {};
+      const feastRaw = (data.feastParty && typeof data.feastParty === 'object' && (Number(data.feastParty.resetEpoch) || 0) === epoch) ? data.feastParty : {};
+
+      const newsRaw = data.news;
+      const newsList = Array.isArray(newsRaw)
+        ? newsRaw.filter(Boolean).map((n, i) => Object.assign({ _fbKey: String(i) }, n))
+        : (newsRaw && typeof newsRaw === 'object'
+            ? Object.keys(newsRaw).filter(k => newsRaw[k]).map(k => Object.assign({ _fbKey: k }, newsRaw[k]))
+            : []);
+      newsList.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+      if (newsList.length && Number(newsList[0].ts) > latestActivityTs) latestActivityTs = Number(newsList[0].ts);
+
+      return {
+        roomId,
+        rawData: data,
+        hasCloudRecord: Boolean(rawData && typeof rawData === 'object' && Object.keys(rawData).length > 0),
+        epoch,
+        adminBonusTalents,
+        builds,
+        decors,
+        totalDecorCount,
+        totalDecorMax,
+        footprints,
+        fpUnlockedCount,
+        fpTotalCount: ADMIN_MP_FOOTPRINTS.length,
+        totalEarned,
+        rawOffered,
+        offeredToTemple,
+        templeStage,
+        templeCompleted,
+        rawDorcasOffered,
+        dorcasCycleOffered,
+        dorcasStatus: dorcasHealed ? 'healed' : 'active',
+        dorcasCycle: Math.max(1, Number(drRaw.cycle) || 1),
+        dorcasCompletedCount,
+        spentOnDecor,
+        spentOnSeeds,
+        spentOnFeast,
+        availableTalents,
+        farmCycle: Math.max(0, Number(farmRaw.cycle) || 0),
+        farmStep: Math.max(0, Math.min(4, Number(farmRaw.step) || 0)),
+        feastInviteCount: Math.max(0, Number(feastRaw.inviteCount) || 0),
+        stockScore,
+        ratingTotalScore,
+        ratingTier,
+        activePlayers,
+        contribList,
+        bagsRaw: (data.bags && typeof data.bags === 'object') ? data.bags : {},
+        newsList,
+        latestActivityTs
+      };
+    }
+
+    async function fetchMpRooms() {
+      const base = resolveMpFirebaseDbUrl();
+      const tbody = document.getElementById('mp-rooms-tbody');
+      const banner = document.getElementById('mp-rooms-rule-banner');
+      const dbBadge = document.getElementById('mp-rooms-db-badge');
+      if (dbBadge) dbBadge.textContent = base.replace(/^https?:\/\//, '');
+      if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">온라인 마을 데이터를 불러오는 중...</td></tr>`;
+
+      const roomMap = new Map();
+      let rootRestricted = false;
+      try {
+        const res = await fetchJsonWithTimeout(`${base}/mp_rooms.json`, {}, 8000);
+        if (res.status === 401 || res.status === 403) {
+          rootRestricted = true;
+        } else if (res.ok) {
+          const payload = await res.json();
+          if (payload && typeof payload === 'object') {
+            Object.keys(payload).forEach(encKey => {
+              let roomId = encKey;
+              try { roomId = decodeURIComponent(encKey); } catch (e) {}
+              roomId = String(roomId || '').trim();
+              if (!roomId) return;
+              roomMap.set(roomId, payload[encKey]);
+              rememberKnownMpRoom(roomId);
+            });
+          }
+        }
+      } catch (e) {
+        rootRestricted = true;
+      }
+
+      if (banner) banner.classList.toggle('hidden', !rootRestricted);
+
+      const known = loadKnownMpRooms();
+      for (const rId of known) {
+        if (roomMap.has(rId)) continue;
+        try {
+          const rKey = encodeURIComponent(rId);
+          const res = await fetchJsonWithTimeout(`${base}/mp_rooms/${rKey}.json`, {}, 5000);
+          if (res.ok) {
+            const d = await res.json();
+            if (d || rId === ADMIN_MP_DEFAULT_ROOM) roomMap.set(rId, d || {});
+          }
+        } catch (e) {
+          if (rId === ADMIN_MP_DEFAULT_ROOM) roomMap.set(rId, {});
+        }
+      }
+
+      if (!roomMap.has(ADMIN_MP_DEFAULT_ROOM)) {
+        roomMap.set(ADMIN_MP_DEFAULT_ROOM, {});
+      }
+
+      allMpRooms = Array.from(roomMap.entries()).map(([rId, d]) => summarizeMpRoomSnapshot(rId, d));
+      allMpRooms.sort((a, b) => {
+        if (b.activePlayers.length !== a.activePlayers.length) return b.activePlayers.length - a.activePlayers.length;
+        if (b.fpUnlockedCount !== a.fpUnlockedCount) return b.fpUnlockedCount - a.fpUnlockedCount;
+        return (b.latestActivityTs || 0) - (a.latestActivityTs || 0);
+      });
+
+      updateMpRoomsStats();
+      renderMpRoomsTable();
+    }
+
+    function updateMpRoomsStats() {
+      document.getElementById('stat-mp-rooms-count').textContent = `${allMpRooms.length}개`;
+      const onlineTotal = allMpRooms.reduce((s, r) => s + r.activePlayers.length, 0);
+      document.getElementById('stat-mp-online-now').textContent = `${onlineTotal}명`;
+      const fpSum = allMpRooms.reduce((s, r) => s + r.fpUnlockedCount, 0);
+      document.getElementById('stat-mp-fp-total').textContent = `${fpSum}개`;
+      const templeSum = allMpRooms.reduce((s, r) => s + r.offeredToTemple, 0);
+      document.getElementById('stat-mp-temple-total').textContent = `🪙 ${templeSum.toLocaleString('ko-KR')}`;
+    }
+
+    function renderMpRoomsTable() {
+      const tbody = document.getElementById('mp-rooms-tbody');
+      if (!tbody) return;
+      const q = (document.getElementById('mp-room-filter-q')?.value || '').trim().toLowerCase();
+      const fType = document.getElementById('mp-room-filter-type')?.value || 'all';
+
+      const filtered = allMpRooms.filter(r => {
+        if (q) {
+          const hay = (r.roomId + ' ' + r.contribList.map(c => c.name).join(' ') + ' ' + r.activePlayers.map(p => p.name || '').join(' ')).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (fType === 'online' && r.activePlayers.length === 0) return false;
+        if (fType === 'temple_done' && !r.templeCompleted) return false;
+        if (fType === 'has_fp' && r.fpUnlockedCount === 0) return false;
+        if (fType === 'empty' && (r.fpUnlockedCount > 0 || r.contribList.length > 0)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">조건에 맞는 온라인 마을이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const fpPct = Math.round((r.fpUnlockedCount / r.fpTotalCount) * 100);
+        const buildBadges = ADMIN_MP_PROJECTS.map(p => {
+          const b = r.builds[p.id];
+          return `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${b.completed ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-slate-800 border-slate-600 text-slate-300'}">${p.icon}${b.completed ? '완' : b.pct + '%'}</span>`;
+        }).join(' ');
+        const lastStr = r.latestActivityTs > 0 ? formatKoreanTime(r.latestActivityTs) : '기록 없음';
+        const onlineBadge = r.activePlayers.length > 0
+          ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 text-[10px] font-bold">🟢 ${r.activePlayers.length}명</span>`
+          : `<span class="px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400 text-[10px]">오프라인</span>`;
+        const safeIdAttr = JSON.stringify(r.roomId).replace(/"/g, '&quot;');
+        return `
+        <tr class="hover:bg-slate-800/60 align-top">
+          <td class="p-3">
+            <div class="font-jua text-sm text-white">${escapeHtml(r.roomId)}</div>
+            <div class="flex flex-wrap items-center gap-1 mt-1">
+              ${onlineBadge}
+              <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300">ep.${r.epoch}</span>
+            </div>
+          </td>
+          <td class="p-3">
+            <div class="font-bold text-amber-200">📖 ${r.fpUnlockedCount} / ${r.fpTotalCount}</div>
+            <div class="w-24 h-1.5 rounded-full bg-slate-800 overflow-hidden mt-1">
+              <div class="h-full bg-amber-400" style="width:${fpPct}%"></div>
+            </div>
+          </td>
+          <td class="p-3 max-w-[210px]">
+            <div class="flex flex-wrap gap-1">${buildBadges}</div>
+          </td>
+          <td class="p-3 space-y-0.5 whitespace-nowrap">
+            <div class="text-amber-300 font-bold">🪙 ${r.availableTalents.toLocaleString('ko-KR')}${r.adminBonusTalents ? ` <span class="text-[10px] text-cyan-300">(관리+${r.adminBonusTalents})</span>` : ''}</div>
+            <div class="text-yellow-200">⛪ 성전 ${r.templeStage}/30 (${r.offeredToTemple.toLocaleString('ko-KR')})</div>
+            <div class="text-rose-200">💝 도르가 ${r.dorcasCompletedCount}회 (${r.dorcasCycleOffered}/900)</div>
+          </td>
+          <td class="p-3 whitespace-nowrap space-y-0.5">
+            <div class="text-pink-200 font-bold">🎨 ${r.totalDecorCount} / ${r.totalDecorMax}단계</div>
+            <div class="text-amber-200 text-[11px]">${r.ratingTier.stars} (${r.ratingTotalScore}점)</div>
+          </td>
+          <td class="p-3">
+            <div class="text-slate-200 font-bold">👷 ${r.contribList.length}명 · 📰 ${r.newsList.length}건</div>
+            <div class="text-[11px] text-slate-400 font-mono mt-0.5">${escapeHtml(lastStr)}</div>
+          </td>
+          <td class="p-3 text-center whitespace-nowrap">
+            <div class="flex flex-wrap items-center justify-center gap-1">
+              <button type="button" onclick="openMpRoomEditorModal(${safeIdAttr})" class="mc-btn px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-jua text-[11px]">📖 상세/수정</button>
+              <button type="button" onclick="enterMpRoomFromAdmin(${safeIdAttr})" class="mc-btn px-2 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-jua text-[11px]">🌐 입장</button>
+              <button type="button" onclick="resetMpRoomFromAdmin(${safeIdAttr})" class="mc-btn px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-jua text-[11px]">🔄 초기화</button>
+              <button type="button" onclick="deleteMpRoomFromAdmin(${safeIdAttr})" class="mc-btn px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-jua text-[11px]">🗑️ 삭제</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function openOrInspectMpRoomByInput() {
+      const inp = document.getElementById('mp-room-direct-input');
+      const roomId = (inp ? inp.value.trim() : '').slice(0, 16) || ADMIN_MP_DEFAULT_ROOM;
+      rememberKnownMpRoom(roomId);
+      const statusEl = document.getElementById('mp-rooms-action-status');
+      if (statusEl) statusEl.textContent = `🔍 '${roomId}' 방 클라우드 조회 중...`;
+      await openMpRoomEditorModal(roomId);
+      await fetchMpRooms();
+    }
+
+    function enterMpRoomFromAdmin(roomId) {
+      const inp = document.getElementById('admin-mp-room-name');
+      if (inp) inp.value = roomId || ADMIN_MP_DEFAULT_ROOM;
+      jumpToMultiplayerMap(true);
+    }
+
+    async function openMpRoomEditorModal(roomId) {
+      const cleanId = String(roomId || ADMIN_MP_DEFAULT_ROOM).trim().slice(0, 16) || ADMIN_MP_DEFAULT_ROOM;
+      rememberKnownMpRoom(cleanId);
+      const base = resolveMpFirebaseDbUrl();
+      let freshRaw = null;
+      try {
+        const res = await fetchJsonWithTimeout(`${base}/mp_rooms/${encodeURIComponent(cleanId)}.json`, {}, 6000);
+        if (res.ok) freshRaw = await res.json();
+      } catch (e) {}
+
+      const existing = allMpRooms.find(r => r.roomId === cleanId);
+      const summary = summarizeMpRoomSnapshot(cleanId, freshRaw || (existing ? existing.rawData : {}));
+
+      const buildTargets = {};
+      ADMIN_MP_PROJECTS.forEach(p => {
+        buildTargets[p.id] = { wood: summary.builds[p.id].wood, stone: summary.builds[p.id].stone };
+      });
+      const decorTargets = {};
+      ADMIN_MP_DECORS.forEach(d => {
+        decorTargets[d.id] = summary.decors[d.id].count;
+      });
+      const fpTargets = {};
+      ADMIN_MP_FOOTPRINTS.forEach(fp => {
+        fpTargets[fp.id] = summary.footprints[fp.id] ? clonePlain(summary.footprints[fp.id], { id: fp.id }) : null;
+      });
+
+      currentMpRoomDraft = {
+        roomId: cleanId,
+        rawData: clonePlain(summary.rawData, {}),
+        origEpoch: summary.epoch,
+        origRawOffered: summary.rawOffered,
+        origRawDorcasOffered: summary.rawDorcasOffered,
+        origBuilds: clonePlain(buildTargets, {}),
+        origDecors: clonePlain(decorTargets, {}),
+        origFootprints: clonePlain(fpTargets, {}),
+        origFarm: { cycle: summary.farmCycle, step: summary.farmStep },
+        origFeastInviteCount: summary.feastInviteCount,
+        origDorcas: {
+          cycleOffered: summary.dorcasCycleOffered,
+          status: summary.dorcasStatus,
+          completedCount: summary.dorcasCompletedCount,
+          cycle: summary.dorcasCycle
+        },
+        origStockScore: summary.stockScore,
+        origAdminBonusTalents: summary.adminBonusTalents,
+        origNewsCount: summary.newsList.length,
+        contribsObj: clonePlain(summary.rawData && summary.rawData.contribs ? summary.rawData.contribs : {}, {}),
+        deletedContribKeys: [],
+        buildTargets,
+        decorTargets,
+        fpTargets,
+        templeOffered: summary.rawOffered,
+        adminBonusTalents: summary.adminBonusTalents,
+        dorcasCycleOffered: summary.dorcasCycleOffered,
+        dorcasStatus: summary.dorcasStatus,
+        dorcasCompletedCount: summary.dorcasCompletedCount,
+        dorcasCycle: summary.dorcasCycle,
+        farmCycle: summary.farmCycle,
+        farmStep: summary.farmStep,
+        feastInviteCount: summary.feastInviteCount,
+        stockScore: summary.stockScore,
+        activePlayers: clonePlain(summary.activePlayers, []),
+        bagsObj: clonePlain(summary.bagsRaw, {}),
+        newsList: clonePlain(summary.newsList, []),
+        newsDirty: false,
+        baseline: summary
+      };
+
+      document.getElementById('mre-room-title').textContent = `${cleanId} · 마을 관리`;
+      document.getElementById('mre-epoch-badge').textContent = `epoch ${summary.epoch}`;
+      document.getElementById('mre-online-badge').textContent = `🟢 ${summary.activePlayers.length}명 접속중`;
+      document.getElementById('mre-force-epoch').checked = false;
+      document.getElementById('mre-save-status').textContent = '';
+
+      document.getElementById('mre-admin-bonus-input').value = currentMpRoomDraft.adminBonusTalents;
+      document.getElementById('mre-temple-offered-input').value = currentMpRoomDraft.templeOffered;
+      document.getElementById('mre-dorcas-offered-input').value = currentMpRoomDraft.dorcasCycleOffered;
+      document.getElementById('mre-dorcas-status-select').value = currentMpRoomDraft.dorcasStatus;
+      document.getElementById('mre-dorcas-completed-input').value = currentMpRoomDraft.dorcasCompletedCount;
+      document.getElementById('mre-dorcas-cycle-input').value = currentMpRoomDraft.dorcasCycle;
+      document.getElementById('mre-farm-step-select').value = String(currentMpRoomDraft.farmStep);
+      document.getElementById('mre-farm-cycle-input').value = currentMpRoomDraft.farmCycle;
+      document.getElementById('mre-feast-invite-input').value = currentMpRoomDraft.feastInviteCount;
+      document.getElementById('mre-rating-score-input').value = currentMpRoomDraft.stockScore;
+
+      renderMreAllTabs();
+      switchMpRoomEditorTab('journal');
+      document.getElementById('mp-room-editor-modal').classList.remove('hidden');
+    }
+
+    function closeMpRoomEditorModal() {
+      const m = document.getElementById('mp-room-editor-modal');
+      if (m) m.classList.add('hidden');
+      currentMpRoomDraft = null;
+    }
+
+    function switchMpRoomEditorTab(tab) {
+      currentMpRoomTab = tab;
+      ['journal', 'economy', 'members', 'news'].forEach(t => {
+        const panel = document.getElementById(`mre-tab-${t}`);
+        const btn = document.getElementById(`mre-tab-btn-${t}`);
+        const active = (t === tab);
+        if (panel) panel.classList.toggle('hidden', !active);
+        if (btn) {
+          btn.className = active
+            ? 'mc-btn px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-jua text-xs sm:text-sm'
+            : 'mc-btn px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 font-jua text-xs sm:text-sm';
+        }
+      });
+    }
+
+    function computeMreDraftEconomy() {
+      const d = currentMpRoomDraft;
+      if (!d) return { totalEarned: 0, availableTalents: 0, spentOnDecor: 0, templeStage: 0, ratingTotal: 0, ratingTier: ADMIN_MP_RATING_TIERS[0] };
+      let totalEarned = Math.max(0, Number(d.rawData && d.rawData.randomEvent && d.rawData.randomEvent.totalRewardTalents) || 0);
+      let spentOnSeeds = 0, spentOnFeast = 0;
+      const baseDorcasOffset = Math.max(0, d.origRawDorcasOffered - d.origDorcas.cycleOffered);
+      const nextRawDorcas = baseDorcasOffset + Math.max(0, Number(d.dorcasCycleOffered) || 0);
+
+      Object.keys(d.contribsObj || {}).forEach(ck => {
+        const rec = d.contribsObj[ck];
+        if (!rec || (Number(rec.resetEpoch) || 0) !== d.origEpoch) return;
+        if (rec.delivered && rec.sold) {
+          Object.keys(ADMIN_MP_GOODS).forEach(gid => {
+            const gm = ADMIN_MP_GOODS[gid];
+            const del = Math.max(0, Number(rec.delivered[gid]) || 0);
+            const sol = Math.min(del, Math.max(0, Number(rec.sold[gid]) || 0));
+            const sn = Math.min(sol, Math.max(0, Number(rec.soldNight && rec.soldNight[gid]) || 0));
+            totalEarned += (sol - sn) * gm.price + sn * gm.nightPrice;
+          });
+        }
+        spentOnSeeds += Math.max(0, Number(rec.spentOnSeeds) || 0);
+        spentOnFeast += Math.max(0, Number(rec.spentOnFeast) || 0);
+      });
+
+      let spentOnDecor = 0;
+      ADMIN_MP_DECORS.forEach(dm => { spentOnDecor += calcMpDecorSpent(dm.id, d.decorTargets[dm.id]); });
+      if (!ADMIN_MP_HAS_NIGHT_BRAZIERS && d.rawData && d.rawData.decorations && d.rawData.decorations.decor_braziers && typeof d.rawData.decorations.decor_braziers === 'object') {
+        const bc = typeof d.rawData.decorations.decor_braziers.count === 'number' ? Math.max(0, Math.min(6, Math.floor(d.rawData.decorations.decor_braziers.count))) : 6;
+        spentOnDecor += bc * 7;
+      }
+      const rawOffered = Math.max(0, Number(d.templeOffered) || 0);
+      const offeredToTemple = Math.min(ADMIN_MP_TEMPLE_TARGET, rawOffered);
+      const availableTalents = Math.max(0, totalEarned + (Number(d.adminBonusTalents) || 0) - rawOffered - nextRawDorcas - spentOnDecor - spentOnSeeds - spentOnFeast);
+      const templeStage = offeredToTemple >= ADMIN_MP_TEMPLE_TARGET
+        ? ADMIN_MP_TEMPLE_MAX_STAGE
+        : (offeredToTemple > 0 ? Math.min(ADMIN_MP_TEMPLE_MAX_STAGE - 1, Math.floor(offeredToTemple / ADMIN_MP_TEMPLE_STEP) + 1) : 0);
+
+      const buildCompletedCnt = ADMIN_MP_PROJECTS.filter(p => d.buildTargets[p.id].wood >= p.woodReq && d.buildTargets[p.id].stone >= p.stoneReq).length;
+      const decorCompletedCnt = ADMIN_MP_DECORS.filter(dm => (d.decorTargets[dm.id] || 0) >= dm.maxSteps).length;
+      const dorcasScore = Math.min(20, Math.max((Number(d.dorcasCompletedCount) || 0) * 20, Math.round(((Number(d.dorcasCycleOffered) || 0) / ADMIN_MP_DORCAS_TARGET) * 20)));
+      const ratingTotal = Math.min(100, Math.round((Number(d.stockScore) || 0) + dorcasScore + Math.min(30, buildCompletedCnt * 4 + decorCompletedCnt * 2) + Math.min(20, Math.round((offeredToTemple / ADMIN_MP_TEMPLE_TARGET) * 20))));
+      let ratingTier = ADMIN_MP_RATING_TIERS[0];
+      ADMIN_MP_RATING_TIERS.forEach(t => { if (ratingTotal >= t.minScore) ratingTier = t; });
+
+      return { totalEarned, availableTalents, spentOnDecor, spentOnSeeds, spentOnFeast, offeredToTemple, rawOffered, nextRawDorcas, templeStage, ratingTotal, ratingTier };
+    }
+
+    function doesMreDraftNeedEpochBump() {
+      const d = currentMpRoomDraft;
+      if (!d) return false;
+      if (document.getElementById('mre-force-epoch')?.checked) return true;
+      if (d.deletedContribKeys.length > 0) return true;
+      if (d.newsDirty && d.newsList.length < d.origNewsCount) return true;
+      if ((Number(d.templeOffered) || 0) < d.origRawOffered) return true;
+      if ((Number(d.dorcasCycleOffered) || 0) < d.origDorcas.cycleOffered) return true;
+      if ((Number(d.dorcasCompletedCount) || 0) < d.origDorcas.completedCount) return true;
+      if ((Number(d.dorcasCycle) || 1) < d.origDorcas.cycle) return true;
+      if (d.origDorcas.status === 'healed' && d.dorcasStatus === 'active' && d.dorcasCycle <= d.origDorcas.cycle) return true;
+      if ((Number(d.farmCycle) || 0) < d.origFarm.cycle || ((Number(d.farmCycle) || 0) === d.origFarm.cycle && (Number(d.farmStep) || 0) < d.origFarm.step)) return true;
+      if ((Number(d.feastInviteCount) || 0) < d.origFeastInviteCount) return true;
+      if ((Number(d.stockScore) || 0) < d.origStockScore) return true;
+      for (const p of ADMIN_MP_PROJECTS) {
+        if (d.buildTargets[p.id].wood < d.origBuilds[p.id].wood || d.buildTargets[p.id].stone < d.origBuilds[p.id].stone) return true;
+      }
+      for (const dm of ADMIN_MP_DECORS) {
+        if ((d.decorTargets[dm.id] || 0) < (d.origDecors[dm.id] || 0)) return true;
+      }
+      for (const fp of ADMIN_MP_FOOTPRINTS) {
+        if (d.origFootprints[fp.id] && !d.fpTargets[fp.id]) return true;
+      }
+      return false;
+    }
+
+    function updateMreEpochHint() {
+      const statusEl = document.getElementById('mre-save-status');
+      if (!statusEl || !currentMpRoomDraft) return;
+      const bump = doesMreDraftNeedEpochBump();
+      statusEl.textContent = bump
+        ? `⚡ 감소·취소·삭제 항목 포함 → 저장 시 epoch ${currentMpRoomDraft.origEpoch + 1}로 올라가 접속 기기를 즉시 덮어씁니다.`
+        : `☁️ 추가·공지 위주 변경 → 기존 참여자 데이터와 충돌 없이 병합 저장됩니다.`;
+    }
+
+    function syncMreDerivedFootprints() {
+      const d = currentMpRoomDraft;
+      if (!d) return;
+      ADMIN_MP_FOOTPRINTS.forEach(fp => {
+        let done = false;
+        if (fp.kind === 'build') {
+          const p = ADMIN_MP_PROJECTS.find(x => x.id === fp.id);
+          done = Boolean(p && d.buildTargets[p.id].wood >= p.woodReq && d.buildTargets[p.id].stone >= p.stoneReq);
+        } else if (fp.kind === 'temple') {
+          done = (Number(d.templeOffered) || 0) >= ADMIN_MP_TEMPLE_TARGET;
+        } else if (fp.kind === 'dorcas') {
+          done = (Number(d.dorcasCompletedCount) || 0) >= 1 || d.dorcasStatus === 'healed';
+        } else if (fp.kind === 'decor') {
+          const dm = ADMIN_MP_DECORS.find(x => x.id === fp.id);
+          done = Boolean(dm && (d.decorTargets[dm.id] || 0) >= dm.maxSteps);
+        }
+        if (done && !d.fpTargets[fp.id]) {
+          d.fpTargets[fp.id] = { id: fp.id, completedAt: Date.now(), completedBy: '관리자' };
+        } else if (!done && d.fpTargets[fp.id]) {
+          d.fpTargets[fp.id] = null;
+        }
+      });
+    }
+
+    function renderMreAllTabs() {
+      const d = currentMpRoomDraft;
+      if (!d) return;
+      const fpCnt = ADMIN_MP_FOOTPRINTS.filter(fp => Boolean(d.fpTargets[fp.id])).length;
+      document.getElementById('mre-tab-fp-count').textContent = `${fpCnt}/${ADMIN_MP_FOOTPRINTS.length}`;
+      const memberKeys = Object.keys(d.contribsObj || {}).filter(k => (Number(d.contribsObj[k] && d.contribsObj[k].resetEpoch) || 0) === d.origEpoch);
+      document.getElementById('mre-tab-members-count').textContent = `${memberKeys.length}명`;
+      document.getElementById('mre-tab-news-count').textContent = String(d.newsList.length);
+
+      // 1) 일지 발자취 체크리스트
+      const fpGrid = document.getElementById('mre-footprints-grid');
+      fpGrid.innerHTML = ADMIN_MP_FOOTPRINTS.map(fp => {
+        const cur = d.fpTargets[fp.id];
+        const checked = Boolean(cur);
+        const by = cur ? `${escapeHtml(cur.completedBy || '마을 친구들')}${cur.completedAt ? ' · ' + formatKoreanTime(cur.completedAt).slice(5, 16) : ''}` : '미달성';
+        return `
+        <label class="flex items-start gap-2.5 p-2.5 rounded-xl border ${checked ? 'bg-amber-950/50 border-amber-400/70' : 'bg-slate-800/70 border-slate-700'} cursor-pointer">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="mreToggleFootprint('${fp.id}', this.checked)" class="accent-amber-400 mt-1" />
+          <div class="min-w-0">
+            <div class="font-jua text-xs ${checked ? 'text-amber-200' : 'text-slate-300'}">${fp.icon} ${escapeHtml(fp.name)}</div>
+            <div class="text-[10px] text-slate-400 truncate">${by}</div>
+          </div>
+        </label>`;
+      }).join('');
+
+      // 2) 공동 건축 5종
+      const buildsGrid = document.getElementById('mre-builds-grid');
+      buildsGrid.innerHTML = ADMIN_MP_PROJECTS.map(p => {
+        const b = d.buildTargets[p.id];
+        const done = b.wood >= p.woodReq && b.stone >= p.stoneReq;
+        return `
+        <div class="p-2.5 rounded-xl border ${done ? 'bg-emerald-950/40 border-emerald-400/60' : 'bg-slate-800/70 border-slate-700'} space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-jua text-xs text-white">${p.icon} ${p.name}</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="mreSetBuild('${p.id}', ${p.woodReq}, ${p.stoneReq})" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-[10px] font-bold text-white">완공</button>
+              <button type="button" onclick="mreSetBuild('${p.id}', 0, 0)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold text-slate-200">0</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center justify-between gap-1 bg-slate-900/80 px-2 py-1 rounded-lg">
+              <span class="text-amber-200">🪵 나무 (/${p.woodReq})</span>
+              <input type="number" min="0" max="${p.woodReq}" value="${b.wood}" onchange="mreUpdateBuildField('${p.id}', 'wood', this.value)"
+                class="w-14 bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-center font-bold text-white" />
+            </label>
+            <label class="flex items-center justify-between gap-1 bg-slate-900/80 px-2 py-1 rounded-lg">
+              <span class="text-slate-200">🪨 돌 (/${p.stoneReq})</span>
+              <input type="number" min="0" max="${p.stoneReq}" value="${b.stone}" onchange="mreUpdateBuildField('${p.id}', 'stone', this.value)"
+                class="w-14 bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-center font-bold text-white" />
+            </label>
+          </div>
+        </div>`;
+      }).join('');
+
+      // 3) 공방 꾸미기
+      const decorsGrid = document.getElementById('mre-decors-grid');
+      decorsGrid.innerHTML = ADMIN_MP_DECORS.map(dm => {
+        const cnt = d.decorTargets[dm.id] || 0;
+        const done = cnt >= dm.maxSteps;
+        return `
+        <div class="p-2.5 rounded-xl border ${done ? 'bg-pink-950/35 border-pink-400/60' : 'bg-slate-800/70 border-slate-700'} space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-jua text-xs text-white">${dm.icon} ${dm.name} (${cnt}/${dm.maxSteps})</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="mreSetDecor('${dm.id}', ${dm.maxSteps})" class="px-2 py-0.5 rounded bg-pink-600 hover:bg-pink-500 text-[10px] font-bold text-white">완공</button>
+              <button type="button" onclick="mreSetDecor('${dm.id}', 0)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold text-slate-200">0</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="range" min="0" max="${dm.maxSteps}" value="${cnt}" oninput="mreSetDecor('${dm.id}', this.value)" class="flex-1 accent-pink-400" />
+            <input type="number" min="0" max="${dm.maxSteps}" value="${cnt}" onchange="mreSetDecor('${dm.id}', this.value)"
+              class="w-14 bg-slate-900 border border-slate-600 rounded px-1.5 py-0.5 text-center text-xs font-bold text-white" />
+          </div>
+        </div>`;
+      }).join('');
+
+      // 4) 경제 요약 카드
+      const econ = computeMreDraftEconomy();
+      document.getElementById('mre-econ-summary-cards').innerHTML = `
+        <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-slate-400">상점·이벤트 총 수입</div>
+          <div class="font-jua text-lg text-white">🪙 ${econ.totalEarned.toLocaleString('ko-KR')}</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-slate-400">관리자 보너스</div>
+          <div class="font-jua text-lg text-cyan-300">${d.adminBonusTalents >= 0 ? '+' : ''}${d.adminBonusTalents.toLocaleString('ko-KR')}</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-slate-400">꾸미기·씨앗·잔치 지출</div>
+          <div class="font-jua text-lg text-rose-300">-🪙 ${(econ.spentOnDecor + econ.spentOnSeeds + econ.spentOnFeast).toLocaleString('ko-KR')}</div>
+        </div>
+        <div class="bg-slate-900 border border-amber-400/60 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-amber-200">최종 보유 기금</div>
+          <div class="font-jua text-lg text-amber-300">🪙 ${econ.availableTalents.toLocaleString('ko-KR')}</div>
+        </div>`;
+      document.getElementById('mre-available-talents-badge').textContent = `보유: 🪙 ${econ.availableTalents.toLocaleString('ko-KR')}`;
+      document.getElementById('mre-temple-stage-badge').textContent = `${econ.templeStage} / ${ADMIN_MP_TEMPLE_MAX_STAGE}단계`;
+      document.getElementById('mre-dorcas-badge').textContent = `${d.dorcasCycle}회차 · ${d.dorcasStatus === 'healed' ? '치유완료' : '진행중'} (누적 ${d.dorcasCompletedCount}회)`;
+      document.getElementById('mre-rating-preview').textContent = `예상 등급: ${econ.ratingTier.stars} ${econ.ratingTier.title} (${econ.ratingTotal}점 / 100점)`;
+
+      // 5) 참여 대원 & 접속자
+      const onlineEl = document.getElementById('mre-online-players-list');
+      onlineEl.innerHTML = d.activePlayers.length
+        ? d.activePlayers.map(p => `<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold">🟢 ${escapeHtml(p.name || p.id || '탐험대원')}</span>`).join('')
+        : `<span class="text-slate-400">현재 접속 중인 대원이 없습니다.</span>`;
+
+      const memTbody = document.getElementById('mre-members-tbody');
+      if (memberKeys.length === 0) {
+        memTbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">이 세대(epoch ${d.origEpoch})에 기록된 참여 대원이 없습니다.</td></tr>`;
+      } else {
+        memTbody.innerHTML = memberKeys.map(ck => {
+          const rec = d.contribsObj[ck];
+          let w = 0, s = 0, del = 0, sol = 0;
+          ADMIN_MP_PROJECTS.forEach(p => {
+            w += Math.max(0, Number(rec.builds && rec.builds[p.id] && rec.builds[p.id].wood) || 0);
+            s += Math.max(0, Number(rec.builds && rec.builds[p.id] && rec.builds[p.id].stone) || 0);
+          });
+          Object.keys(ADMIN_MP_GOODS).forEach(gid => {
+            del += Math.max(0, Number(rec.delivered && rec.delivered[gid]) || 0);
+            sol += Math.max(0, Number(rec.sold && rec.sold[gid]) || 0);
+          });
+          const actCnt = rec.actions ? Object.values(rec.actions).reduce((a, v) => a + (Number(v) || 0), 0) : 0;
+          const bag = d.bagsObj && d.bagsObj[ck];
+          const bagText = bag
+            ? `🪵${bag.wood || 0} 🪨${bag.stone || 0} 🌱${bag.seed || 0} 🥛${bag.milk || 0} 🐟${bag.fish || 0} 🌾${bag.wheat || 0} 🧶${bag.wool || 0}`
+            : '-';
+          const safeKey = JSON.stringify(ck).replace(/"/g, '&quot;');
+          return `
+          <tr class="hover:bg-slate-800/50">
+            <td class="p-2"><div class="font-bold text-white">${escapeHtml(rec.name || ck)}</div><div class="text-[10px] font-mono text-slate-400">${escapeHtml(ck)}</div></td>
+            <td class="p-2 font-mono text-cyan-200">🪵${w} / 🪨${s}</td>
+            <td class="p-2 font-mono text-emerald-200">${del} / ${sol}</td>
+            <td class="p-2 font-mono text-amber-200">⛪${Number(rec.offeredTalents) || 0} · 💝${Number(rec.offeredDorcas) || 0}</td>
+            <td class="p-2 font-mono text-slate-200">${actCnt}회</td>
+            <td class="p-2 text-[11px] font-mono text-slate-300">${escapeHtml(bagText)}</td>
+            <td class="p-2 text-center"><button type="button" onclick="mreDeleteMember(${safeKey})" class="px-2 py-0.5 rounded bg-rose-700 hover:bg-rose-600 text-[11px] font-bold text-white">삭제</button></td>
+          </tr>`;
+        }).join('');
+      }
+
+      // 6) 소식 피드
+      const newsEl = document.getElementById('mre-news-list');
+      newsEl.innerHTML = d.newsList.length
+        ? d.newsList.map((n, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-2 text-xs">
+            <div class="min-w-0">
+              <span class="mr-1">${escapeHtml(n.icon || '💬')}</span>
+              <span class="font-bold text-amber-200">${escapeHtml(n.actor || '-')}</span>:
+              <span class="text-slate-100">${escapeHtml(n.text || '')}</span>
+              <span class="text-[10px] font-mono text-slate-400 ml-1">${n.ts ? escapeHtml(formatKoreanTime(n.ts).slice(5, 16)) : ''}</span>
+            </div>
+            <button type="button" onclick="mreDeleteNewsItem(${idx})" class="px-2 py-0.5 rounded bg-rose-700/80 hover:bg-rose-600 text-[10px] font-bold text-white shrink-0">삭제</button>
+          </div>`).join('')
+        : `<div class="p-4 text-center text-xs text-slate-400">등록된 마을 소식이 없습니다.</div>`;
+
+      updateMreEpochHint();
+    }
+
+    function mreToggleFootprint(fpId, checked) {
+      const d = currentMpRoomDraft;
+      if (!d) return;
+      const fp = ADMIN_MP_FOOTPRINTS.find(x => x.id === fpId);
+      if (!fp) return;
+      if (fp.kind === 'build') {
+        const p = ADMIN_MP_PROJECTS.find(x => x.id === fp.id);
+        if (p) d.buildTargets[p.id] = checked ? { wood: p.woodReq, stone: p.stoneReq } : { wood: 0, stone: 0 };
+      } else if (fp.kind === 'temple') {
+        d.templeOffered = checked ? Math.max(ADMIN_MP_TEMPLE_TARGET, d.templeOffered) : 0;
+        document.getElementById('mre-temple-offered-input').value = d.templeOffered;
+      } else if (fp.kind === 'dorcas') {
+        if (checked) {
+          d.dorcasCompletedCount = Math.max(1, d.dorcasCompletedCount);
+          d.dorcasCycleOffered = ADMIN_MP_DORCAS_TARGET;
+          d.dorcasStatus = 'healed';
+        } else {
+          d.dorcasCompletedCount = 0;
+          d.dorcasCycleOffered = 0;
+          d.dorcasStatus = 'active';
+        }
+        document.getElementById('mre-dorcas-completed-input').value = d.dorcasCompletedCount;
+        document.getElementById('mre-dorcas-offered-input').value = d.dorcasCycleOffered;
+        document.getElementById('mre-dorcas-status-select').value = d.dorcasStatus;
+      } else if (fp.kind === 'decor') {
+        const dm = ADMIN_MP_DECORS.find(x => x.id === fp.id);
+        if (dm) d.decorTargets[dm.id] = checked ? dm.maxSteps : 0;
+      }
+      d.fpTargets[fpId] = checked ? { id: fpId, completedAt: Date.now(), completedBy: '관리자' } : null;
+      syncMreDerivedFootprints();
+      renderMreAllTabs();
+    }
+
+    function mreSetAllFootprints(enable) {
+      if (!currentMpRoomDraft) return;
+      ADMIN_MP_FOOTPRINTS.forEach(fp => {
+        if (fp.kind === 'build') {
+          const p = ADMIN_MP_PROJECTS.find(x => x.id === fp.id);
+          if (p) currentMpRoomDraft.buildTargets[p.id] = enable ? { wood: p.woodReq, stone: p.stoneReq } : { wood: 0, stone: 0 };
+        } else if (fp.kind === 'temple') {
+          currentMpRoomDraft.templeOffered = enable ? ADMIN_MP_TEMPLE_TARGET : 0;
+        } else if (fp.kind === 'dorcas') {
+          currentMpRoomDraft.dorcasCompletedCount = enable ? Math.max(1, currentMpRoomDraft.dorcasCompletedCount) : 0;
+          currentMpRoomDraft.dorcasCycleOffered = enable ? ADMIN_MP_DORCAS_TARGET : 0;
+          currentMpRoomDraft.dorcasStatus = enable ? 'healed' : 'active';
+        } else if (fp.kind === 'decor') {
+          const dm = ADMIN_MP_DECORS.find(x => x.id === fp.id);
+          if (dm) currentMpRoomDraft.decorTargets[dm.id] = enable ? dm.maxSteps : 0;
+        }
+      });
+      document.getElementById('mre-temple-offered-input').value = currentMpRoomDraft.templeOffered;
+      document.getElementById('mre-dorcas-completed-input').value = currentMpRoomDraft.dorcasCompletedCount;
+      document.getElementById('mre-dorcas-offered-input').value = currentMpRoomDraft.dorcasCycleOffered;
+      document.getElementById('mre-dorcas-status-select').value = currentMpRoomDraft.dorcasStatus;
+      syncMreDerivedFootprints();
+      renderMreAllTabs();
+    }
+
+    function mreSetBuild(pid, w, s) {
+      if (!currentMpRoomDraft) return;
+      const p = ADMIN_MP_PROJECTS.find(x => x.id === pid);
+      if (!p) return;
+      currentMpRoomDraft.buildTargets[pid] = { wood: Math.max(0, Math.min(p.woodReq, Math.floor(Number(w) || 0))), stone: Math.max(0, Math.min(p.stoneReq, Math.floor(Number(s) || 0))) };
+      syncMreDerivedFootprints();
+      renderMreAllTabs();
+    }
+
+    function mreUpdateBuildField(pid, field, val) {
+      if (!currentMpRoomDraft) return;
+      const p = ADMIN_MP_PROJECTS.find(x => x.id === pid);
+      if (!p) return;
+      const max = field === 'wood' ? p.woodReq : p.stoneReq;
+      currentMpRoomDraft.buildTargets[pid][field] = Math.max(0, Math.min(max, Math.floor(Number(val) || 0)));
+      syncMreDerivedFootprints();
+      renderMreAllTabs();
+    }
+
+    function mreSetDecor(did, cnt) {
+      if (!currentMpRoomDraft) return;
+      const dm = ADMIN_MP_DECORS.find(x => x.id === did);
+      if (!dm) return;
+      currentMpRoomDraft.decorTargets[did] = Math.max(0, Math.min(dm.maxSteps, Math.floor(Number(cnt) || 0)));
+      syncMreDerivedFootprints();
+      renderMreAllTabs();
+    }
+
+    function onMreEconomyFieldInput() {
+      const d = currentMpRoomDraft;
+      if (!d) return;
+      d.adminBonusTalents = Math.round(Number(document.getElementById('mre-admin-bonus-input').value) || 0);
+      d.templeOffered = Math.max(0, Math.floor(Number(document.getElementById('mre-temple-offered-input').value) || 0));
+      d.dorcasCycleOffered = Math.max(0, Math.min(ADMIN_MP_DORCAS_TARGET, Math.floor(Number(document.getElementById('mre-dorcas-offered-input').value) || 0)));
+      d.dorcasStatus = document.getElementById('mre-dorcas-status-select').value === 'healed' ? 'healed' : 'active';
+      d.dorcasCompletedCount = Math.max(0, Math.floor(Number(document.getElementById('mre-dorcas-completed-input').value) || 0));
+      d.dorcasCycle = Math.max(1, Math.floor(Number(document.getElementById('mre-dorcas-cycle-input').value) || 1));
+      d.farmStep = Math.max(0, Math.min(4, Math.floor(Number(document.getElementById('mre-farm-step-select').value) || 0)));
+      d.farmCycle = Math.max(0, Math.floor(Number(document.getElementById('mre-farm-cycle-input').value) || 0));
+      d.feastInviteCount = Math.max(0, Math.floor(Number(document.getElementById('mre-feast-invite-input').value) || 0));
+      d.stockScore = Math.max(0, Math.min(30, Math.floor(Number(document.getElementById('mre-rating-score-input').value) || 0)));
+      syncMreDerivedFootprints();
+      renderMreAllTabs();
+    }
+
+    function mreAddBonusTalents(delta) {
+      if (!currentMpRoomDraft) return;
+      currentMpRoomDraft.adminBonusTalents = (Number(currentMpRoomDraft.adminBonusTalents) || 0) + Number(delta || 0);
+      document.getElementById('mre-admin-bonus-input').value = currentMpRoomDraft.adminBonusTalents;
+      renderMreAllTabs();
+    }
+    function mreSetBonusTalents(val) {
+      if (!currentMpRoomDraft) return;
+      currentMpRoomDraft.adminBonusTalents = Number(val) || 0;
+      document.getElementById('mre-admin-bonus-input').value = currentMpRoomDraft.adminBonusTalents;
+      renderMreAllTabs();
+    }
+    function mreSetTempleOffered(val) {
+      if (!currentMpRoomDraft) return;
+      currentMpRoomDraft.templeOffered = Math.max(0, Number(val) || 0);
+      document.getElementById('mre-temple-offered-input').value = currentMpRoomDraft.templeOffered;
+      syncMreDerivedFootprints();
+      renderMreAllTabs();
+    }
+
+    function mreDeleteMember(ck) {
+      const d = currentMpRoomDraft;
+      if (!d || !d.contribsObj || !d.contribsObj[ck]) return;
+      delete d.contribsObj[ck];
+      if (!d.deletedContribKeys.includes(ck)) d.deletedContribKeys.push(ck);
+      if (d.bagsObj && d.bagsObj[ck]) delete d.bagsObj[ck];
+      renderMreAllTabs();
+    }
+
+    function mreDeleteNewsItem(idx) {
+      const d = currentMpRoomDraft;
+      if (!d || idx < 0 || idx >= d.newsList.length) return;
+      d.newsList.splice(idx, 1);
+      d.newsDirty = true;
+      renderMreAllTabs();
+    }
+
+    function mreClearAllNews() {
+      const d = currentMpRoomDraft;
+      if (!d) return;
+      d.newsList = [];
+      d.newsDirty = true;
+      renderMreAllTabs();
+    }
+
+    async function postAdminNoticeToMpRoom() {
+      const d = currentMpRoomDraft;
+      if (!d) return;
+      const icon = document.getElementById('mre-notice-icon')?.value || '📢';
+      const txtEl = document.getElementById('mre-notice-text');
+      const text = (txtEl ? txtEl.value.trim() : '');
+      if (!text) {
+        alert('공지 내용을 입력해 주세요.');
+        return;
+      }
+      const item = {
+        id: 'n_admin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ts: Date.now(),
+        actor: '선생님',
+        icon,
+        text
+      };
+      const base = resolveMpFirebaseDbUrl();
+      const roomKey = encodeURIComponent(d.roomId);
+      try {
+        const res = await fetchJsonWithTimeout(`${base}/mp_rooms/${roomKey}/news.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item)
+        }, 6000);
+        if (!res.ok) throw new Error('HTTP_' + res.status);
+        const out = await res.json().catch(() => ({}));
+        d.newsList.unshift(Object.assign({ _fbKey: out && out.name ? out.name : item.id }, item));
+        if (txtEl) txtEl.value = '';
+        renderMreAllTabs();
+        document.getElementById('mre-save-status').textContent = '📢 선생님 공지가 실시간 게시판에 즉시 등록되었습니다!';
+        fetchMpRooms();
+      } catch (e) {
+        alert('❌ 공지 등록에 실패했습니다. Firebase 쓰기 권한을 확인해 주세요.');
+      }
+    }
+
+    function createAdminAdjustContrib(epoch) {
+      const builds = {};
+      ADMIN_MP_PROJECTS.forEach(p => { builds[p.id] = { wood: 0, stone: 0 }; });
+      return {
+        name: '관리자 조정',
+        resetEpoch: epoch,
+        builds,
+        delivered: { milk: 0, fish: 0, wheat: 0, wool: 0 },
+        sold: { milk: 0, fish: 0, wheat: 0, wool: 0 },
+        soldNight: { milk: 0, fish: 0, wheat: 0, wool: 0 },
+        offeredTalents: 0,
+        offeredDorcas: 0,
+        spentOnSeeds: 0,
+        spentOnFeast: 0,
+        actions: { build: 0, farm: 0, fish: 0, livestock: 0, deliver: 0, offer: 0, decor: 0, dorcas: 0 },
+        updatedAt: Date.now()
+      };
+    }
+
+    function reconcileContribTotals(contribsMap, targetEpoch, getter, setter, desiredTotal) {
+      let keys = Object.keys(contribsMap).filter(k => contribsMap[k] && (Number(contribsMap[k].resetEpoch) || 0) === targetEpoch);
+      let currentSum = keys.reduce((s, k) => s + Math.max(0, Number(getter(contribsMap[k])) || 0), 0);
+      if (currentSum < desiredTotal) {
+        if (!contribsMap._admin_adjust) contribsMap._admin_adjust = createAdminAdjustContrib(targetEpoch);
+        const curAdj = Math.max(0, Number(getter(contribsMap._admin_adjust)) || 0);
+        setter(contribsMap._admin_adjust, curAdj + (desiredTotal - currentSum));
+      } else if (currentSum > desiredTotal) {
+        let excess = currentSum - desiredTotal;
+        const ordered = ['_admin_adjust', ...keys.filter(k => k !== '_admin_adjust')];
+        ordered.forEach(k => {
+          if (excess <= 0 || !contribsMap[k]) return;
+          const val = Math.max(0, Number(getter(contribsMap[k])) || 0);
+          if (val <= 0) return;
+          const cut = Math.min(val, excess);
+          setter(contribsMap[k], val - cut);
+          excess -= cut;
+        });
+      }
+    }
+
+    async function saveMpRoomFromEditor() {
+      const d = currentMpRoomDraft;
+      if (!d) return;
+      const btn = document.getElementById('mre-save-btn');
+      const statusEl = document.getElementById('mre-save-status');
+      btn.disabled = true;
+      btn.textContent = '⏳ 저장 중...';
+
+      const bumpEpoch = doesMreDraftNeedEpochBump();
+      const targetEpoch = bumpEpoch ? (d.origEpoch + 1) : d.origEpoch;
+      const now = Date.now();
+
+      const nextContribs = {};
+      Object.keys(d.contribsObj || {}).forEach(ck => {
+        const rec = clonePlain(d.contribsObj[ck], null);
+        if (!rec || (Number(rec.resetEpoch) || 0) !== d.origEpoch) return;
+        rec.resetEpoch = targetEpoch;
+        rec.updatedAt = now;
+        nextContribs[ck] = rec;
+      });
+
+      ADMIN_MP_PROJECTS.forEach(p => {
+        reconcileContribTotals(
+          nextContribs,
+          targetEpoch,
+          r => r.builds && r.builds[p.id] && r.builds[p.id].wood,
+          (r, v) => { r.builds = r.builds || {}; r.builds[p.id] = r.builds[p.id] || { wood: 0, stone: 0 }; r.builds[p.id].wood = v; },
+          d.buildTargets[p.id].wood
+        );
+        reconcileContribTotals(
+          nextContribs,
+          targetEpoch,
+          r => r.builds && r.builds[p.id] && r.builds[p.id].stone,
+          (r, v) => { r.builds = r.builds || {}; r.builds[p.id] = r.builds[p.id] || { wood: 0, stone: 0 }; r.builds[p.id].stone = v; },
+          d.buildTargets[p.id].stone
+        );
+      });
+
+      reconcileContribTotals(nextContribs, targetEpoch, r => r.offeredTalents, (r, v) => { r.offeredTalents = v; }, d.templeOffered);
+      const baseDorcasOffset = Math.max(0, d.origRawDorcasOffered - d.origDorcas.cycleOffered);
+      const desiredRawDorcas = baseDorcasOffset + Math.max(0, Number(d.dorcasCycleOffered) || 0);
+      reconcileContribTotals(nextContribs, targetEpoch, r => r.offeredDorcas, (r, v) => { r.offeredDorcas = v; }, desiredRawDorcas);
+
+      const nextDecorations = (!ADMIN_MP_HAS_NIGHT_BRAZIERS && d.rawData && d.rawData.decorations && d.rawData.decorations.decor_braziers)
+        ? { decor_braziers: clonePlain(d.rawData.decorations.decor_braziers, null) }
+        : {};
+      ADMIN_MP_DECORS.forEach(dm => {
+        const cnt = Math.max(0, Math.min(dm.maxSteps, Number(d.decorTargets[dm.id]) || 0));
+        if (cnt > 0) {
+          nextDecorations[dm.id] = Object.assign(
+            {},
+            (d.rawData && d.rawData.decorations && d.rawData.decorations[dm.id]) || {},
+            { id: dm.id, count: cnt, maxSteps: dm.maxSteps, unlockedAt: now, unlockedBy: '관리자' }
+          );
+        }
+      });
+
+      const nextFootprints = {};
+      if (!ADMIN_MP_HAS_NIGHT_BRAZIERS && d.rawData && d.rawData.footprints && d.rawData.footprints.decor_braziers) {
+        nextFootprints.decor_braziers = clonePlain(d.rawData.footprints.decor_braziers, null);
+      }
+      ADMIN_MP_FOOTPRINTS.forEach(fp => {
+        if (d.fpTargets[fp.id]) nextFootprints[fp.id] = clonePlain(d.fpTargets[fp.id], { id: fp.id });
+      });
+
+      const prevFarm = (d.rawData && d.rawData.farm) || {};
+      const nextFarm = Object.assign({}, prevFarm, {
+        resetEpoch: targetEpoch,
+        cycle: d.farmCycle,
+        step: d.farmStep,
+        subProgress: d.farmStep === d.origFarm.step && d.farmCycle === d.origFarm.cycle ? (Number(prevFarm.subProgress) || 0) : 0,
+        growStartAt: d.farmStep === 4 ? (Number(prevFarm.growStartAt) || now) : 0,
+        updatedAt: now
+      });
+
+      const prevFeast = (d.rawData && d.rawData.feastParty) || {};
+      const nextFeast = Object.assign({}, prevFeast, {
+        resetEpoch: targetEpoch,
+        inviteCount: d.feastInviteCount
+      });
+
+      const prevDorcas = (d.rawData && d.rawData.dorcas) || {};
+      const nextDorcas = Object.assign({}, prevDorcas, {
+        resetEpoch: targetEpoch,
+        cycle: d.dorcasCycle,
+        status: d.dorcasStatus,
+        cycleStartOffered: baseDorcasOffset,
+        completedCount: d.dorcasCompletedCount,
+        updatedAt: now
+      });
+
+      const prevRandom = (d.rawData && d.rawData.randomEvent) || {};
+      const nextRandom = Object.assign({}, prevRandom, { resetEpoch: targetEpoch });
+
+      const prevRating = (d.rawData && d.rawData.rating) || {};
+      const nextRating = Object.assign({}, prevRating, {
+        resetEpoch: targetEpoch,
+        stockScore: d.stockScore,
+        dorcasOfferCount: Math.max(Number(prevRating.dorcasOfferCount) || 0, d.dorcasCompletedCount),
+        updatedAt: now
+      });
+
+      const nextBags = {};
+      Object.keys(d.bagsObj || {}).forEach(bk => {
+        const b = clonePlain(d.bagsObj[bk], null);
+        if (!b || typeof b !== 'object') return;
+        b.resetEpoch = targetEpoch;
+        b.updatedAt = now;
+        nextBags[bk] = b;
+      });
+
+      const patchBody = {
+        meta: { resetEpoch: targetEpoch, adminBonusTalents: d.adminBonusTalents, ts: now, modifiedBy: 'admin' },
+        contribs: nextContribs,
+        footprints: nextFootprints,
+        decorations: nextDecorations,
+        farm: nextFarm,
+        feastParty: nextFeast,
+        dorcas: nextDorcas,
+        randomEvent: nextRandom,
+        rating: nextRating,
+        bags: nextBags
+      };
+      if (d.newsDirty) {
+        const newsObj = {};
+        d.newsList.forEach(n => {
+          const clean = clonePlain(n, {});
+          const k = clean._fbKey || clean.id || ('n_' + Math.random().toString(36).slice(2, 8));
+          delete clean._fbKey;
+          newsObj[k] = clean;
+        });
+        patchBody.news = newsObj;
+      }
+
+      const base = resolveMpFirebaseDbUrl();
+      try {
+        const res = await fetchJsonWithTimeout(`${base}/mp_rooms/${encodeURIComponent(d.roomId)}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patchBody)
+        }, 8000);
+        if (!res.ok) throw new Error('HTTP_' + res.status);
+        document.getElementById('mp-rooms-action-status').textContent = `✅ '${d.roomId}' 마을 변경사항이 클라우드에 저장되었습니다! (epoch ${targetEpoch})`;
+        closeMpRoomEditorModal();
+        await fetchMpRooms();
+      } catch (e) {
+        statusEl.textContent = '❌ 클라우드 저장에 실패했습니다. 네트워크 또는 Firebase 권한을 확인해 주세요.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 클라우드에 저장';
+      }
+    }
+
+    async function resetMpRoomFromAdmin(roomId) {
+      if (!confirm(`'${roomId}' 마을의 일지·건물·꾸미기·성전·도르가·달란트·소식·가방을 모두 초기화할까요?\n접속 중인 대원 기기도 즉시 새 시즌(epoch + 1)으로 전환됩니다.`)) return;
+      const base = resolveMpFirebaseDbUrl();
+      const existing = allMpRooms.find(r => r.roomId === roomId);
+      const nextEpoch = (existing ? existing.epoch : 0) + 1;
+      const now = Date.now();
+      const resetBody = {
+        meta: { resetEpoch: nextEpoch, adminBonusTalents: 0, ts: now, modifiedBy: 'admin_reset' },
+        contribs: {},
+        footprints: {},
+        decorations: {},
+        farm: { resetEpoch: nextEpoch, cycle: 0, step: 0, subProgress: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: now },
+        feastParty: { resetEpoch: nextEpoch, inviteCount: 0, activeDayIndex: -1, extraWave: 0, lastInvitedAt: 0, lastInvitedBy: '', historyTs: [] },
+        dorcas: { resetEpoch: nextEpoch, cycle: 1, status: 'active', cycleStartOffered: 0, completedCount: 0, healedDayIndex: -1, nextTriggerDay: -1, lastOfferedAt: 0, lastAlertedCycle: 1, updatedAt: now },
+        randomEvent: { resetEpoch: nextEpoch, seq: 0, active: false, eventId: '', triggerDay: -1, triggerProgress: 0.25, nextTriggerDay: -1, nextTriggerProgress: 0.25, seed: 1, totalCount: 10, rescuedMap: {}, rewardedSeq: 0, completedCount: 0, totalRewardTalents: 0, lastAlertedSeq: 0, lastCelebratedSeq: 0, updatedAt: now },
+        rating: { resetEpoch: nextEpoch, stockUptimeSec: 0, stockEmptyStreakSec: 0, stockScore: 0, dorcasOfferCount: 0, offerEvents: [], lastGradeIndex: 0, updatedAt: now },
+        bags: {},
+        news: {}
+      };
+      try {
+        const res = await fetchJsonWithTimeout(`${base}/mp_rooms/${encodeURIComponent(roomId)}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(resetBody)
+        }, 8000);
+        if (!res.ok) throw new Error('HTTP_' + res.status);
+        document.getElementById('mp-rooms-action-status').textContent = `🔄 '${roomId}' 마을을 초기화했습니다. (epoch ${nextEpoch})`;
+        await fetchMpRooms();
+      } catch (e) {
+        alert('❌ 마을 초기화 실패: Firebase 쓰기 권한을 확인해 주세요.');
+      }
+    }
+
+    async function mreResetWholeRoomFromModal() {
+      if (!currentMpRoomDraft) return;
+      const roomId = currentMpRoomDraft.roomId;
+      closeMpRoomEditorModal();
+      await resetMpRoomFromAdmin(roomId);
+    }
+
+    async function deleteMpRoomFromAdmin(roomId) {
+      if (!confirm(`'${roomId}' 마을 데이터를 클라우드에서 완전히 삭제할까요?\n(이 작업은 되돌릴 수 없습니다.)`)) return;
+      const base = resolveMpFirebaseDbUrl();
+      const roomKey = encodeURIComponent(roomId);
+      try {
+        const res = await fetchJsonWithTimeout(`${base}/mp_rooms/${roomKey}.json`, { method: 'DELETE' }, 8000);
+        if (!res.ok) throw new Error('HTTP_' + res.status);
+        forgetKnownMpRoom(roomId);
+        try {
+          const uRes = await fetchJsonWithTimeout(`${base}/mp_user_rooms.json`, {}, 4000);
+          if (uRes.ok) {
+            const uMap = await uRes.json();
+            if (uMap && typeof uMap === 'object') {
+              await Promise.all(Object.keys(uMap).map(pKey => {
+                if (uMap[pKey] && uMap[pKey][roomKey]) {
+                  return fetch(`${base}/mp_user_rooms/${pKey}/${roomKey}.json`, { method: 'DELETE' }).catch(() => {});
+                }
+                return Promise.resolve();
+              }));
+            }
+          }
+        } catch (e) {}
+        document.getElementById('mp-rooms-action-status').textContent = `🗑️ '${roomId}' 마을을 삭제했습니다.`;
+        await fetchMpRooms();
+      } catch (e) {
+        alert('❌ 마을 삭제 실패: Firebase 쓰기 권한을 확인해 주세요.');
+      }
+    }
+
+    function downloadMpRoomsCsv() {
+      if (!allMpRooms.length) {
+        alert('내보낼 온라인 마을 데이터가 없습니다.');
+        return;
+      }
+      const header = ['마을이름', 'epoch', '실시간접속자', '마을일지', '반석집(%)', '양젖(%)', '생선(%)', '곡물(%)', '옷가게(%)', '공방꾸미기', '보유기금', '관리자보너스', '성전헌금', '도르가완료(회)', '별점점수', '참여대원수', '최근활동(KST)'];
+      const rows = allMpRooms.map(r => [
+        r.roomId,
+        r.epoch,
+        r.activePlayers.length,
+        `${r.fpUnlockedCount}/${r.fpTotalCount}`,
+        r.builds.rock_house.pct,
+        r.builds.shop_milk.pct,
+        r.builds.shop_fish.pct,
+        r.builds.shop_grain.pct,
+        r.builds.shop_cloth.pct,
+        `${r.totalDecorCount}/${r.totalDecorMax}`,
+        r.availableTalents,
+        r.adminBonusTalents,
+        r.offeredToTemple,
+        r.dorcasCompletedCount,
+        r.ratingTotalScore,
+        r.contribList.length,
+        r.latestActivityTs > 0 ? formatKoreanTime(r.latestActivityTs) : '-'
+      ]);
+      const csvContent = '\uFEFF' + [header, ...rows].map(e => e.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const kstDate = formatKoreanTime(Date.now()).slice(0, 10);
+      a.download = `출발탐험대_온라인마을현황_${kstDate}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }

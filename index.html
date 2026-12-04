@@ -425,38 +425,17 @@
       .map-pin-card { padding: 0.18rem 0.38rem !important; }
     }
 
-    /* 휴대폰 세로모드 하단 조작 버튼(조이스틱 / 좌·우회전·시점변환 / 점프) 겹침 방지 */
-    @media (max-width: 640px) and (orientation: portrait) {
-      #joystick-zone {
-        left: 0.5rem !important;
-        bottom: 0.75rem !important;
-        width: 5.75rem !important;
-        height: 5.75rem !important;
-      }
-      #joystick-knob {
-        width: 2.5rem !important;
-        height: 2.5rem !important;
-        margin-top: -1.25rem !important;
-        margin-left: -1.25rem !important;
-      }
-      #cam-bottom-bar {
-        left: calc(50% + 13px) !important;
-        bottom: 0.75rem !important;
-        gap: 4px !important;
-        max-width: 128px !important;
-      }
-      #cam-bottom-bar > button {
-        width: 2.35rem !important;
-        height: 2.35rem !important;
-        border-radius: 0.65rem !important;
-      }
+    /* 좌측 조이스틱: 가로/태블릿/노치 기기에서도 safe-area와 겹치지 않도록 안전 하한 보장 */
+    #joystick-zone {
+      left: max(1rem, calc(env(safe-area-inset-left, 0px) + 0.5rem));
+      bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.5rem));
     }
 
-    /* [전 기기 가변형 액션·점프 버튼] 데스크톱/태블릿/모바일(가로·세로) 화면 비율에 맞춰 자동 축소 */
+    /* [전 기기 인체공학 액션·점프 버튼] 로블록스·마인크래프트형 엄지 스윗스팟 배치 + 대형화 + 투명 확장 히트박스 */
     #action-zone {
-      right: max(clamp(0.5rem, 1.8vw, 1rem), env(safe-area-inset-right, 0px)) !important;
-      bottom: max(clamp(0.5rem, 2.2dvh, 1rem), env(safe-area-inset-bottom, 0px)) !important;
-      gap: clamp(0.25rem, 1.05dvh, 0.45rem) !important;
+      right: max(clamp(1.25rem, 3.6vw, 2.75rem), calc(env(safe-area-inset-right, 0px) + 1rem)) !important;
+      bottom: max(clamp(1.25rem, 6.2dvh, 2.5rem), calc(env(safe-area-inset-bottom, 0px) + 0.85rem)) !important;
+      gap: clamp(0.55rem, 1.9dvh, 0.8rem) !important;
     }
     #action-zone #mp-harvest-btn,
     #mp-harvest-btn.mp-action-btn,
@@ -464,6 +443,8 @@
     #action-zone #puzzle-build-btn,
     #action-zone #cert-open-btn,
     #action-zone #miracle-paralytic-hammer-btn {
+      position: relative;
+      z-index: 2;
       font-size: clamp(11px, min(2.65dvh, 2.7vw), 14px) !important;
       line-height: 1.2 !important;
       padding: clamp(5px, 1.3dvh, 8px) clamp(10px, 2.1vw, 15px) !important;
@@ -476,15 +457,75 @@
     }
     #action-zone #jump-action-btn,
     #action-zone .jump-action-btn {
-      width: clamp(50px, min(13.5dvh, 13.5vw), 72px) !important;
-      height: clamp(50px, min(13.5dvh, 13.5vw), 72px) !important;
-      font-size: clamp(10.5px, min(2.7dvh, 2.7vw), 14px) !important;
+      position: relative;
+      z-index: 1;
+      width: clamp(64px, min(17.5dvh, 16vw), 84px) !important;
+      height: clamp(64px, min(17.5dvh, 16vw), 84px) !important;
+      font-size: clamp(12px, min(3.2dvh, 3.1vw), 16px) !important;
       line-height: 1.1 !important;
-      gap: 1px;
+      gap: 2px;
+      border-width: 2.5px !important;
+      border-color: rgba(255, 255, 255, 0.72) !important;
+      transition: transform 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
+    }
+    /* 시각 방해 없이 터치 성공률을 높이는 투명 확장 히트박스 (상단 액션 버튼 간섭 방지를 위해 top은 -5px 제한, pointer-events는 부모 상속) */
+    #action-zone #jump-action-btn::after,
+    #action-zone .jump-action-btn::after {
+      content: '';
+      position: absolute;
+      inset: -5px -8px -8px -8px;
+      border-radius: 9999px;
+    }
+    #action-zone #jump-action-btn:active,
+    #action-zone .jump-action-btn:active {
+      transform: scale(0.93) translateY(1px);
+      background-color: rgba(251, 191, 36, 0.85) !important;
+      box-shadow: 0 0 0 4px rgba(254, 240, 138, 0.48), 0 2px 6px rgba(15, 23, 42, 0.3) !important;
     }
     #action-zone #jump-action-btn > span:first-child {
-      font-size: clamp(14px, min(3.8dvh, 3.8vw), 20px) !important;
+      font-size: clamp(18px, min(4.8dvh, 4.6vw), 26px) !important;
       line-height: 1 !important;
+    }
+
+    /* 휴대폰 세로모드 하단 조작 버튼(조이스틱 / 좌·우회전·시점변환 / 점프) 겹침 방지 & 엄지 균형 */
+    @media (max-width: 640px) and (orientation: portrait) {
+      #joystick-zone {
+        left: max(0.5rem, env(safe-area-inset-left, 0px)) !important;
+        bottom: max(0.75rem, calc(env(safe-area-inset-bottom, 0px) + 0.5rem)) !important;
+        width: 5.75rem !important;
+        height: 5.75rem !important;
+      }
+      #joystick-knob {
+        width: 2.5rem !important;
+        height: 2.5rem !important;
+        margin-top: -1.25rem !important;
+        margin-left: -1.25rem !important;
+      }
+      #cam-bottom-bar {
+        left: calc(50% + 10px) !important;
+        bottom: max(0.75rem, calc(env(safe-area-inset-bottom, 0px) + 0.5rem)) !important;
+        gap: 4px !important;
+        max-width: 128px !important;
+      }
+      #cam-bottom-bar > button {
+        width: 2.35rem !important;
+        height: 2.35rem !important;
+        border-radius: 0.65rem !important;
+      }
+      #action-zone {
+        right: max(1rem, calc(env(safe-area-inset-right, 0px) + 0.75rem)) !important;
+        bottom: max(1.35rem, calc(env(safe-area-inset-bottom, 0px) + 1rem)) !important;
+        gap: 0.5rem !important;
+      }
+      #action-zone #jump-action-btn,
+      #action-zone .jump-action-btn {
+        width: clamp(60px, 16.5vw, 68px) !important;
+        height: clamp(60px, 16.5vw, 68px) !important;
+        font-size: clamp(11.5px, 3.1vw, 13.5px) !important;
+      }
+      #action-zone #jump-action-btn > span:first-child {
+        font-size: clamp(17px, 4.7vw, 21px) !important;
+      }
     }
 
     /* ================================================================
@@ -4693,7 +4734,7 @@
                   onclick="if(typeof openGameChangelogModal==='function') openGameChangelogModal();"
                   title="업데이트 기록 보기"
                   class="absolute left-0 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-amber-900/10 hover:bg-amber-900/20 text-amber-900/80 hover:text-amber-950 font-jua text-[10px] sm:text-[11px] leading-none transition-colors cursor-pointer">
-            v5.2.1
+            v5.3.0
           </button>
           <p class="opening-footer font-jua text-amber-900/75 tracking-wide">
             광릉내 재림교회 어린이부
@@ -5188,7 +5229,7 @@
       <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-amber-100 to-amber-50 border-b border-amber-300/80 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="font-jua text-lg sm:text-xl text-amber-950 leading-tight">📜 업데이트 기록</h2>
-          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v5.2.1</span>
+          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v5.3.0</span>
         </div>
         <button type="button" onclick="if(typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
                 class="mc-btn-slim px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-xs sm:text-sm">
@@ -5198,13 +5239,55 @@
 
       <div class="overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-left text-xs sm:text-[13px] leading-relaxed">
         <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-rose-700 border-b border-amber-200 pb-1">🚀 최신 업데이트 (v4.3.0 ~ v5.2.1)</h3>
+          <h3 class="font-jua text-sm sm:text-base text-rose-700 border-b border-amber-200 pb-1">🚀 최신 업데이트 (v4.3.0 ~ v5.3.0)</h3>
 
           <div class="rounded-2xl bg-amber-100/75 border-2 border-amber-400 p-3 space-y-1.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.2.1]</span>
+                <span class="font-jua text-amber-950 text-sm">[v5.3.0]</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">최신</span>
+              </div>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
+            </div>
+            <p class="font-bold text-slate-800">관리자(Admin) 온라인 마을(방) 진행상황 · 마을 일지 통합 관리 시스템 도입</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800">
+              <li><b>🌐 온라인 마을 대시보드 &amp; 4탭 상세 관리 (<code>admin.html</code>)</b>: Firebase Realtime DB(<code>/mp_rooms</code>)에 연동하여 모든 온라인 마을의 실시간 접속자·마을 일지(11종)·공동 건축(5종)·공방 꾸미기·달란트·성전·도르가 헌금·농사·평가·참여 대원·소식을 조회/수정/초기화/삭제하고 CSV로 내보낼 수 있습니다.</li>
+              <li><b>🪙 보너스 달란트 · 📢 선생님 공지 · CRDT 강제 동기화 (<code>ep4_mp_village.js</code>)</b>: <code>meta.adminBonusTalents</code> 지원과 감소·취소 수정 시 <code>epoch + 1</code> 강제 동기화(접속 중 대원 가방 자원 보존 포함), 마을 게시판 선생님 공지 등록을 적용했습니다.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-sm">[v5.2.3]</span>
+              </div>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
+            </div>
+            <p class="font-bold text-slate-800">전 에피소드 우측 점프 버튼 인체공학 재배치·대형화 및 투명 확장 히트박스 적용</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800">
+              <li><b>🦘 엄지 스윗스팟 재배치 &amp; 크기 확대</b>: 가로모드·태블릿·PC에서 우측 점프 버튼(<code>#jump-action-btn</code>)을 구석(<code>8~16px</code>)에서 안쪽·위쪽(<code>right: 20~44px</code>, <code>bottom: 20~40px</code> + <code>safe-area</code> 여유)으로 끌어올리고 크기를 <code>64~84px</code>(모바일 세로 <code>60~68px</code>, 터치 면적 +64~68%)로 확대했습니다.</li>
+              <li><b>🎯 투명 확장 히트박스 · 세로모드 균형 · safe-area 보정</b>: 시각 방해 없이 터치 성공률을 높이는 확장 히트박스(<code>::after</code>)와 눌림 발광 피드백(<code>:active</code>)을 추가하고, 액션 버튼 간격(<code>gap</code>) 확대·세로모드 카메라 바 중앙 보정(<code>calc(50% + 10px)</code>)·좌측 조이스틱 <code>safe-area</code> 하한 보정을 적용했습니다.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-sm">[v5.2.2]</span>
+              </div>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
+            </div>
+            <p class="font-bold text-slate-800">EP4 온라인 패스파인더 · 어드벤처러 캐릭터 이름·설명 정비 및 씩씩한 패스파인더 대원 벨트·진한 파랑 상의 고도화</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800">
+              <li><b>🏷️ 캐릭터 이름 · 설명 정비</b>: <code>든든한 패스파인더 대원</code> · <code>씩씩한 패스파인더 대원</code>(파란 반팔 · 카고 반바지) · <code>용감한 어드벤처러 대원</code> · <code>명랑한 어드벤처러 대원</code>(노란 반팔 · 데님 반바지)으로 명칭과 설명을 정비했습니다.</li>
+              <li><b>👕 진한 파랑 상의 · 360° 입체 가죽 벨트 보완</b>: 씩씩한 패스파인더 대원의 상의를 기존 패스파인더 대원과 같은 진한 파랑(<code>#2563eb</code>)으로 통일하고, 티셔츠 밑단을 벨트 위로 정리해 360° 가죽 벨트·카키 벨트 고리 5개·사각 은색 버클이 선명하게 표현되도록 개선했습니다.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-sm">[v5.2.1]</span>
               </div>
               <span class="text-[11px] font-bold text-amber-800">2026-12-03</span>
             </div>
@@ -5482,10 +5565,10 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v5.2.1 캐시 강제 갱신 및 13개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v5.3.0 캐시 강제 갱신 및 13개 전 모듈 일관성 자동 검증 적용) -->
   <script>
-    window.GAME_VERSION = '5.2.1';
-    window.GAME_BUILD_DATE = '2026-12-03';
+    window.GAME_VERSION = '5.3.0';
+    window.GAME_BUILD_DATE = '2026-12-04';
     function openGameChangelogModal() {
       const m = document.getElementById('changelog-modal');
       if (m) m.classList.remove('hidden');
@@ -5508,23 +5591,23 @@
       if (badge) badge.textContent = verLabel;
     })();
   </script>
-  <script src="game_catalog.js?v=5.2.1"></script>
-  <script src="core.js?v=5.2.1"></script>
-  <script src="ep1_noah.js?v=5.2.1"></script>
-  <script src="ep2_exodus.js?v=5.2.1"></script>
-  <script src="ep3_david_base.js?v=5.2.1"></script>
-  <script src="ep3_david_st1_2.js?v=5.2.1"></script>
-  <script src="ep3_david_st3_end.js?v=5.2.1"></script>
-  <script src="ep4_miracle_base.js?v=5.2.1"></script>
-  <script src="ep4_miracle_assets.js?v=5.2.1"></script>
-  <script src="ep4_miracle_world.js?v=5.2.1"></script>
-  <script src="ep4_miracle_stages.js?v=5.2.1"></script>
-  <script src="ep4_multiplayer.js?v=5.2.1"></script>
-  <script src="ep4_mp_village.js?v=5.2.1"></script>
+  <script src="game_catalog.js?v=5.3.0"></script>
+  <script src="core.js?v=5.3.0"></script>
+  <script src="ep1_noah.js?v=5.3.0"></script>
+  <script src="ep2_exodus.js?v=5.3.0"></script>
+  <script src="ep3_david_base.js?v=5.3.0"></script>
+  <script src="ep3_david_st1_2.js?v=5.3.0"></script>
+  <script src="ep3_david_st3_end.js?v=5.3.0"></script>
+  <script src="ep4_miracle_base.js?v=5.3.0"></script>
+  <script src="ep4_miracle_assets.js?v=5.3.0"></script>
+  <script src="ep4_miracle_world.js?v=5.3.0"></script>
+  <script src="ep4_miracle_stages.js?v=5.3.0"></script>
+  <script src="ep4_multiplayer.js?v=5.3.0"></script>
+  <script src="ep4_mp_village.js?v=5.3.0"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
-      const EXPECTED = window.GAME_VERSION || '5.2.1';
+      const EXPECTED = window.GAME_VERSION || '5.3.0';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
         'catalog', 'core', 'ep1_noah', 'ep2_exodus', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',
