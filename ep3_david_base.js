@@ -7,7 +7,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep3_base = '5.3.0';
+window.__GAME_BUILD_VERSIONS__.ep3_base = '5.4.0';
 
 const DAVID_SCRIPTURE = {
   1: {

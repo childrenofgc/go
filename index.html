@@ -4380,6 +4380,70 @@
       border: 1.5px solid #475569;
       border-radius: 10px;
     }
+
+    /* [EP4 온라인 낚시] 가로모드 전용 좌측 하단 컴팩트 도크 — 캐릭터·낚싯대·찌 가림 방지 */
+    @media (orientation: landscape) {
+      #mp-fishing-ui {
+        left: max(12px, env(safe-area-inset-left, 0px)) !important;
+        right: auto !important;
+        bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+        transform: none !important;
+        width: clamp(232px, 33vw, 304px) !important;
+        max-width: calc(100vw - 24px) !important;
+        padding: 9px 11px !important;
+        gap: 6px !important;
+        border-radius: 16px !important;
+      }
+      #mp-fishing-ui #mp-fish-hint {
+        text-align: left !important;
+        font-size: 11px !important;
+        line-height: 1.25 !important;
+      }
+      #mp-fishing-ui #mp-fish-action-btn {
+        padding-top: 0.45rem !important;
+        padding-bottom: 0.45rem !important;
+        font-size: 0.85rem !important;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 540px) {
+      #mp-fishing-ui {
+        left: max(10px, env(safe-area-inset-left, 0px)) !important;
+        bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+        width: clamp(216px, 34vw, 276px) !important;
+        padding: 7px 9px !important;
+        gap: 4px !important;
+        border-radius: 14px !important;
+      }
+      #mp-fishing-ui #mp-fish-phase {
+        font-size: 11px !important;
+      }
+      #mp-fishing-ui #mp-fish-hint {
+        font-size: 10px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      #mp-fishing-ui .mp-fish-sub-hint {
+        display: none !important;
+      }
+      #mp-fishing-ui .mp-fish-cast-track {
+        height: 14px !important;
+      }
+      #mp-fishing-ui .mp-fish-bite-track {
+        height: 18px !important;
+      }
+      #mp-fishing-ui #mp-fish-action-btn {
+        padding-top: 0.35rem !important;
+        padding-bottom: 0.35rem !important;
+        font-size: 0.78rem !important;
+        border-radius: 10px !important;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 410px) {
+      #mp-fishing-ui #mp-fish-hint {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body class="relative w-full h-full select-none">
@@ -4734,7 +4798,7 @@
                   onclick="if(typeof openGameChangelogModal==='function') openGameChangelogModal();"
                   title="업데이트 기록 보기"
                   class="absolute left-0 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-amber-900/10 hover:bg-amber-900/20 text-amber-900/80 hover:text-amber-950 font-jua text-[10px] sm:text-[11px] leading-none transition-colors cursor-pointer">
-            v5.3.0
+            v5.4.0
           </button>
           <p class="opening-footer font-jua text-amber-900/75 tracking-wide">
             광릉내 재림교회 어린이부
@@ -5229,7 +5293,7 @@
       <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-amber-100 to-amber-50 border-b border-amber-300/80 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="font-jua text-lg sm:text-xl text-amber-950 leading-tight">📜 업데이트 기록</h2>
-          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v5.3.0</span>
+          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v5.4.0</span>
         </div>
         <button type="button" onclick="if(typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
                 class="mc-btn-slim px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-xs sm:text-sm">
@@ -5239,13 +5303,59 @@
 
       <div class="overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-left text-xs sm:text-[13px] leading-relaxed">
         <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-rose-700 border-b border-amber-200 pb-1">🚀 최신 업데이트 (v4.3.0 ~ v5.3.0)</h3>
+          <h3 class="font-jua text-sm sm:text-base text-rose-700 border-b border-amber-200 pb-1">🚀 최신 업데이트 (v4.3.0 ~ v5.4.0)</h3>
 
           <div class="rounded-2xl bg-amber-100/75 border-2 border-amber-400 p-3 space-y-1.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.3.0]</span>
+                <span class="font-jua text-amber-950 text-sm">[v5.4.0]</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">최신</span>
+              </div>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
+            </div>
+            <p class="font-bold text-slate-800">EP4 온라인 캐릭터 작업 바구니 피팅 · 밀밭 돌/가시식물 3종 · 포도주 항아리 &amp; 상점 그림 · 야곱의 우물 물레 애니메이션</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800">
+              <li><b>🧺 캐릭터 체형별 수확 작업 바구니 피팅 (<code>ep4_miracle_assets.js</code> · <code>ep4_multiplayer.js</code>)</b>: 어린이·패스파인더/어드벤처러(V1·V2) 체형에 맞춰 어깨끈 앵커와 고리버들 바구니 위치·비율을 최적화했습니다.</li>
+              <li><b>🪨🌿 밀밭 돌 골라내기 &amp; 1세기 가시 식물 3종 근접 제거 (<code>ep4_miracle_assets.js</code> · <code>ep4_miracle_world.js</code> · <code>ep4_mp_village.js</code>)</b>: 돌 6개(<code>rockMask</code>)·가시 식물 3종(가시넝쿨·가시버넷·들엉겅퀴, 6개 <code>vineMask</code>) 가까이 이동해 하나씩 제거하며 CRDT OR-병합·유도 링·싱글플레이 가시덤불 에셋을 통일했습니다.</li>
+              <li><b>🍷 공동 건물 포도주 항아리 &amp; 꾸미기 상점 2.5D/SVG 업데이트 (<code>ep4_miracle_base.js</code> · <code>ep4_mp_village.js</code>)</b>: 진열대·상점·잔치집 대야/금잔/항아리에 붉은 포도주 수면과 광택 링을 추가하고 공방·일지 2.5D/SVG 미리보기 그림을 최신화했습니다.</li>
+              <li><b>🪣 야곱의 우물 물레·두레박 4단계 애니메이션 (<code>ep4_miracle_assets.js</code> · <code>ep4_miracle_world.js</code> · <code>ep4_multiplayer.js</code> · <code>ep4_mp_village.js</code>)</b>: 물 긷기 시 물레 회전, 빈 두레박 하강, 수면 파문·물 채우기, 끌어올리기 모션(<code>draw_water</code>)과 멀티플레이 동기화(<code>drawingWater</code>)를 적용했습니다.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-sm">[v5.3.2]</span>
+              </div>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
+            </div>
+            <p class="font-bold text-slate-800">EP4 온라인 가로모드 낚시 UI 겹침 해소 · 밭 물주기 전용 물항아리 &amp; 모션 추가</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800">
+              <li><b>🎣 가로모드 낚시 UI 캐릭터 가림 해결 (<code>index.html</code> · <code>ep4_mp_village.js</code>)</b>: 가로모드 낚시 시 조작 패널(<code>#mp-fishing-ui</code>)을 좌측 하단 슬림 도크로 재배치하고 카메라 구도를 보정해 캐릭터·낚싯대·찌가 가려지지 않도록 개선했습니다.</li>
+              <li><b>💧 밭 물주기 전용 모션 · 물항아리 소품 &amp; 물줄기 연출 (<code>ep4_miracle_assets.js</code> · <code>ep4_multiplayer.js</code> · <code>ep4_mp_village.js</code>)</b>: 밭에 물을 줄 때 농기구(도끼/곡괭이) 대신 1세기형 테라코타 물항아리를 들고 허리를 숙여 좌우로 물을 붓는 전용 모션(<code>water_farm</code>)과 파란 물방울 낙하 효과 및 멀티플레이 동기화(<code>wateringFarm</code>)를 적용했습니다.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-sm">[v5.3.1]</span>
+              </div>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
+            </div>
+            <p class="font-bold text-slate-800">EP4 겨자씨 미션 초기화 버그 수정 · 스테이지 2 12바구니 통일 · 스테이지 1 항해 빛기둥 강화 &amp; 스테이지 3 음성 연동 점검</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800">
+              <li><b>🌱 겨자씨 미션(<code>par_mustard</code>) 플레이어별 분리 &amp; 재시작 전까지 유지 (<code>ep4_miracle_world.js</code>)</b>: 계정별 저장 키(<code>ep4_mustard_planted_v2_&lt;explorerName&gt;</code>)를 도입해 처음 시작 시 이미 나무가 자라 있던 현상을 수정하고, 심은 후에는 계속 유지되며 <b>미션 다시하기</b>로 재시작할 때만 초기화되도록 개선했습니다.</li>
+              <li><b>🧺 스테이지 2 오병이어 전 레벨 12바구니 통일 (<code>ep4_miracle_stages.js</code>)</b>: 유치반을 포함한 모든 레벨에서 동일하게 남은 조각 <code>12바구니</code>를 수거하도록 변경했습니다.</li>
+              <li><b>⛵ 스테이지 1 항해 목적지 고대비 황금 이중 빛기둥 (<code>ep4_miracle_stages.js</code>)</b>: 깊은 바다로 항해 시 목적지에 안개 영향을 받지 않는(<code>fog: false</code>) 95m 황금 이중 빛기둥과 상승 빛 입자를 적용해 먼 바다에서도 뚜렷하게 보이도록 개선했습니다.</li>
+              <li><b>🎙️ 스테이지 3 십자가 들기 전 음성 MP3 연동 (<code>ep4_st3_carry_01.mp3</code>)</b>: <code>[내가 들기]</code> 선택 전 안내 대사가 <code>assets/voice/ep4_st3_carry_01.mp3</code>로 재생되도록 연동을 확인·정비했습니다.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-sm">[v5.3.0]</span>
               </div>
               <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
             </div>
@@ -5565,9 +5675,9 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v5.3.0 캐시 강제 갱신 및 13개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v5.4.0 캐시 강제 갱신 및 13개 전 모듈 일관성 자동 검증 적용) -->
   <script>
-    window.GAME_VERSION = '5.3.0';
+    window.GAME_VERSION = '5.4.0';
     window.GAME_BUILD_DATE = '2026-12-04';
     function openGameChangelogModal() {
       const m = document.getElementById('changelog-modal');
@@ -5591,23 +5701,23 @@
       if (badge) badge.textContent = verLabel;
     })();
   </script>
-  <script src="game_catalog.js?v=5.3.0"></script>
-  <script src="core.js?v=5.3.0"></script>
-  <script src="ep1_noah.js?v=5.3.0"></script>
-  <script src="ep2_exodus.js?v=5.3.0"></script>
-  <script src="ep3_david_base.js?v=5.3.0"></script>
-  <script src="ep3_david_st1_2.js?v=5.3.0"></script>
-  <script src="ep3_david_st3_end.js?v=5.3.0"></script>
-  <script src="ep4_miracle_base.js?v=5.3.0"></script>
-  <script src="ep4_miracle_assets.js?v=5.3.0"></script>
-  <script src="ep4_miracle_world.js?v=5.3.0"></script>
-  <script src="ep4_miracle_stages.js?v=5.3.0"></script>
-  <script src="ep4_multiplayer.js?v=5.3.0"></script>
-  <script src="ep4_mp_village.js?v=5.3.0"></script>
+  <script src="game_catalog.js?v=5.4.0"></script>
+  <script src="core.js?v=5.4.0"></script>
+  <script src="ep1_noah.js?v=5.4.0"></script>
+  <script src="ep2_exodus.js?v=5.4.0"></script>
+  <script src="ep3_david_base.js?v=5.4.0"></script>
+  <script src="ep3_david_st1_2.js?v=5.4.0"></script>
+  <script src="ep3_david_st3_end.js?v=5.4.0"></script>
+  <script src="ep4_miracle_base.js?v=5.4.0"></script>
+  <script src="ep4_miracle_assets.js?v=5.4.0"></script>
+  <script src="ep4_miracle_world.js?v=5.4.0"></script>
+  <script src="ep4_miracle_stages.js?v=5.4.0"></script>
+  <script src="ep4_multiplayer.js?v=5.4.0"></script>
+  <script src="ep4_mp_village.js?v=5.4.0"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
-      const EXPECTED = window.GAME_VERSION || '5.3.0';
+      const EXPECTED = window.GAME_VERSION || '5.4.0';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
         'catalog', 'core', 'ep1_noah', 'ep2_exodus', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',

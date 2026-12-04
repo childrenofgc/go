@@ -4,7 +4,7 @@
 // - 확장된 오픈월드 지형 고도 계산기(넓어진 골고다 언덕 포함) 및 소프트 로우 폴리곤 자연물 팩토리
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_base = '5.3.0';
+window.__GAME_BUILD_VERSIONS__.ep4_base = '5.4.0';
 window.EP4_VOICE_VOLUME = 0.75;
 window.EP4_VOICE_CONFIG = window.EP4_VOICE_CONFIG || {
   mode: 'auto', // 'auto' | 'manifest'
@@ -2450,7 +2450,8 @@ function createRichMarketDisplayGroup(themeIdx = 0, seed = 1, linenSpec = null) 
     figs.scale.set(1.3, 0.55, 1.0);
     const sackSide = createLowPolyMesh(new THREE.IcosahedronGeometry(0.38, 0), sackCol, 1.56, 0.32, 0.10, true);
     sackSide.scale.set(0.95, 1.08, 0.92);
-    const sideJar = createBuildingAmphoraProp(0.86, '#c26533', '#8f471e');
+    const wineOpts = { liquidHex: '#7c1434', liquidHighlightHex: '#be185d', wideMouth: true };
+    const sideJar = createBuildingAmphoraProp(0.86, '#c26533', '#8f471e', wineOpts);
     sideJar.position.set(-1.55, 0, 0.14);
     g.add(loCrate, figs, sackSide, sideJar);
   } else if (theme === 1) {
@@ -2472,7 +2473,7 @@ function createRichMarketDisplayGroup(themeIdx = 0, seed = 1, linenSpec = null) 
     sack2.scale.set(1.05, 0.88, 0.95);
     const grainTop = createLowPolyMesh(new THREE.DodecahedronGeometry(0.22, 0), '#eab308', -1.55, 0.72, 0.08, false);
     grainTop.scale.set(1.0, 0.55, 1.0);
-    const jarR = createBuildingAmphoraProp(0.92, '#b86232', '#7c3a18');
+    const jarR = createBuildingAmphoraProp(0.92, '#b86232', '#7c3a18', { liquidHex: '#7c1434', liquidHighlightHex: '#be185d', wideMouth: true });
     jarR.position.set(1.54, 0, 0.06);
     g.add(sack1, sack2, grainTop, jarR);
   } else if (theme === 2) {
@@ -2483,14 +2484,15 @@ function createRichMarketDisplayGroup(themeIdx = 0, seed = 1, linenSpec = null) 
       { x:  0.24, y: 0.84, z: -0.08, sc: 0.94, b: '#a85124', r: '#78350f' },
       { x:  0.84, y: 0.84, z:  0.08, sc: 0.76, b: '#c97844', r: '#8c441e' }
     ];
+    const wineOpts = { liquidHex: '#7c1434', liquidHighlightHex: '#be185d', wideMouth: true };
     potConfigs.forEach(pc => {
-      const a = createBuildingAmphoraProp(pc.sc, pc.b, pc.r);
+      const a = createBuildingAmphoraProp(pc.sc, pc.b, pc.r, wineOpts);
       a.position.set(pc.x, pc.y, pc.z);
       g.add(a);
     });
-    const bigJarL = createBuildingAmphoraProp(1.18, '#b86232', '#7c3a18');
+    const bigJarL = createBuildingAmphoraProp(1.18, '#b86232', '#7c3a18', wineOpts);
     bigJarL.position.set(-1.58, 0, 0.06);
-    const bigJarR = createBuildingAmphoraProp(1.02, '#c97844', '#8f471e');
+    const bigJarR = createBuildingAmphoraProp(1.02, '#c97844', '#8f471e', wineOpts);
     bigJarR.position.set(1.56, 0, 0.14);
     const clayStack = createLowPolyMesh(new THREE.CylinderGeometry(0.30, 0.22, 0.16, 7), '#d98a54', 0, 0.40, 0.02, false);
     g.add(bigJarL, bigJarR, clayStack);
@@ -2516,15 +2518,36 @@ function createRichMarketDisplayGroup(themeIdx = 0, seed = 1, linenSpec = null) 
 }
 window.createRichMarketDisplayGroup = createRichMarketDisplayGroup;
 
+const _cachedLiquidSurfaceMats = Object.create(null);
+function _getLiquidSurfaceMat(liquidHex, highlightHex) {
+  const key = `${liquidHex}|${highlightHex || liquidHex}`;
+  if (!_cachedLiquidSurfaceMats[key]) {
+    const mat = new THREE.MeshPhongMaterial({
+      color: liquidHex,
+      emissive: liquidHex,
+      emissiveIntensity: 0.14,
+      specular: highlightHex || liquidHex,
+      shininess: 95,
+      flatShading: true
+    });
+    mat.userData = { _cached: true };
+    _cachedLiquidSurfaceMats[key] = mat;
+  }
+  return _cachedLiquidSurfaceMats[key];
+}
+
 // 양손잡이 토기 암포라(항아리) 공용 생성기
-function createBuildingAmphoraProp(scale = 1.0, bodyHex = '#c26533', rimHex = '#8f471e') {
+function createBuildingAmphoraProp(scale = 1.0, bodyHex = '#c26533', rimHex = '#8f471e', opts = null) {
   const g = new THREE.Group();
   const s = scale;
+  const wide = Boolean(opts && opts.wideMouth);
   const foot = createLowPolyMesh(new THREE.CylinderGeometry(0.11 * s, 0.14 * s, 0.12 * s, 6), rimHex, 0, 0.06 * s, 0, false);
   const belly = createLowPolyMesh(new THREE.DodecahedronGeometry(0.30 * s, 0), bodyHex, 0, 0.36 * s, 0, true);
   belly.scale.set(0.92, 1.32, 0.92);
-  const neck = createLowPolyMesh(new THREE.CylinderGeometry(0.11 * s, 0.15 * s, 0.24 * s, 6), bodyHex, 0, 0.68 * s, 0, false);
-  const rim = createLowPolyMesh(new THREE.TorusGeometry(0.13 * s, 0.036 * s, 4, 7), rimHex, 0, 0.80 * s, 0, false);
+  const neckTopR = (wide ? 0.145 : 0.11) * s;
+  const rimR = (wide ? 0.165 : 0.13) * s;
+  const neck = createLowPolyMesh(new THREE.CylinderGeometry(neckTopR, 0.15 * s, 0.24 * s, 7), bodyHex, 0, 0.68 * s, 0, false);
+  const rim = createLowPolyMesh(new THREE.TorusGeometry(rimR, 0.036 * s, 4, 8), rimHex, 0, 0.80 * s, 0, false);
   rim.rotation.x = Math.PI / 2;
   [-1, 1].forEach(side => {
     const hdl = createLowPolyMesh(new THREE.TorusGeometry(0.11 * s, 0.026 * s, 4, 6, Math.PI), rimHex, side * 0.18 * s, 0.56 * s, 0, false);
@@ -2532,6 +2555,25 @@ function createBuildingAmphoraProp(scale = 1.0, bodyHex = '#c26533', rimHex = '#
     g.add(hdl);
   });
   g.add(foot, belly, neck, rim);
+  if (opts && opts.liquidHex) {
+    const liqR = (wide ? 0.142 : 0.104) * s;
+    const liqGeo = new THREE.CylinderGeometry(liqR, liqR * 0.96, 0.04 * s, 8);
+    const liqMat = _getLiquidSurfaceMat(opts.liquidHex, opts.liquidHighlightHex);
+    const liqMesh = new THREE.Mesh(liqGeo, liqMat);
+    liqMesh.position.set(0, 0.815 * s, 0);
+    liqMesh.userData = { isLiquidSurface: true, liquidHex: opts.liquidHex };
+    g.add(liqMesh);
+    if (opts.liquidHighlightHex) {
+      const sheenMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(liqR * 0.56, 0.014 * s, 4, 8),
+        _getLiquidSurfaceMat(opts.liquidHighlightHex, '#ffffff')
+      );
+      sheenMesh.rotation.x = Math.PI / 2;
+      sheenMesh.position.set(0, 0.836 * s, 0);
+      sheenMesh.userData = { isLiquidSheen: true };
+      g.add(sheenMesh);
+    }
+  }
   return g;
 }
 

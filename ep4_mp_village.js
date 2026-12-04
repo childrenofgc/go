@@ -5,7 +5,7 @@
 // - 2단계: 갈릴리 낚시 · 우물 연동 5단계 농사 · 언덕 양떼 목장 · 상점 납품/NPC 손님 판매 · 5단계 성전 건축 · 마을 꾸미기
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
+window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.4.0';
 
 (function () {
   const MAX_NEWS_ITEMS = 40;
@@ -462,10 +462,26 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
     'decor_feast_courtyard', 'decor_house_interior'
   ];
 
+  const FARM_ROCK_POINTS = [
+    [-3.1, -2.0], [0.2, -1.9], [3.0, -2.0],
+    [-2.5,  0.1], [-1.4, 2.0], [2.2,  2.0]
+  ];
+  const FARM_ROCK_PICK_RADIUS = 2.05;
+
+  const FARM_VINE_POINTS = [
+    { x: -3.1, z: -2.0, variant: 'bramble', name: '가시넝쿨', particleHex: '#6d3b2c' },
+    { x:  0.3, z: -2.0, variant: 'burnet',  name: '가시버넷', particleHex: '#8d8070' },
+    { x:  3.0, z: -1.9, variant: 'thistle', name: '들엉겅퀴', particleHex: '#a855f7' },
+    { x: -2.4, z:  0.1, variant: 'thistle', name: '들엉겅퀴', particleHex: '#a855f7' },
+    { x:  1.6, z:  0.0, variant: 'burnet',  name: '가시버넷', particleHex: '#8d8070' },
+    { x: -0.8, z:  2.0, variant: 'bramble', name: '가시넝쿨', particleHex: '#4d5d2b' }
+  ];
+  const FARM_VINE_CLEAR_RADIUS = 2.05;
+
   const FARM_STEPS = [
-    { step: 0, key: 'clear_rocks',   label: '1단계: 돌 골라내기',         icon: '🪨', reqHits: 3 },
-    { step: 1, key: 'clear_vines',   label: '2단계: 넝쿨 치우기',         icon: '🌿', reqHits: 3 },
-    { step: 2, key: 'plant_seeds',   label: '3단계: 곡물 가게 씨앗 심기', icon: '🌱', reqHits: 3 },
+    { step: 0, key: 'clear_rocks',   label: '1단계: 돌 골라내기',         icon: '🪨', reqHits: FARM_ROCK_POINTS.length },
+    { step: 1, key: 'clear_vines',   label: '2단계: 넝쿨 치우기',         icon: '🌿', reqHits: FARM_VINE_POINTS.length },
+    { step: 2, key: 'plant_seeds',   label: '3단계: 곡물가게 씨앗 심기',  icon: '🌱', reqHits: 3 },
     { step: 3, key: 'water_crops',   label: '4단계: 우물 물주기',         icon: '💧', reqHits: 3 },
     { step: 4, key: 'harvest_wheat', label: '5단계: 곡식 자람(2분) · 수확', icon: '🌾', reqHits: 1 }
   ];
@@ -542,6 +558,69 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       check: (st) => (st.actions.decor || 0) >= 1
     }
   ];
+
+  const WINE_JAR_OPTS = { liquidHex: '#7c1434', liquidHighlightHex: '#be185d', wideMouth: true };
+  const _villageWineMatCache = Object.create(null);
+  function _getVillageWineMat(hex, specHex) {
+    const key = `${hex}|${specHex || hex}`;
+    if (!_villageWineMatCache[key] && typeof THREE !== 'undefined') {
+      const m = new THREE.MeshPhongMaterial({
+        color: hex,
+        emissive: hex,
+        emissiveIntensity: 0.15,
+        specular: specHex || '#f472b6',
+        shininess: 96,
+        flatShading: true
+      });
+      m.userData = { _cached: true };
+      _villageWineMatCache[key] = m;
+    }
+    return _villageWineMatCache[key] || null;
+  }
+
+  function _buildWineBasinAssembly(targetGrp, bx, by, bz, mkMesh, mkSlabFn, seedBase) {
+    [[-0.36, -0.28], [0.36, -0.28], [-0.36, 0.28], [0.36, 0.28]].forEach(([lx, lz]) => {
+      targetGrp.add(mkMesh(new THREE.CylinderGeometry(0.055, 0.065, 0.72, 6), '#5c2d0c', bx + lx, by + 0.36, bz + lz, false));
+    });
+    const basinBody = mkMesh(new THREE.CylinderGeometry(0.54, 0.34, 0.52, 8), '#b85d2e', bx, by + 0.98, bz, true);
+    const basinRim = mkMesh(new THREE.TorusGeometry(0.515, 0.044, 5, 10), '#9a4822', bx, by + 1.24, bz, false);
+    basinRim.rotation.x = Math.PI / 2;
+
+    const wineMat = _getVillageWineMat('#7c1434', '#f472b6');
+    const sheenMat = _getVillageWineMat('#be185d', '#ffffff');
+    const wineDisc = wineMat
+      ? new THREE.Mesh(new THREE.CylinderGeometry(0.495, 0.45, 0.055, 10), wineMat)
+      : mkMesh(new THREE.CylinderGeometry(0.495, 0.45, 0.055, 10), '#7c1434', bx, by + 1.252, bz, false);
+    wineDisc.position.set(bx, by + 1.252, bz);
+    wineDisc.userData = { isLiquidSurface: true, isWineBasinLiquid: true };
+
+    const wineSheen = sheenMat
+      ? new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.022, 4, 10), sheenMat)
+      : mkMesh(new THREE.TorusGeometry(0.28, 0.022, 4, 10), '#be185d', bx, by + 1.284, bz, false);
+    wineSheen.rotation.x = Math.PI / 2;
+    wineSheen.position.set(bx, by + 1.284, bz);
+    wineSheen.userData = { isLiquidSheen: true };
+
+    targetGrp.add(
+      mkSlabFn(0.88, 0.08, 0.74, '#78350f', bx, by + 0.70, bz, seedBase),
+      basinBody,
+      basinRim,
+      wineDisc,
+      wineSheen
+    );
+
+    const ladleGrp = new THREE.Group();
+    ladleGrp.position.set(bx + 0.22, by + 1.50, bz + 0.08);
+    ladleGrp.rotation.z = -0.58;
+    const ladleHandle = mkMesh(new THREE.CylinderGeometry(0.035, 0.04, 0.68, 5), '#9a6533', 0, 0, 0, false);
+    const ladleCup = mkMesh(new THREE.CylinderGeometry(0.095, 0.065, 0.08, 7), '#9a6533', 0, -0.34, 0, false);
+    const ladleWine = sheenMat
+      ? new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.025, 7), sheenMat)
+      : mkMesh(new THREE.CylinderGeometry(0.08, 0.07, 0.025, 7), '#be185d', 0, -0.305, 0, false);
+    ladleWine.position.set(0, -0.305, 0);
+    ladleGrp.add(ladleHandle, ladleCup, ladleWine);
+    targetGrp.add(ladleGrp);
+  }
 
   function _disposeObjSafe(obj) {
     if (!obj) return;
@@ -1507,7 +1586,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
     contribs: {},
     footprints: {},
     decorations: {},
-    farm: { cycle: 0, step: 0, subProgress: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: 0 },
+    farm: { cycle: 0, step: 0, subProgress: 0, rockMask: 0, vineMask: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: 0 },
     feastParty: { resetEpoch: 0, inviteCount: 0, activeDayIndex: -1, extraWave: 0, lastInvitedAt: 0, lastInvitedBy: '', historyTs: [] },
     dorcas: { resetEpoch: 0, cycle: 1, status: 'active', cycleStartOffered: 0, completedCount: 0, healedDayIndex: -1, nextTriggerDay: -1, lastOfferedAt: 0, lastAlertedCycle: 1, updatedAt: 0 },
     randomEvent: { resetEpoch: 0, seq: 0, active: false, eventId: '', triggerDay: -1, triggerProgress: 0.25, nextTriggerDay: -1, nextTriggerProgress: 0.25, seed: 1, totalCount: 10, rescuedMap: {}, rewardedSeq: 0, completedCount: 0, totalRewardTalents: 0, lastAlertedSeq: 0, lastCelebratedSeq: 0, updatedAt: 0 },
@@ -1594,9 +1673,12 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
     farmModelGroup: null,
     farmLabel: null,
     wellLabel: null,
+    wellDrawAnim: { active: false, elapsed: 0, duration: 1.65, splashed: false, nextDropAt: 0.80, holdFilledTimer: 0 },
     seedBushes: [],
     _farmRenderSig: '',
     _farmWheatMeshes: [],
+    _farmRockTargets: [],
+    _farmVineTargets: [],
 
     pastureGroup: null,
     pastureSheep: [],
@@ -1799,6 +1881,71 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       return c * 100 + s * 10 + p;
     },
 
+    _countBitMask(mask, maxBits = FARM_ROCK_POINTS.length) {
+      let cnt = 0;
+      const m = Number(mask) || 0;
+      for (let i = 0; i < maxBits; i++) {
+        if ((m & (1 << i)) !== 0) cnt++;
+      }
+      return cnt;
+    },
+
+    _getEffectiveFarmMask(farmObj, targetStep, maskKey, count) {
+      const f = farmObj || this.farm || {};
+      if ((Number(f.step) || 0) !== targetStep) return 0;
+      const fullMask = (1 << count) - 1;
+      let mask = (Math.max(0, Math.floor(Number(f[maskKey]) || 0))) & fullMask;
+      if (mask === 0) {
+        const legacySub = Math.max(0, Math.min(count, Math.floor(Number(f.subProgress) || 0)));
+        if (legacySub > 0) {
+          mask = (1 << legacySub) - 1;
+        }
+      }
+      return mask;
+    },
+
+    _getEffectiveFarmRockMask(farmObj) {
+      return this._getEffectiveFarmMask(farmObj, 0, 'rockMask', FARM_ROCK_POINTS.length);
+    },
+
+    _getEffectiveFarmVineMask(farmObj) {
+      return this._getEffectiveFarmMask(farmObj, 1, 'vineMask', FARM_VINE_POINTS.length);
+    },
+
+    _findNearestFarmTarget(points, mask, px, pz) {
+      const clearedCount = this._countBitMask(mask, points.length);
+      const fm = ACTIVITY_SPOTS.farm.pos;
+      let nearest = null;
+      let bestDist = Infinity;
+      for (let i = 0; i < points.length; i++) {
+        if ((mask & (1 << i)) !== 0) continue;
+        const pt = points[i];
+        const rx = Array.isArray(pt) ? pt[0] : pt.x;
+        const rz = Array.isArray(pt) ? pt[1] : pt.z;
+        const wx = fm.x + rx;
+        const wz = fm.z + rz;
+        const dist = Math.hypot(px - wx, pz - wz);
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearest = { idx: i, wx, wz, dist, meta: Array.isArray(pt) ? null : pt };
+        }
+      }
+      return {
+        mask,
+        clearedCount,
+        remainingCount: points.length - clearedCount,
+        nearest
+      };
+    },
+
+    _findNearestFarmRock(px, pz) {
+      return this._findNearestFarmTarget(FARM_ROCK_POINTS, this._getEffectiveFarmRockMask(this.farm), px, pz);
+    },
+
+    _findNearestFarmVine(px, pz) {
+      return this._findNearestFarmTarget(FARM_VINE_POINTS, this._getEffectiveFarmVineMask(this.farm), px, pz);
+    },
+
     initRoom(roomId) {
       this.roomId = String(roomId || '광릉내 어린이').trim().slice(0, 16) || '광릉내 어린이';
       this.resetEpoch = 0;
@@ -1809,7 +1956,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       this.contribs = {};
       this.footprints = {};
       this.decorations = {};
-      this.farm = { cycle: 0, step: 0, subProgress: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: Date.now() };
+      this.farm = { cycle: 0, step: 0, subProgress: 0, rockMask: 0, vineMask: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: Date.now() };
       this.feastParty = { resetEpoch: 0, inviteCount: 0, activeDayIndex: -1, extraWave: 0, lastInvitedAt: 0, lastInvitedBy: '', historyTs: [] };
       this.dorcas = { resetEpoch: 0, cycle: 1, status: 'active', cycleStartOffered: 0, completedCount: 0, healedDayIndex: -1, nextTriggerDay: -1, lastOfferedAt: 0, lastAlertedCycle: 1, updatedAt: Date.now() };
       this.randomEvent = this._createDefaultRandomEventState(0);
@@ -1834,6 +1981,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       this._ratingTickAccum = 0;
       this._ratingCloudSyncAccum = 0;
       this._farmMatureNotifiedKey = '';
+      this.wellDrawAnim = { active: false, elapsed: 0, duration: 1.65, splashed: false, nextDropAt: 0.80, holdFilledTimer: 0 };
 
       this.loadLocalState();
       this._ensureContribRecord(this.getMyPlayerKey(), this.getMyPlayerName());
@@ -1925,10 +2073,13 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
               this.decorations = Object.assign({}, parsed.decorations);
             }
             if (parsed.farm && typeof parsed.farm === 'object') {
+              const pStep = Math.max(0, Math.min(4, Number(parsed.farm.step) || 0));
               this.farm = {
                 cycle: Math.max(0, Number(parsed.farm.cycle) || 0),
-                step: Math.max(0, Math.min(4, Number(parsed.farm.step) || 0)),
+                step: pStep,
                 subProgress: Math.max(0, Number(parsed.farm.subProgress) || 0),
+                rockMask: pStep === 0 ? this._getEffectiveFarmRockMask(parsed.farm) : 0,
+                vineMask: pStep === 1 ? this._getEffectiveFarmVineMask(parsed.farm) : 0,
                 growStartAt: Math.max(0, Number(parsed.farm.growStartAt) || 0),
                 matureNotifiedCycle: Number.isFinite(Number(parsed.farm.matureNotifiedCycle)) ? Number(parsed.farm.matureNotifiedCycle) : -1,
                 updatedAt: Number(parsed.farm.updatedAt) || Date.now()
@@ -2402,7 +2553,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       const prevEcon = this.getEconomySummary();
       const prevTempleStage = prevEcon.templeStage;
       const prevTempleDone = prevEcon.templeCompleted;
-      const prevFarmSig = `${this.farm.cycle}|${this.farm.step}|${this.farm.subProgress}`;
+      const prevFarmSig = `${this.farm.cycle}|${this.farm.step}|${this.farm.subProgress}|${this.farm.rockMask || 0}|${this.farm.vineMask || 0}`;
       const prevDecorSig = this._getDecorSig();
 
       // 1) Epoch 확인 (높은 resetEpoch 우선)
@@ -2417,7 +2568,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
         this.contribs = {};
         this.footprints = {};
         this.decorations = {};
-        this.farm = { cycle: 0, step: 0, subProgress: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: Date.now() };
+        this.farm = { cycle: 0, step: 0, subProgress: 0, rockMask: 0, vineMask: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: Date.now() };
         this.feastParty = { resetEpoch: incomingEpoch, inviteCount: 0, activeDayIndex: -1, extraWave: 0, lastInvitedAt: 0, lastInvitedBy: '', historyTs: [] };
         this.dorcas = { resetEpoch: incomingEpoch, cycle: 1, status: 'active', cycleStartOffered: 0, completedCount: 0, healedDayIndex: -1, nextTriggerDay: -1, lastOfferedAt: 0, lastAlertedCycle: 1, updatedAt: Date.now() };
         this.randomEvent = this._createDefaultRandomEventState(incomingEpoch);
@@ -2566,16 +2717,59 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
         });
       }
 
-      // 6) 농사 진행도 단조 병합 (cycle > step > subProgress + 자연 성장 시작 시각 동기화)
+      // 6) 농사 진행도 단조 병합 (cycle > step > subProgress + 1단계 돌 비트마스크 OR 병합 + 자연 성장 시작 시각 동기화)
       if (data.farm && typeof data.farm === 'object') {
         const incEp = (typeof data.farm.resetEpoch === 'number') ? data.farm.resetEpoch : this.resetEpoch;
+        const incCycle = Math.max(0, Number(data.farm.cycle) || 0);
+        const incStep = Math.max(0, Math.min(4, Number(data.farm.step) || 0));
+        const curCycle = Math.max(0, Number(this.farm && this.farm.cycle) || 0);
+        const curStep = Math.max(0, Math.min(4, Number(this.farm && this.farm.step) || 0));
         const incTuple = this._farmTupleVal(data.farm);
         const curTuple = this._farmTupleVal(this.farm);
-        if (incEp === this.resetEpoch && incTuple > curTuple) {
+        if (incEp === this.resetEpoch && incCycle === curCycle && incStep === 0 && curStep === 0) {
+          const curMask = this._getEffectiveFarmRockMask(this.farm);
+          const incMask = this._getEffectiveFarmRockMask(data.farm);
+          const fullMask = (1 << FARM_ROCK_POINTS.length) - 1;
+          const mergedMask = (curMask | incMask) & fullMask;
+          const mergedCount = this._countBitMask(mergedMask, FARM_ROCK_POINTS.length);
+          if (mergedCount >= FARM_ROCK_POINTS.length) {
+            this.farm.step = 1;
+            this.farm.subProgress = 0;
+            this.farm.rockMask = 0;
+            this.farm.vineMask = 0;
+            this.farm.updatedAt = Math.max(this.farm.updatedAt || 0, Number(data.farm.updatedAt) || Date.now());
+            changed = true;
+          } else if (mergedMask !== (this.farm.rockMask || 0) || mergedCount > (this.farm.subProgress || 0)) {
+            this.farm.rockMask = mergedMask;
+            this.farm.subProgress = Math.max(mergedCount, Number(this.farm.subProgress) || 0, Number(data.farm.subProgress) || 0);
+            this.farm.updatedAt = Math.max(this.farm.updatedAt || 0, Number(data.farm.updatedAt) || Date.now());
+            changed = true;
+          }
+        } else if (incEp === this.resetEpoch && incCycle === curCycle && incStep === 1 && curStep === 1) {
+          const curMask = this._getEffectiveFarmVineMask(this.farm);
+          const incMask = this._getEffectiveFarmVineMask(data.farm);
+          const fullMask = (1 << FARM_VINE_POINTS.length) - 1;
+          const mergedMask = (curMask | incMask) & fullMask;
+          const mergedCount = this._countBitMask(mergedMask, FARM_VINE_POINTS.length);
+          if (mergedCount >= FARM_VINE_POINTS.length) {
+            this.farm.step = 2;
+            this.farm.subProgress = 0;
+            this.farm.vineMask = 0;
+            this.farm.updatedAt = Math.max(this.farm.updatedAt || 0, Number(data.farm.updatedAt) || Date.now());
+            changed = true;
+          } else if (mergedMask !== (this.farm.vineMask || 0) || mergedCount > (this.farm.subProgress || 0)) {
+            this.farm.vineMask = mergedMask;
+            this.farm.subProgress = Math.max(mergedCount, Number(this.farm.subProgress) || 0, Number(data.farm.subProgress) || 0);
+            this.farm.updatedAt = Math.max(this.farm.updatedAt || 0, Number(data.farm.updatedAt) || Date.now());
+            changed = true;
+          }
+        } else if (incEp === this.resetEpoch && incTuple > curTuple) {
           this.farm = {
-            cycle: Math.max(0, Number(data.farm.cycle) || 0),
-            step: Math.max(0, Math.min(4, Number(data.farm.step) || 0)),
+            cycle: incCycle,
+            step: incStep,
             subProgress: Math.max(0, Number(data.farm.subProgress) || 0),
+            rockMask: incStep === 0 ? this._getEffectiveFarmRockMask(data.farm) : 0,
+            vineMask: incStep === 1 ? this._getEffectiveFarmVineMask(data.farm) : 0,
             growStartAt: Math.max(0, Number(data.farm.growStartAt) || 0),
             matureNotifiedCycle: Number.isFinite(Number(data.farm.matureNotifiedCycle)) ? Number(data.farm.matureNotifiedCycle) : -1,
             updatedAt: Number(data.farm.updatedAt) || Date.now()
@@ -3207,12 +3401,151 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
         if (typeof showToast === 'function') showToast(`💧 이미 양동이에 물이 가득(${this.maxCarryWater}통) 담겨 있어요! 밭으로 가보세요!`);
         return { ok: false, reason: 'full' };
       }
-      this.bag.waterBucket = this.maxCarryWater;
-      this.saveBagLocal();
-      this.refreshOpenModalsIfVisible();
-      if (typeof playSfx === 'function') playSfx('rescue');
-      if (typeof showToast === 'function') showToast(`💧 야곱의 우물에서 맑은 물 ${this.maxCarryWater}통을 길었어요!`);
-      return { ok: true, waterBucket: this.bag.waterBucket };
+      if (this.wellDrawAnim && this.wellDrawAnim.active) {
+        if (typeof showToast === 'function') showToast('💧 두레박으로 우물 물을 끌어올리고 있어요!');
+        return { ok: false, reason: 'busy' };
+      }
+      this.wellDrawAnim = {
+        active: true,
+        elapsed: 0,
+        duration: 1.65,
+        splashed: false,
+        nextDropAt: 0.80,
+        holdFilledTimer: 0
+      };
+      if (typeof playSfx === 'function') playSfx('switch');
+      if (typeof showToast === 'function') showToast('💧 두레박을 내려 야곱의 우물 물을 끌어올려요!');
+      return { ok: true, started: true, duration: 1.65 };
+    },
+
+    updateWellDrawAnimation(dt, now) {
+      const anim = this.wellDrawAnim;
+      const rig = (typeof window !== 'undefined' && window.miracleJacobWellRig) ? window.miracleJacobWellRig : null;
+      const wp = ACTIVITY_SPOTS.well.pos;
+      const wy = (typeof getMiracleOpenWorldGroundHeight === 'function') ? getMiracleOpenWorldGroundHeight(wp.x, wp.z) : 0.25;
+      const safeDt = Math.min(Math.max(dt || 0.016, 0.001), 0.1);
+
+      if (!anim || !anim.active) {
+        if (anim && anim.holdFilledTimer > 0) {
+          anim.holdFilledTimer = Math.max(0, anim.holdFilledTimer - safeDt);
+          if (anim.holdFilledTimer <= 0 && rig && rig.bucketWater) {
+            rig.bucketWater.visible = false;
+          }
+        }
+        if (rig && rig.wellRipple && rig.wellRipple.material) {
+          const tSec = (now || performance.now()) * 0.001;
+          const sc = 1.0 + Math.sin(tSec * 2.2) * 0.08;
+          rig.wellRipple.scale.set(sc, sc, 1);
+          rig.wellRipple.material.opacity = 0.34 + Math.sin(tSec * 2.2) * 0.08;
+        }
+        return;
+      }
+
+      anim.elapsed += safeDt;
+      const t = Math.min(anim.elapsed, anim.duration);
+      const restY = rig ? rig.restY : 1.62;
+      const dipY = rig ? rig.dipY : 0.94;
+      const topY = rig ? rig.topY : 2.04;
+      const smooth = (u) => {
+        const c = Math.max(0, Math.min(1, u));
+        return c * c * (3 - 2 * c);
+      };
+
+      let bucketY = restY;
+      let rollerX = 0;
+      let swayZ = 0;
+      let rippleSc = 1.0;
+      let rippleOp = 0.42;
+
+      if (t < 0.40) {
+        // 1단계: 물레를 풀어 빈 두레박을 우물 수면까지 내리기
+        const u = smooth(t / 0.40);
+        bucketY = restY + (dipY - restY) * u;
+        rollerX = u * 4.2;
+        swayZ = Math.sin(u * Math.PI) * 0.06;
+        if (rig && rig.bucketWater) rig.bucketWater.visible = false;
+      } else if (t < 0.65) {
+        // 2단계: 수면 첨벙 + 물 채우기 + 파문 확산
+        const u = (t - 0.40) / 0.25;
+        bucketY = dipY - Math.sin(u * Math.PI) * 0.05;
+        rollerX = 4.2;
+        swayZ = Math.sin(u * Math.PI * 2) * 0.05;
+        if (!anim.splashed) {
+          anim.splashed = true;
+          if (rig && rig.bucketWater) rig.bucketWater.visible = true;
+          if (typeof playSfx === 'function') playSfx('switch');
+          if (window.MiracleMultiplayer && typeof window.MiracleMultiplayer.spawnHitParticles === 'function') {
+            window.MiracleMultiplayer.spawnHitParticles(wp.x, wy + 0.96, wp.z, '#38bdf8');
+          }
+        }
+        rippleSc = 1.0 + u * 1.15;
+        rippleOp = 0.85 - u * 0.50;
+      } else if (t < 1.45) {
+        // 3단계: 물레를 감아 물이 가득 찬 두레박 끌어올리기
+        const u = smooth((t - 0.65) / 0.80);
+        bucketY = dipY + (topY - dipY) * u;
+        rollerX = 4.2 - u * 11.4;
+        swayZ = Math.sin(t * 14.0) * 0.09 * (1.0 - u * 0.4);
+        rippleSc = 1.0 + (1.0 - u) * 0.65;
+        rippleOp = 0.50 - u * 0.15;
+        if (t >= anim.nextDropAt && anim.nextDropAt < 1.40) {
+          anim.nextDropAt += 0.34;
+          if (window.MiracleMultiplayer && typeof window.MiracleMultiplayer.spawnHitParticles === 'function') {
+            window.MiracleMultiplayer.spawnHitParticles(wp.x, wy + bucketY - 0.15, wp.z, '#7dd3fc');
+          }
+        }
+      } else {
+        // 4단계: 상단 정점(topY)에서 기본 위치(restY)로 부드럽게 안착
+        const u = smooth((t - 1.45) / Math.max(0.05, anim.duration - 1.45));
+        bucketY = topY + (restY - topY) * u;
+        rollerX = -7.2 + u * 0.92;
+        swayZ = Math.sin(t * 12.0) * 0.04 * (1.0 - u);
+      }
+
+      if (rig) {
+        if (rig.rollerPivot) rig.rollerPivot.rotation.x = rollerX;
+        if (rig.bucketPivot) {
+          rig.bucketPivot.position.y = bucketY;
+          rig.bucketPivot.rotation.z = swayZ;
+        }
+        if (rig.ropeMesh) {
+          rig.ropeMesh.scale.y = Math.max(0.18, rig.ropeAnchorY - (bucketY + rig.bailOffsetY));
+        }
+        if (rig.wellRipple) {
+          rig.wellRipple.scale.set(rippleSc, rippleSc, 1);
+          if (rig.wellRipple.material) rig.wellRipple.material.opacity = rippleOp;
+        }
+      }
+
+      if (anim.elapsed >= anim.duration) {
+        anim.active = false;
+        anim.holdFilledTimer = 2.6;
+        if (rig) {
+          if (rig.bucketPivot) {
+            rig.bucketPivot.position.y = restY;
+            rig.bucketPivot.rotation.z = 0;
+          }
+          if (rig.ropeMesh) {
+            rig.ropeMesh.scale.y = Math.max(0.18, rig.ropeAnchorY - (restY + rig.bailOffsetY));
+          }
+          if (rig.bucketWater) rig.bucketWater.visible = true;
+        }
+        this.bag.waterBucket = this.maxCarryWater;
+        this.saveBagLocal();
+        this.refreshOpenModalsIfVisible();
+        this.updateAllWorldLabels();
+        if (typeof playSfx === 'function') playSfx('rescue');
+        if (window.MiracleMultiplayer && typeof window.MiracleMultiplayer.spawnHitParticles === 'function') {
+          window.MiracleMultiplayer.spawnHitParticles(wp.x, wy + 1.85, wp.z, '#38bdf8');
+        }
+        if (typeof showToast === 'function') {
+          showToast(`💧 야곱의 우물에서 맑은 물 ${this.maxCarryWater}통을 끌어올렸어요!`);
+        }
+        if (window.MiracleMultiplayer) {
+          if (typeof window.MiracleMultiplayer.syncHUD === 'function') window.MiracleMultiplayer.syncHUD();
+          if (typeof window.MiracleMultiplayer.updateHarvestButtonUI === 'function') window.MiracleMultiplayer.updateHarvestButtonUI();
+        }
+      }
     },
 
     purchaseFarmSeeds(qty = 1, isStarterFree = false) {
@@ -3297,7 +3630,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       };
     },
 
-    performFarmAction() {
+    performFarmAction(targetInfo = null) {
       if (!this.isActivityUnlocked('farm')) {
         if (typeof playSfx === 'function') playSfx('wrong');
         if (typeof showToast === 'function') showToast('🔒 먼저 [🌾 곡물 가게]를 완공해야 5단계 농사가 열려요!');
@@ -3308,31 +3641,120 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       rec.resetEpoch = this.resetEpoch;
       const step = this.farm.step || 0;
 
-      if (step === 0 || step === 1) {
-        // 1단계 돌 골라내기(0) / 2단계 넝쿨 치우기(1)
-        this.farm.subProgress = (this.farm.subProgress || 0) + 1;
+      if (step === 0) {
+        // 1단계 돌 골라내기: 실제 돌 위치 가까이(<= FARM_ROCK_PICK_RADIUS) 이동해 1개씩 골라내기
+        if (typeof playerPos === 'undefined' || !playerPos) {
+          return { ok: false, reason: 'no_player' };
+        }
+        const fm = ACTIVITY_SPOTS.farm.pos;
+        const rInfo = this._findNearestFarmRock(playerPos.x, playerPos.z);
+        let chosen = null;
+        if (targetInfo && Number.isInteger(targetInfo.rockIdx) && targetInfo.rockIdx >= 0 && targetInfo.rockIdx < FARM_ROCK_POINTS.length && (rInfo.mask & (1 << targetInfo.rockIdx)) === 0) {
+          const [rx, rz] = FARM_ROCK_POINTS[targetInfo.rockIdx];
+          const wx = fm.x + rx;
+          const wz = fm.z + rz;
+          const d = Math.hypot(playerPos.x - wx, playerPos.z - wz);
+          if (d <= FARM_ROCK_PICK_RADIUS + 0.35) {
+            chosen = { idx: targetInfo.rockIdx, wx, wz, dist: d };
+          }
+        }
+        if (!chosen && rInfo.nearest && rInfo.nearest.dist <= FARM_ROCK_PICK_RADIUS) {
+          chosen = rInfo.nearest;
+        }
+        if (!chosen) {
+          if (typeof playSfx === 'function') playSfx('switch');
+          if (typeof showToast === 'function') showToast('🪨 밭 안에 있는 돌 가까이 다가가서 골라내 주세요!');
+          return { ok: false, reason: 'too_far_from_rock' };
+        }
+
+        const nextMask = rInfo.mask | (1 << chosen.idx);
+        const nextSub = this._countBitMask(nextMask, FARM_ROCK_POINTS.length);
         this.farm.updatedAt = Date.now();
-        if (this.farm.subProgress >= 3) {
-          this.farm.step = step + 1;
+        if (nextSub >= FARM_ROCK_POINTS.length) {
+          this.farm.step = 1;
           this.farm.subProgress = 0;
+          this.farm.rockMask = 0;
+          this.farm.vineMask = 0;
           if (typeof playSfx === 'function') playSfx('boost');
           if (typeof showToast === 'function') {
-            showToast(step === 0
-              ? '🪨 밭의 돌을 모두 골라냈어요! 다음은 🌿 가시 넝쿨을 치워 볼까요?'
-              : '🌿 넝쿨을 깔끔히 치웠어요! 이제 🪑 마을살림 공방에서 🌱 씨앗을 구입해 심어 주세요!');
+            showToast('🪨 밭의 돌을 모두 골라냈어요! 다음은 🌿 가시 넝쿨을 치워 볼까요?');
           }
         } else {
-          if (typeof playSfx === 'function') playSfx(step === 0 ? 'hammer' : 'axe');
+          this.farm.rockMask = nextMask;
+          this.farm.subProgress = nextSub;
+          if (typeof playSfx === 'function') playSfx('hammer');
           if (typeof showToast === 'function') {
-            showToast(step === 0
-              ? `🪨 밭 돌 골라내기 (${this.farm.subProgress}/3)`
-              : `🌿 가시 넝쿨 치우기 (${this.farm.subProgress}/3)`);
+            showToast(`🪨 밭 돌 골라내기 (${nextSub}/${FARM_ROCK_POINTS.length})`);
           }
         }
         this.rebuildFarmVisuals();
+        this.updateAllWorldLabels();
         this._syncAfterLocalMutation({ farm: Object.assign({ resetEpoch: this.resetEpoch }, this.farm) });
         this._pushFarmToCloud();
-        return { ok: true, step: this.farm.step, subProgress: this.farm.subProgress };
+        return { ok: true, step: this.farm.step, subProgress: this.farm.subProgress, rockIdx: chosen.idx, rockPos: { x: chosen.wx, z: chosen.wz } };
+      }
+
+      if (step === 1) {
+        // 2단계 넝쿨 치우기: 실제 가시 식물 가까이(<= FARM_VINE_CLEAR_RADIUS) 이동해 1그루씩 치우기
+        if (typeof playerPos === 'undefined' || !playerPos) {
+          return { ok: false, reason: 'no_player' };
+        }
+        this.farm.rockMask = 0;
+        const fm = ACTIVITY_SPOTS.farm.pos;
+        const vInfo = this._findNearestFarmVine(playerPos.x, playerPos.z);
+        let chosen = null;
+        if (targetInfo && Number.isInteger(targetInfo.vineIdx) && targetInfo.vineIdx >= 0 && targetInfo.vineIdx < FARM_VINE_POINTS.length && (vInfo.mask & (1 << targetInfo.vineIdx)) === 0) {
+          const vp = FARM_VINE_POINTS[targetInfo.vineIdx];
+          const wx = fm.x + vp.x;
+          const wz = fm.z + vp.z;
+          const d = Math.hypot(playerPos.x - wx, playerPos.z - wz);
+          if (d <= FARM_VINE_CLEAR_RADIUS + 0.35) {
+            chosen = { idx: targetInfo.vineIdx, wx, wz, dist: d, meta: vp };
+          }
+        }
+        if (!chosen && vInfo.nearest && vInfo.nearest.dist <= FARM_VINE_CLEAR_RADIUS) {
+          chosen = vInfo.nearest;
+        }
+        if (!chosen) {
+          if (typeof playSfx === 'function') playSfx('switch');
+          if (typeof showToast === 'function') showToast('🌿 밭 안의 가시덤불 가까이 다가가서 치워 주세요!');
+          return { ok: false, reason: 'too_far_from_vine' };
+        }
+
+        const nextMask = vInfo.mask | (1 << chosen.idx);
+        const nextSub = this._countBitMask(nextMask, FARM_VINE_POINTS.length);
+        const vMeta = chosen.meta || FARM_VINE_POINTS[chosen.idx] || {};
+        const vName = vMeta.name || '가시넝쿨';
+        this.farm.updatedAt = Date.now();
+        if (nextSub >= FARM_VINE_POINTS.length) {
+          this.farm.step = 2;
+          this.farm.subProgress = 0;
+          this.farm.vineMask = 0;
+          if (typeof playSfx === 'function') playSfx('boost');
+          if (typeof showToast === 'function') {
+            showToast('🌿 가시넝쿨과 가시덤불을 깔끔히 치웠어요! 이제 🌾 곡물 가게에서 🌱 씨앗을 구입해 심어 주세요!');
+          }
+        } else {
+          this.farm.vineMask = nextMask;
+          this.farm.subProgress = nextSub;
+          if (typeof playSfx === 'function') playSfx('axe');
+          if (typeof showToast === 'function') {
+            showToast(`🌿 ${vName} 치우기 (${nextSub}/${FARM_VINE_POINTS.length})`);
+          }
+        }
+        this.rebuildFarmVisuals();
+        this.updateAllWorldLabels();
+        this._syncAfterLocalMutation({ farm: Object.assign({ resetEpoch: this.resetEpoch }, this.farm) });
+        this._pushFarmToCloud();
+        return {
+          ok: true,
+          step: this.farm.step,
+          subProgress: this.farm.subProgress,
+          vineIdx: chosen.idx,
+          vineName: vName,
+          vinePos: { x: chosen.wx, z: chosen.wz },
+          particleHex: vMeta.particleHex || '#4d7c0f'
+        };
       }
 
       if (step === 2) {
@@ -3385,7 +3807,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
         this.rebuildFarmVisuals();
         this._syncAfterLocalMutation({ farm: Object.assign({ resetEpoch: this.resetEpoch }, this.farm) });
         this._pushFarmToCloud();
-        return { ok: true, step: this.farm.step, subProgress: this.farm.subProgress };
+        return { ok: true, step: this.farm.step, subProgress: this.farm.subProgress, actionKind: 'water' };
       }
 
       // 5단계 자연 성장(2분) 확인 및 황금빛 수확 (step === 4)
@@ -3412,6 +3834,8 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       this.farm.cycle = (this.farm.cycle || 0) + 1;
       this.farm.step = 0;
       this.farm.subProgress = 0;
+      this.farm.rockMask = 0;
+      this.farm.vineMask = 0;
       this.farm.growStartAt = 0;
       this.farm.matureNotifiedCycle = -1;
       this.farm.updatedAt = Date.now();
@@ -4927,7 +5351,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       this.contribs = {};
       this.footprints = {};
       this.decorations = {};
-      this.farm = { cycle: 0, step: 0, subProgress: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: Date.now() };
+      this.farm = { cycle: 0, step: 0, subProgress: 0, rockMask: 0, vineMask: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: Date.now() };
       this.feastParty = { resetEpoch: this.resetEpoch, inviteCount: 0, activeDayIndex: -1, extraWave: 0, lastInvitedAt: 0, lastInvitedBy: '', historyTs: [] };
       this.dorcas = { resetEpoch: this.resetEpoch, cycle: 1, status: 'active', cycleStartOffered: 0, completedCount: 0, healedDayIndex: -1, nextTriggerDay: -1, lastOfferedAt: 0, lastAlertedCycle: 1, updatedAt: Date.now() };
       this.randomEvent = this._createDefaultRandomEventState(this.resetEpoch);
@@ -5447,7 +5871,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       if (prevDecorSig !== curDecorSig) {
         this.rebuildDecorationsVisuals();
       }
-      const curFarmSig = `${this.farm.cycle}|${this.farm.step}|${this.farm.subProgress}`;
+      const curFarmSig = `${this.farm.cycle}|${this.farm.step}|${this.farm.subProgress}|${this.farm.rockMask || 0}|${this.farm.vineMask || 0}`;
       if (prevFarmSig !== curFarmSig) {
         this.rebuildFarmVisuals();
       }
@@ -6167,9 +6591,9 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
           createLowPolyMesh(new THREE.CylinderGeometry(0.05, 0.06, 0.68, 5), woodCol, -1.44, floorY + 0.34, d * 0.5 + 1.04, false)
         );
         if (typeof createBuildingAmphoraProp === 'function') {
-          const jarR = createBuildingAmphoraProp(1.05, '#c26533', '#8f471e');
+          const jarR = createBuildingAmphoraProp(1.05, '#c26533', '#8f471e', WINE_JAR_OPTS);
           jarR.position.set(1.38, floorY, d * 0.5 + 0.42);
-          const jarL = createBuildingAmphoraProp(0.82, '#b86232', '#7c3a18');
+          const jarL = createBuildingAmphoraProp(0.82, '#b86232', '#7c3a18', WINE_JAR_OPTS);
           jarL.position.set(-2.35, floorY, d * 0.5 + 1.46);
           staticShop.add(jarR, jarL);
         }
@@ -6615,9 +7039,9 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
             }
           });
           if (typeof createBuildingAmphoraProp === 'function') {
-            const j1 = createBuildingAmphoraProp(0.95, '#c26533', '#8f471e');
+            const j1 = createBuildingAmphoraProp(0.95, '#c26533', '#8f471e', WINE_JAR_OPTS);
             j1.position.set(-2.25, 0, d * 0.5 + 0.65);
-            const j2 = createBuildingAmphoraProp(0.80, '#b86232', '#7c3a18');
+            const j2 = createBuildingAmphoraProp(0.80, '#b86232', '#7c3a18', WINE_JAR_OPTS);
             j2.position.set(-1.35, 0, d * 0.5 + 0.58);
             decStatic.add(j1, j2);
           }
@@ -6684,7 +7108,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
           if (typeof createBuildingAmphoraProp === 'function') {
             const cwJar = createBuildingAmphoraProp(0.92, '#f1ece1', '#d6cbb8');
             cwJar.position.set(-2.0, 0, d * 0.5 + 0.92);
-            const crJar = createBuildingAmphoraProp(0.84, '#c26533', '#8f471e');
+            const crJar = createBuildingAmphoraProp(0.84, '#c26533', '#8f471e', WINE_JAR_OPTS);
             crJar.position.set(1.42, 0, d * 0.5 + 0.42);
             decStatic.add(cwJar, crJar);
           }
@@ -7322,8 +7746,10 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       const unlocked = this.isActivityUnlocked('farm');
       const step = this.farm.step || 0;
       const sub = this.farm.subProgress || 0;
+      const rockMask = step === 0 ? this._getEffectiveFarmRockMask(this.farm) : 0;
+      const vineMask = step === 1 ? this._getEffectiveFarmVineMask(this.farm) : 0;
       const gStart = Number(this.farm.growStartAt) || 0;
-      const sig = `${unlocked}|${step}|${sub}|${this.farm.cycle}|${gStart}`;
+      const sig = `${unlocked}|${step}|${sub}|${rockMask}|${vineMask}|${this.farm.cycle}|${gStart}`;
       if (sig === this._farmRenderSig) return;
       this._farmRenderSig = sig;
 
@@ -7334,6 +7760,8 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       }
       this._farmWheatMeshes = [];
       this._farmGrowingStalks = [];
+      this._farmRockTargets = [];
+      this._farmVineTargets = [];
 
       // 이랑 3줄 바탕 (물 준 고랑은 촉촉한 짙은 흙으로 표현)
       [-2.0, 0, 2.0].forEach((rz, fi) => {
@@ -7349,26 +7777,76 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       });
 
       if (step === 0) {
-        // 1단계: 돌 골라내기 (남은 돌 개수 6 - sub * 2)
-        const rockPts = [[-3.1, -2.0], [0.2, -1.9], [3.0, -2.0], [-2.5, 0.1], [1.4, 2.0], [-0.4, 2.0]];
-        const rem = Math.max(0, 6 - sub * 2);
-        for (let i = 0; i < rem; i++) {
-          const [rx, rz] = rockPts[i];
+        // 1단계: 돌 골라내기 (개별 돌 비트마스크 제거 + 바닥 유도 링)
+        const fm = ACTIVITY_SPOTS.farm.pos;
+        for (let i = 0; i < FARM_ROCK_POINTS.length; i++) {
+          if ((rockMask & (1 << i)) !== 0) continue;
+          const [rx, rz] = FARM_ROCK_POINTS[i];
           const geo = (typeof createIrregularFieldstoneGeo === 'function')
             ? createIrregularFieldstoneGeo(0.85, 0.56, 0.72, 200 + i * 17)
             : new THREE.DodecahedronGeometry(0.45, 0);
-          mGrp.add(createLowPolyMesh(geo, i % 2 === 0 ? '#94a3b8' : '#78716c', rx, 0.34, rz, true));
+          const rockMesh = createLowPolyMesh(geo, i % 2 === 0 ? '#94a3b8' : '#78716c', rx, 0.34, rz, true);
+          mGrp.add(rockMesh);
+
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: unlocked ? 0.45 : 0.0
+          });
+          const ring = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.74, 18), ringMat);
+          ring.rotation.x = -Math.PI * 0.5;
+          ring.position.set(rx, 0.16, rz);
+          mGrp.add(ring);
+
+          this._farmRockTargets.push({
+            idx: i,
+            mesh: rockMesh,
+            ring,
+            ringMat,
+            wx: fm.x + rx,
+            wz: fm.z + rz
+          });
         }
       } else if (step === 1) {
-        // 2단계: 넝쿨 치우기 (남은 넝쿨 6 - sub * 2)
-        const vinePts = [[-3.0, -2.0], [0.5, -2.0], [2.9, 0.0], [-2.2, 0.1], [-1.0, 2.0], [2.6, 2.0]];
-        const rem = Math.max(0, 6 - sub * 2);
-        for (let i = 0; i < rem; i++) {
-          const [vx, vz] = vinePts[i];
-          const knot = createLowPolyMesh(new THREE.TorusGeometry(0.44, 0.11, 5, 7), i % 2 === 0 ? '#166534' : '#3f6212', vx, 0.28, vz, false);
-          knot.rotation.x = Math.PI * 0.45;
-          knot.rotation.z = i * 0.8;
-          mGrp.add(knot);
+        // 2단계: 1세기 이스라엘 가시 식물 3종(가시넝쿨·가시버넷·들엉겅퀴) 개별 근접 제거 + 바닥 유도 링
+        const fm = ACTIVITY_SPOTS.farm.pos;
+        for (let i = 0; i < FARM_VINE_POINTS.length; i++) {
+          if ((vineMask & (1 << i)) !== 0) continue;
+          const vp = FARM_VINE_POINTS[i];
+          let floraMesh;
+          if (typeof window.createIsraelThornyFloraMesh === 'function') {
+            floraMesh = window.createIsraelThornyFloraMesh(vp.variant, 610 + i * 37, 0.96);
+            floraMesh.position.set(vp.x, 0.16, vp.z);
+          } else {
+            floraMesh = createLowPolyMesh(new THREE.TorusGeometry(0.44, 0.11, 5, 7), i % 2 === 0 ? '#166534' : '#3f6212', vp.x, 0.28, vp.z, false);
+            floraMesh.rotation.x = Math.PI * 0.45;
+            floraMesh.rotation.z = i * 0.8;
+          }
+          mGrp.add(floraMesh);
+
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: unlocked ? 0.45 : 0.0
+          });
+          const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.80, 18), ringMat);
+          ring.rotation.x = -Math.PI * 0.5;
+          ring.position.set(vp.x, 0.165, vp.z);
+          mGrp.add(ring);
+
+          this._farmVineTargets.push({
+            idx: i,
+            variant: vp.variant,
+            name: vp.name,
+            particleHex: vp.particleHex,
+            mesh: floraMesh,
+            ring,
+            ringMat,
+            wx: fm.x + vp.x,
+            wz: fm.z + vp.z
+          });
         }
       } else if (step === 2) {
         // 3단계: 공방에서 산 씨앗 심기 진행 표식
@@ -10276,7 +10754,9 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
               createLowPolyMesh(new THREE.DodecahedronGeometry(0.18, 0), '#d97706', bay.x - 0.52, btY + 0.56, bay.z - 0.12, false),
               createLowPolyMesh(new THREE.IcosahedronGeometry(0.14, 0), '#7e22ce', bay.x + 0.48, btY + 0.55, bay.z + 0.12, false),
               createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.055, 0.18, 6), '#facc15', bay.x - 0.42, btY + 0.58, bay.z + 0.24, false),
-              createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.055, 0.18, 6), '#facc15', bay.x + 0.42, btY + 0.58, bay.z - 0.24, false)
+              createLowPolyMesh(new THREE.CylinderGeometry(0.064, 0.064, 0.022, 6), '#9d174d', bay.x - 0.42, btY + 0.675, bay.z + 0.24, false),
+              createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.055, 0.18, 6), '#facc15', bay.x + 0.42, btY + 0.58, bay.z - 0.24, false),
+              createLowPolyMesh(new THREE.CylinderGeometry(0.064, 0.064, 0.022, 6), '#9d174d', bay.x + 0.42, btY + 0.675, bay.z - 0.24, false)
             );
             pushDecorCol({ minX: bay.x - 0.96, maxX: bay.x + 0.96, minZ: bay.z - 0.56, maxZ: bay.z + 0.56 });
           });
@@ -10286,18 +10766,12 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
         if (feastCnt >= 7) {
           const kx = 61.6, kz = 32.0;
           const ky = getGroundY(kx, kz) + 0.12;
-          // 나무 받침대
-          [[-0.36, -0.28], [0.36, -0.28], [-0.36, 0.28], [0.36, 0.28]].forEach(([lx, lz]) => {
-            fcRoot.add(createLowPolyMesh(new THREE.CylinderGeometry(0.055, 0.065, 0.72, 6), '#5c2d0c', kx + lx, ky + 0.36, kz + lz, false));
-          });
-          fcRoot.add(
-            mkFSlab(0.88, 0.08, 0.74, '#78350f', kx, ky + 0.70, kz, 1780, false),
-            createLowPolyMesh(new THREE.CylinderGeometry(0.54, 0.34, 0.52, 8), '#b85d2e', kx, ky + 0.98, kz, true),
-            createLowPolyMesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 8), '#7f1d1d', kx, ky + 1.18, kz, false)
+          _buildWineBasinAssembly(
+            fcRoot, kx, ky, kz,
+            createLowPolyMesh,
+            (w, h, d, col, x, y, z, s) => mkFSlab(w, h, d, col, x, y, z, s, false),
+            1780
           );
-          const ladle = createLowPolyMesh(new THREE.CylinderGeometry(0.035, 0.04, 0.72, 5), '#9a6533', kx + 0.18, ky + 1.38, kz + 0.10, false);
-          ladle.rotation.z = -0.58;
-          fcRoot.add(ladle);
           pushDecorCol({ minX: kx - 0.58, maxX: kx + 0.58, minZ: kz - 0.52, maxZ: kz + 0.52 });
 
           [
@@ -10308,7 +10782,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
           ].forEach((wj, wi) => {
             const wy = getGroundY(wj.x, wj.z) + 0.12;
             if (typeof createBuildingAmphoraProp === 'function') {
-              const amph = createBuildingAmphoraProp(wj.sc, wi % 2 === 0 ? '#b85d2e' : '#c26533', '#7c3a18');
+              const amph = createBuildingAmphoraProp(wj.sc, wi % 2 === 0 ? '#b85d2e' : '#c26533', '#7c3a18', WINE_JAR_OPTS);
               amph.position.set(wj.x, wy, wj.z);
               fcRoot.add(amph);
             } else {
@@ -10751,6 +11225,12 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
           this.farmLabel.innerHTML = gi.isRipe
             ? '🌾✨ [농사 밭] 황금 밀 완숙! 수확하기!'
             : `🌱 [농사 밭] 곡식 자라는 중 (${gi.pct}% · ${gi.remainSec}초 남음)`;
+        } else if (stepNow === 0) {
+          const rSub = this._countBitMask(this._getEffectiveFarmRockMask(this.farm), FARM_ROCK_POINTS.length);
+          this.farmLabel.innerHTML = `🌱 [마을 5단계 농사] ${stInfo.icon} ${stInfo.label} (${rSub}/${FARM_ROCK_POINTS.length} · 돌 가까이 이동!)`;
+        } else if (stepNow === 1) {
+          const vSub = this._countBitMask(this._getEffectiveFarmVineMask(this.farm), FARM_VINE_POINTS.length);
+          this.farmLabel.innerHTML = `🌱 [마을 5단계 농사] ${stInfo.icon} ${stInfo.label} (${vSub}/${FARM_VINE_POINTS.length} · 덤불 가까이 이동!)`;
         } else {
           this.farmLabel.innerHTML = `🌱 [마을 5단계 농사] ${stInfo.icon} ${stInfo.label}`;
         }
@@ -10933,13 +11413,73 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       if (dWell < 3.1) {
         return { kind: 'draw_water', unlocked: this.isActivityUnlocked('well'), dist: dWell };
       }
-      // 7) 5단계 농사 밭 (-32, 4 — 밭 외곽선 기준 1.45m 이내 가까이 섰을 때 표시)
+      // 7) 5단계 농사 밭 (-32, 4 — 1·2단계는 돌/가시덤불 근접, 그 외는 밭 외곽선 기준 1.45m 이내)
       const fmPos = ACTIVITY_SPOTS.farm.pos;
       const farmEdgeDx = Math.max(0, Math.abs(playerPos.x - fmPos.x) - 4.7);
       const farmEdgeDz = Math.max(0, Math.abs(playerPos.z - fmPos.z) - 3.5);
       const dFarmEdge = Math.hypot(farmEdgeDx, farmEdgeDz);
-      if (dFarmEdge < 1.45) {
-        return { kind: 'farm_plot', unlocked: this.isActivityUnlocked('farm'), step: this.farm.step || 0, subProgress: this.farm.subProgress || 0, dist: dFarmEdge };
+      const farmUnlocked = this.isActivityUnlocked('farm');
+      const farmStep = this.farm.step || 0;
+      if (farmUnlocked && farmStep === 0) {
+        const rInfo = this._findNearestFarmRock(playerPos.x, playerPos.z);
+        if (rInfo.nearest && rInfo.nearest.dist <= FARM_ROCK_PICK_RADIUS) {
+          return {
+            kind: 'farm_plot',
+            unlocked: true,
+            step: 0,
+            subProgress: rInfo.clearedCount,
+            reqHits: FARM_ROCK_POINTS.length,
+            rockIdx: rInfo.nearest.idx,
+            rockPos: { x: rInfo.nearest.wx, z: rInfo.nearest.wz },
+            needCloserRock: false,
+            dist: rInfo.nearest.dist
+          };
+        }
+        if (dFarmEdge < 1.45) {
+          return {
+            kind: 'farm_plot',
+            unlocked: true,
+            step: 0,
+            subProgress: rInfo.clearedCount,
+            reqHits: FARM_ROCK_POINTS.length,
+            needCloserRock: true,
+            nearestRockDist: rInfo.nearest ? rInfo.nearest.dist : Infinity,
+            dist: dFarmEdge
+          };
+        }
+      } else if (farmUnlocked && farmStep === 1) {
+        const vInfo = this._findNearestFarmVine(playerPos.x, playerPos.z);
+        if (vInfo.nearest && vInfo.nearest.dist <= FARM_VINE_CLEAR_RADIUS) {
+          const vMeta = vInfo.nearest.meta || {};
+          return {
+            kind: 'farm_plot',
+            unlocked: true,
+            step: 1,
+            subProgress: vInfo.clearedCount,
+            reqHits: FARM_VINE_POINTS.length,
+            vineIdx: vInfo.nearest.idx,
+            vinePos: { x: vInfo.nearest.wx, z: vInfo.nearest.wz },
+            vineName: vMeta.name || '가시넝쿨',
+            vineVariant: vMeta.variant || 'bramble',
+            particleHex: vMeta.particleHex || '#4d7c0f',
+            needCloserVine: false,
+            dist: vInfo.nearest.dist
+          };
+        }
+        if (dFarmEdge < 1.45) {
+          return {
+            kind: 'farm_plot',
+            unlocked: true,
+            step: 1,
+            subProgress: vInfo.clearedCount,
+            reqHits: FARM_VINE_POINTS.length,
+            needCloserVine: true,
+            nearestVineDist: vInfo.nearest ? vInfo.nearest.dist : Infinity,
+            dist: dFarmEdge
+          };
+        }
+      } else if (dFarmEdge < 1.45) {
+        return { kind: 'farm_plot', unlocked: farmUnlocked, step: farmStep, subProgress: this.farm.subProgress || 0, dist: dFarmEdge };
       }
       // 9) 랜덤 이벤트: 길 잃은 양 모으기 (언덕 위 목자에게 반납 & 사방 흩어진 양 부르기 우선)
       if (this.isSheepScatterActive()) {
@@ -11111,7 +11651,43 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       this._farmWheatMeshes.forEach(wm => {
         if (wm && wm.mesh) wm.mesh.rotation.z = Math.sin(tNow * 0.003 + wm.phase) * 0.08;
       });
+      const farmStepNow = this.farm.step || 0;
+      const activeFarmTargets = (farmStepNow === 0) ? this._farmRockTargets : ((farmStepNow === 1) ? this._farmVineTargets : null);
+      if (Array.isArray(activeFarmTargets) && activeFarmTargets.length > 0) {
+        const farmUnlocked = this.isActivityUnlocked('farm');
+        const pickRad = (farmStepNow === 0) ? FARM_ROCK_PICK_RADIUS : FARM_VINE_CLEAR_RADIUS;
+        let activeRt = null;
+        let bestRtDist = pickRad;
+        if (farmUnlocked && typeof playerPos !== 'undefined' && playerPos) {
+          for (let i = 0; i < activeFarmTargets.length; i++) {
+            const rt = activeFarmTargets[i];
+            const d = Math.hypot(playerPos.x - rt.wx, playerPos.z - rt.wz);
+            if (d <= bestRtDist) {
+              bestRtDist = d;
+              activeRt = rt;
+            }
+          }
+        }
+        for (let i = 0; i < activeFarmTargets.length; i++) {
+          const rt = activeFarmTargets[i];
+          if (!rt || !rt.ring || !rt.ringMat) continue;
+          if (!farmUnlocked) {
+            rt.ringMat.opacity = 0.0;
+          } else if (rt === activeRt) {
+            rt.ringMat.color.setHex(0x34d399);
+            rt.ringMat.opacity = 0.88;
+            const sc = 1.10 + Math.sin(tNow * 0.008) * 0.08;
+            rt.ring.scale.set(sc, sc, 1);
+          } else {
+            rt.ringMat.color.setHex(0xfbbf24);
+            rt.ringMat.opacity = 0.36 + Math.sin(tNow * 0.0045 + rt.idx) * 0.12;
+            const sc = 0.96 + Math.sin(tNow * 0.0045 + rt.idx) * 0.05;
+            rt.ring.scale.set(sc, sc, 1);
+          }
+        }
+      }
       this.updateFarmGrowthVisuals(dt, tNow);
+      this.updateWellDrawAnimation(dt, tNow);
 
       // 양떼 목장 언덕 방목 · 목자 순찰 · 쿨다운/양털 복구 · 랜덤 양 흩어짐 소동
       const pastureSched = this.getPastureScheduleState();
@@ -12364,10 +12940,11 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
             <line x1="47" y1="44" x2="50" y2="62" stroke="#5c2d0c" stroke-width="2.5"/>
             <rect x="20" y="40" width="32" height="5" rx="2" fill="#78350f"/>
             <path d="M22 22 L50 22 L45 40 L27 40 Z" fill="#b85d2e" stroke="#7c2d12" stroke-width="1.6"/>
-            <ellipse cx="36" cy="23" rx="12" ry="3.5" fill="#7f1d1d"/>
+            <ellipse cx="36" cy="22.5" rx="12.5" ry="4" fill="#9d174d" stroke="#be185d" stroke-width="1.1"/>
             <line x1="41" y1="24" x2="51" y2="12" stroke="#9a6533" stroke-width="2.4" stroke-linecap="round"/>
             <ellipse cx="69" cy="48" rx="9" ry="13" fill="#c26533" stroke="#7c3a18" stroke-width="1.6"/>
-            <rect x="64" y="30" width="10" height="7" rx="2" fill="#b85d2e" stroke="#7c3a18" stroke-width="1.4"/>
+            <rect x="63" y="30" width="12" height="7" rx="2" fill="#b85d2e" stroke="#7c3a18" stroke-width="1.4"/>
+            <ellipse cx="69" cy="30.5" rx="5.2" ry="2.2" fill="#9d174d" stroke="#f472b6" stroke-width="0.9"/>
           `, '#fff1f2', '#e11d48'),
           () => wrap(`
             <path d="M4 56 L92 56 L92 72 L4 72 Z" fill="#e2e8f0"/>
@@ -13054,26 +13631,18 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
             mk(new THREE.DodecahedronGeometry(0.22, 0), '#d97706', -0.58, 0.66, -0.12),
             mk(new THREE.IcosahedronGeometry(0.18, 0), '#7e22ce', 0.54, 0.65, 0.14),
             mk(new THREE.CylinderGeometry(0.09, 0.065, 0.22, 6), '#facc15', -0.45, 0.68, 0.28),
-            mk(new THREE.CylinderGeometry(0.09, 0.065, 0.22, 6), '#facc15', 0.45, 0.68, -0.28)
+            mk(new THREE.CylinderGeometry(0.076, 0.076, 0.026, 6), '#9d174d', -0.45, 0.795, 0.28),
+            mk(new THREE.CylinderGeometry(0.09, 0.065, 0.22, 6), '#facc15', 0.45, 0.68, -0.28),
+            mk(new THREE.CylinderGeometry(0.076, 0.076, 0.026, 6), '#9d174d', 0.45, 0.795, -0.28)
           );
           return { model: grp, viewOpts: { baseStyle: 'wood', azimuthDeg: 38, elevationDeg: 32, pad: 1.18 } };
         }
         if (idx === 6) {
           // 포도주 항아리 & 대야
-          [[-0.36, -0.28], [0.36, -0.28], [-0.36, 0.28], [0.36, 0.28]].forEach(([lx, lz]) => {
-            grp.add(mk(new THREE.CylinderGeometry(0.055, 0.065, 0.72, 6), '#5c2d0c', -0.55 + lx, 0.36, lz));
-          });
-          grp.add(
-            mkSlab(0.88, 0.08, 0.74, '#78350f', -0.55, 0.70, 0, 1780),
-            mk(new THREE.CylinderGeometry(0.54, 0.34, 0.52, 8), '#b85d2e', -0.55, 0.98, 0),
-            mk(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 8), '#7f1d1d', -0.55, 1.18, 0)
-          );
-          const ladle = mk(new THREE.CylinderGeometry(0.035, 0.04, 0.72, 5), '#9a6533', -0.37, 1.38, 0.10);
-          ladle.rotation.z = -0.58;
-          grp.add(ladle);
+          _buildWineBasinAssembly(grp, -0.55, 0, 0, (geo, col, x, y, z) => mk(geo, col, x, y, z), mkSlab, 1780);
           [{ x: 0.75, z: 0.15, sc: 1.05 }, { x: 1.45, z: -0.25, sc: 0.88 }].forEach((wj, wi) => {
             if (typeof createBuildingAmphoraProp === 'function') {
-              const amph = createBuildingAmphoraProp(wj.sc, wi === 0 ? '#b85d2e' : '#c26533', '#7c3a18');
+              const amph = createBuildingAmphoraProp(wj.sc, wi === 0 ? '#b85d2e' : '#c26533', '#7c3a18', WINE_JAR_OPTS);
               amph.position.set(wj.x, 0, wj.z);
               grp.add(amph);
             } else {
@@ -16028,7 +16597,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       ui.id = 'mp-fishing-ui';
       ui.className = 'hidden fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-30 pointer-events-auto w-[92%] max-w-[360px] bg-slate-900/90 border-2 border-sky-300 rounded-2xl p-3 text-white shadow-2xl backdrop-blur-sm flex flex-col gap-2';
       ui.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
+        <div class="mp-fish-head flex items-center justify-between gap-2">
           <span id="mp-fish-phase" class="font-jua text-xs sm:text-sm text-sky-300 truncate">🎣 갈릴리 선착장 낚시</span>
           <div class="flex items-center gap-1.5 shrink-0">
             <span id="mp-fish-count" class="px-2 py-0.5 rounded-full bg-sky-400 text-slate-950 font-jua text-[11px]">🐟 0 / 8</span>
@@ -16039,22 +16608,22 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
         <p id="mp-fish-hint" class="text-[11px] sm:text-xs text-slate-100 leading-snug text-center">버튼을 길게 누를수록 멀리 던져 물고기가 더 빨리 잡혀요!</p>
 
         <div id="mp-fish-cast-wrap" class="flex flex-col gap-1">
-          <div class="w-full h-4 rounded-full bg-slate-800 border border-slate-500 overflow-hidden relative">
+          <div class="mp-fish-cast-track w-full h-4 rounded-full bg-slate-800 border border-slate-500 overflow-hidden relative">
             <div id="mp-fish-power-bar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400" style="width: 0%;"></div>
             <span id="mp-fish-power-label" class="absolute inset-0 flex items-center justify-center font-jua text-[10px] text-white drop-shadow">투척 힘 0%</span>
           </div>
-          <div class="flex justify-between text-[10px] text-slate-300 px-1">
+          <div class="mp-fish-sub-hint flex justify-between text-[10px] text-slate-300 px-1">
             <span>가까이 (느린 입질)</span>
             <span class="text-amber-300 font-bold">멀리 던질수록 잘 잡혀요! 🌊</span>
           </div>
         </div>
 
         <div id="mp-fish-bite-wrap" class="hidden flex flex-col gap-1">
-          <div class="w-full h-6 rounded-full bg-slate-800 border-2 border-amber-300 overflow-hidden relative">
+          <div class="mp-fish-bite-track w-full h-6 rounded-full bg-slate-800 border-2 border-amber-300 overflow-hidden relative">
             <div id="mp-fish-zone" class="absolute top-0 bottom-0 bg-emerald-400/85 border-x-2 border-white" style="left: 35%; width: 24%;"></div>
             <div id="mp-fish-needle" class="absolute top-0 bottom-0 w-2 -ml-1 bg-rose-500 border border-white rounded-full shadow" style="left: 10%;"></div>
           </div>
-          <div class="text-[10px] text-center text-emerald-300 font-jua">⚡ 빨간 바늘이 초록 구간에 들어왔을 때 버튼을 누르세요!</div>
+          <div class="mp-fish-sub-hint text-[10px] text-center text-emerald-300 font-jua">⚡ 빨간 바늘이 초록 구간에 들어왔을 때 버튼을 누르세요!</div>
         </div>
 
         <button id="mp-fish-action-btn" type="button"
@@ -16535,13 +17104,13 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.3.0';
       const isLandscape = aspect >= 1.15;
       if (typeof camera !== 'undefined' && camera) {
         const camTarget = isLandscape
-          ? new THREE.Vector3(fs.standPos.x + 6.4, fs.standPos.y + 4.8, fs.standPos.z + 8.6)
+          ? new THREE.Vector3(fs.standPos.x + 6.6, fs.standPos.y + 4.9, fs.standPos.z + 9.2)
           : new THREE.Vector3(fs.standPos.x + 6.8, fs.standPos.y + 5.6, fs.standPos.z + 7.2);
         const lookX = (fs.phase === 'waiting_bite' || fs.phase === 'bite_timing')
           ? (isLandscape ? (fs.standPos.x - Math.min(7.8, fs.castDist * 0.42)) : (fs.standPos.x + fs.castTargetX) * 0.5)
-          : (isLandscape ? (fs.standPos.x - 3.2) : (fs.standPos.x - 6.0));
+          : (isLandscape ? (fs.standPos.x - 4.2) : (fs.standPos.x - 6.0));
         const lookY = isLandscape
-          ? ((fs.phase === 'waiting_bite' || fs.phase === 'bite_timing') ? (fs.standPos.y + 0.95) : (fs.standPos.y + 1.30))
+          ? ((fs.phase === 'waiting_bite' || fs.phase === 'bite_timing') ? (fs.standPos.y + 0.65) : (fs.standPos.y + 0.85))
           : (fs.standPos.y + 0.6);
         camera.position.lerp(camTarget, Math.min(1, dt * 4.5));
         camera.lookAt(lookX, lookY, fs.standPos.z);

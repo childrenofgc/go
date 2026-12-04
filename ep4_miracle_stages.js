@@ -4,7 +4,7 @@
 // - 스테이지 3(십자가 사건): 넓어진 골고다 언덕 정상 고원과 세 십자가 등장 연출 적용
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_stages = '5.3.0';
+window.__GAME_BUILD_VERSIONS__.ep4_stages = '5.4.0';
 
 // 스테이지 3: 십자가를 지고 힘겹게 오르시는 예수님 보행 속도(더 천천히) 및 플레이어 대신 짊어졌을 때의 보행 속도
 const MIRACLE_STAGE3_JESUS_WALK_SPEED = 1.05;
@@ -2833,6 +2833,11 @@ function buildMiracleMainStage1Galilee() {
     jamesMesh: null,
     johnMesh: null,
     deepTargetBeacon: null,
+    deepBeaconCoreMat: null,
+    deepBeaconAuraMat: null,
+    deepBeaconRingOuter: null,
+    deepBeaconRingInner: null,
+    deepBeaconMotes: [],
     beaconFishes: [],
     tearingNetGroup: null,
     tearingNetFishes: [],
@@ -2896,27 +2901,75 @@ function buildMiracleMainStage1Galilee() {
   ship.add(peterMesh);
   miracleActiveMiniState.peterMesh = peterMesh;
 
-  // Step 4 랜덤 깊은 바다 목적지 비콘 (먼 거리에서도 뚜렷하게 보이는 36m 빛기둥 + 링 + 14마리 물고기 떼)
+  // Step 4 랜덤 깊은 바다 목적지 비콘 (125~200m 원거리 해상에서도 안개에 묻히지 않는 95m 고대비 황금 이중 빛기둥 + 링 + 상승 빛 입자 + 14마리 물고기 떼)
   const beaconGrp = new THREE.Group();
   beaconGrp.position.copy(miracleActiveMiniState.deepTargetPos);
   const bRingOuter = new THREE.Mesh(
-    new THREE.RingGeometry(5.2, 6.8, 28),
-    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.90 })
+    new THREE.RingGeometry(5.2, 7.0, 28),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false, fog: false })
   );
   bRingOuter.rotation.x = -Math.PI / 2;
-  bRingOuter.position.y = 0.06;
+  bRingOuter.position.y = 0.08;
   const bRingInner = new THREE.Mesh(
-    new THREE.RingGeometry(2.3, 3.5, 24),
-    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.80 })
+    new THREE.RingGeometry(2.3, 3.6, 24),
+    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.86, depthWrite: false, fog: false })
   );
   bRingInner.rotation.x = -Math.PI / 2;
-  bRingInner.position.y = 0.09;
-  const bBeam = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.8, 4.6, 36, 12, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+  bRingInner.position.y = 0.11;
+
+  const bBeamH = 95;
+  const bBeamCoreMat = new THREE.MeshBasicMaterial({
+    color: 0xfef9c3,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    fog: false
+  });
+  const bBeamCore = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.1, 2.0, bBeamH, 14, 1, true),
+    bBeamCoreMat
   );
-  bBeam.position.y = 18.0;
-  beaconGrp.add(bRingOuter, bRingInner, bBeam);
+  bBeamCore.position.y = bBeamH * 0.5;
+
+  const bBeamAuraMat = new THREE.MeshBasicMaterial({
+    color: 0xfacc15,
+    transparent: true,
+    opacity: 0.36,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    fog: false
+  });
+  const bBeamOuter = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.6, 5.2, bBeamH, 16, 1, true),
+    bBeamAuraMat
+  );
+  bBeamOuter.position.y = bBeamH * 0.5;
+
+  beaconGrp.add(bRingOuter, bRingInner, bBeamCore, bBeamOuter);
+
+  const moteGeo = new THREE.OctahedronGeometry(0.45, 0);
+  for (let bm = 0; bm < 8; bm++) {
+    const mMat = new THREE.MeshBasicMaterial({
+      color: 0xfef9c3,
+      transparent: true,
+      opacity: 0.90,
+      depthWrite: false,
+      fog: false
+    });
+    const mMesh = new THREE.Mesh(moteGeo, mMat);
+    beaconGrp.add(mMesh);
+    miracleActiveMiniState.deepBeaconMotes.push({
+      mesh: mMesh,
+      mat: mMat,
+      phase: bm / 8,
+      angle: (bm / 8) * Math.PI * 2
+    });
+  }
+  miracleActiveMiniState.deepBeaconCoreMat = bBeamCoreMat;
+  miracleActiveMiniState.deepBeaconAuraMat = bBeamAuraMat;
+  miracleActiveMiniState.deepBeaconRingOuter = bRingOuter;
+  miracleActiveMiniState.deepBeaconRingInner = bRingInner;
   for (let bf = 0; bf < 14; bf++) {
     const fAng = (bf / 14) * Math.PI * 2;
     const rad = 1.6 + (bf % 3) * 1.1;
@@ -3439,6 +3492,22 @@ function updateMiracleMainStage1Frame(dt, now) {
     if (st.deepTargetBeacon) {
       st.deepTargetBeacon.visible = true;
       st.deepTargetBeacon.rotation.y += dt * 0.45;
+      if (st.deepBeaconCoreMat) st.deepBeaconCoreMat.opacity = 0.64 + Math.sin(tSec * 4.2) * 0.14;
+      if (st.deepBeaconAuraMat) st.deepBeaconAuraMat.opacity = 0.30 + Math.sin(tSec * 3.1) * 0.08;
+      if (st.deepBeaconRingOuter) {
+        const rs = 1.0 + Math.sin(tSec * 3.5) * 0.08;
+        st.deepBeaconRingOuter.scale.set(rs, rs, 1);
+      }
+      if (Array.isArray(st.deepBeaconMotes)) {
+        st.deepBeaconMotes.forEach((m) => {
+          const p = ((tSec * 0.32 + m.phase) % 1);
+          const a = m.angle + tSec * 1.4;
+          const rad = 2.6 + Math.sin(p * Math.PI) * 1.4;
+          m.mesh.position.set(Math.cos(a) * rad, 1.0 + p * 43.0, Math.sin(a) * rad);
+          m.mesh.rotation.y += dt * 3.2;
+          m.mat.opacity = Math.sin(p * Math.PI) * 0.90;
+        });
+      }
       st.beaconFishes.forEach(bf => {
         bf.angle += dt * bf.speed;
         bf.mesh.position.set(Math.cos(bf.angle) * bf.rad, 0.16 + Math.sin(tSec * 3 + bf.phase) * 0.12, Math.sin(bf.angle) * bf.rad);
@@ -4198,8 +4267,7 @@ function buildMiracleMainStage2Loaves() {
   scene.background = new THREE.Color(0x38bdf8);
   scene.fog = new THREE.Fog(0xbae6fd, 90, 290);
 
-  const isKinder = (currentMode === 'kinder');
-  const reqBaskets = isKinder ? 8 : 12;
+  const reqBaskets = 12; // 모든 레벨(유치·유년·소년 등) 동일하게 12바구니 수거
 
   miracleActiveMiniState = {
     phase: 'find_boy',

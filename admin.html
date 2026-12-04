@@ -25,7 +25,7 @@
       <div class="text-5xl mb-3">🔐</div>
       <div class="flex items-center justify-center gap-2 mb-1">
         <h1 class="font-jua text-2xl text-amber-300">어린이부 관리자 페이지</h1>
-        <span id="admin-login-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-[11px]">v5.3.0</span>
+        <span id="admin-login-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-[11px]">v5.4.0</span>
       </div>
       <p class="text-xs text-slate-300 mb-4">광릉내 재림교회 어린이부 · 선생님 전용 비밀번호를 입력하세요</p>
       <input id="admin-pw-input" type="password" placeholder="비밀번호 입력"
@@ -48,7 +48,7 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="font-jua text-xl sm:text-2xl text-amber-300">출발! 탐험대! 관리자 시스템</h1>
-            <span id="admin-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-xs">v5.3.0</span>
+            <span id="admin-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-xs">v5.4.0</span>
           </div>
           <p class="text-xs text-slate-400">광릉내 재림교회 어린이부 · 스테이지 즉시 이동, 탐험수첩·발자취 조회/수정 및 접속 기록 관리</p>
         </div>
@@ -1238,7 +1238,7 @@ function doPost(e) {
     </div>
   </div>
 
-  <script src="game_catalog.js?v=5.3.0"></script>
+  <script src="game_catalog.js?v=5.4.0"></script>
   <script>
     const ADMIN_PASSWORD = '3412';
     const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxAcGwFLUxFM-BLZGQpUjWMRhQklklXFXdGILvD-SbMgvGulElPgJ0ynyabd-tsC5ex/exec';
@@ -1546,7 +1546,7 @@ function doPost(e) {
       { key: 'senior', label: '🍎 소년반' }
     ];
 
-    const ADMIN_GAME_VERSION = '5.3.0';
+    const ADMIN_GAME_VERSION = '5.4.0';
     (function syncAdminVersionBadges() {
       const label = 'v' + ADMIN_GAME_VERSION;
       const b1 = document.getElementById('admin-version-badge');
@@ -3983,6 +3983,8 @@ function doPost(e) {
         cycle: d.farmCycle,
         step: d.farmStep,
         subProgress: d.farmStep === d.origFarm.step && d.farmCycle === d.origFarm.cycle ? (Number(prevFarm.subProgress) || 0) : 0,
+        rockMask: d.farmStep === 0 && d.farmStep === d.origFarm.step && d.farmCycle === d.origFarm.cycle ? (Number(prevFarm.rockMask) || 0) : 0,
+        vineMask: d.farmStep === 1 && d.farmStep === d.origFarm.step && d.farmCycle === d.origFarm.cycle ? (Number(prevFarm.vineMask) || 0) : 0,
         growStartAt: d.farmStep === 4 ? (Number(prevFarm.growStartAt) || now) : 0,
         updatedAt: now
       });
@@ -4076,7 +4078,7 @@ function doPost(e) {
         contribs: {},
         footprints: {},
         decorations: {},
-        farm: { resetEpoch: nextEpoch, cycle: 0, step: 0, subProgress: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: now },
+        farm: { resetEpoch: nextEpoch, cycle: 0, step: 0, subProgress: 0, rockMask: 0, vineMask: 0, growStartAt: 0, matureNotifiedCycle: -1, updatedAt: now },
         feastParty: { resetEpoch: nextEpoch, inviteCount: 0, activeDayIndex: -1, extraWave: 0, lastInvitedAt: 0, lastInvitedBy: '', historyTs: [] },
         dorcas: { resetEpoch: nextEpoch, cycle: 1, status: 'active', cycleStartOffered: 0, completedCount: 0, healedDayIndex: -1, nextTriggerDay: -1, lastOfferedAt: 0, lastAlertedCycle: 1, updatedAt: now },
         randomEvent: { resetEpoch: nextEpoch, seq: 0, active: false, eventId: '', triggerDay: -1, triggerProgress: 0.25, nextTriggerDay: -1, nextTriggerProgress: 0.25, seed: 1, totalCount: 10, rescuedMap: {}, rewardedSeq: 0, completedCount: 0, totalRewardTalents: 0, lastAlertedSeq: 0, lastCelebratedSeq: 0, updatedAt: now },

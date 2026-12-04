@@ -6,7 +6,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_assets = '5.3.0';
+window.__GAME_BUILD_VERSIONS__.ep4_assets = '5.4.0';
 
 const _miracleDoubleSideMatCache = {};
 function matLowPolyDouble(hexColor) {
@@ -6006,6 +6006,38 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
     tTorsoPitch = 0.06;
     tHeadX = -0.06;
     dampRate = 12.0;
+  } else if (mode === 'draw_water') {
+    const pull = Math.sin(tSec * 11.5 + phaseOff);
+    const pull2 = Math.cos(tSec * 11.5 + phaseOff);
+    tlArmX = -1.12 + pull * 0.42;
+    trArmX = -1.12 - pull * 0.42;
+    tlArmZ = 0.14; trArmZ = -0.14;
+    tlElbowX = -0.68 - Math.max(0, -pull) * 0.45;
+    trElbowX = -0.68 - Math.max(0, pull) * 0.45;
+    tlWristX = pull2 * 0.22;
+    trWristX = -pull2 * 0.22;
+    tlKneeX = 0.16; trKneeX = 0.16;
+    tTorsoPitch = 0.18 + Math.abs(pull) * 0.05;
+    tTorsoYaw = pull * 0.14;
+    tHeadX = 0.14;
+    dampRate = 15.0;
+  } else if (mode === 'water_farm') {
+    const sweep = Math.sin(tSec * 6.4 + phaseOff);
+    const pourPulse = Math.sin(tSec * 12.8 + phaseOff);
+    tlArmX = -0.82 + sweep * 0.08;
+    tlArmZ = 0.22;
+    tlElbowX = -0.58;
+    tlWristX = 0.12;
+    trArmX = -1.22 + pourPulse * 0.06;
+    trArmZ = -0.14 + sweep * 0.22;
+    trElbowX = -0.42 - Math.abs(sweep) * 0.08;
+    trWristX = 0.56 + pourPulse * 0.14;
+    tlKneeX = 0.16; trKneeX = 0.16;
+    tTorsoPitch = 0.24;
+    tTorsoYaw = sweep * 0.22;
+    tHeadX = 0.24;
+    tHeadY = sweep * 0.14;
+    dampRate = 14.0;
   } else if (mode === 'shout') {
     const wave = Math.sin(tSec * 10.5 + phaseOff);
     tlArmX = -1.25;
@@ -6131,30 +6163,148 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
 // - 크림 리넨 케피예 두건 & 이중 꼬임 밧줄 아갈 · 짧은 턱수염 · 거친 린넨 긴팔 튜닉
 // - 왼쪽 어깨 대각선 삼베 망토 · 오른손 양치기 지팡이 · 가죽 크로스백(좌측 엉덩이) & 물매/막대(우측)
 // =========================================================================
-let _harvestSlingStrapGeo = null;
-function getHarvestSlingStrapGeo() {
-  if (_harvestSlingStrapGeo) return _harvestSlingStrapGeo;
+// -------------------------------------------------------------------------
+// [수확물 전용 작업가방] 레퍼런스 기반 고리버들 크로스 바구니 + 4종 수확물(생선·양털·곡식·양젖)
+// - 캐릭터 체형별(기본 탐험가 · 클럽 V1 · 패스파인더 V2 · 어드벤처러 V2 · 꼬마 탐험가) 맞춤 끈·바구니 피팅
+// -------------------------------------------------------------------------
+const HARVEST_SLING_FIT_PROFILES = {
+  default: {
+    halfW: 0.036,
+    outOff: 0.022,
+    inOff: -0.004,
+    basketPos: [0.355, 0.775, 0.045],
+    basketRot: [0.04, 0.16, 0.08],
+    basketScale: 1.0,
+    // 오른쪽 어깨(-X) → 앞가슴 사선 → 왼쪽 허리 바구니(+X, y≈0.93) → 등 뒤 사선 → 오른쪽 어깨 폐곡선 가죽끈
+    anchors: [
+      { pos: [-0.165, 1.460,  0.222], nrm: [-0.40,  0.16,  0.90] },
+      { pos: [-0.068, 1.345,  0.226], nrm: [-0.18,  0.08,  0.98] },
+      { pos: [ 0.055, 1.215,  0.222], nrm: [ 0.16,  0.04,  0.99] },
+      { pos: [ 0.185, 1.080,  0.195], nrm: [ 0.48, -0.02,  0.88] },
+      { pos: [ 0.295, 0.960,  0.125], nrm: [ 0.80, -0.04,  0.60] },
+      { pos: [ 0.325, 0.925,  0.035], nrm: [ 0.99, -0.02,  0.08] },
+      { pos: [ 0.295, 0.965, -0.145], nrm: [ 0.78,  0.00, -0.62] },
+      { pos: [ 0.168, 1.125, -0.296], nrm: [ 0.40,  0.06, -0.91] },
+      { pos: [ 0.000, 1.280, -0.325], nrm: [ 0.00,  0.12, -0.99] },
+      { pos: [-0.138, 1.430, -0.296], nrm: [-0.36,  0.20, -0.91] },
+      { pos: [-0.205, 1.545, -0.165], nrm: [-0.48,  0.65, -0.59] },
+      { pos: [-0.200, 1.592, -0.015], nrm: [-0.36,  0.93, -0.06] },
+      { pos: [-0.185, 1.545,  0.128], nrm: [-0.38,  0.72,  0.58] }
+    ]
+  },
+  pathfinder_v2: {
+    halfW: 0.026,
+    outOff: 0.015,
+    inOff: -0.004,
+    basketPos: [0.295, 0.745, 0.020],
+    basketRot: [0.04, 0.16, 0.07],
+    basketScale: 0.70,
+    anchors: [
+      { pos: [-0.132, 1.355,  0.178], nrm: [-0.42,  0.16,  0.89] },
+      { pos: [-0.035, 1.245,  0.193], nrm: [-0.15,  0.08,  0.98] },
+      { pos: [ 0.082, 1.115,  0.184], nrm: [ 0.20,  0.04,  0.98] },
+      { pos: [ 0.186, 0.985,  0.160], nrm: [ 0.50, -0.02,  0.86] },
+      { pos: [ 0.260, 0.878,  0.105], nrm: [ 0.80, -0.04,  0.60] },
+      { pos: [ 0.278, 0.852,  0.020], nrm: [ 0.99, -0.02,  0.08] },
+      { pos: [ 0.258, 0.880, -0.072], nrm: [ 0.78,  0.00, -0.62] },
+      { pos: [ 0.178, 0.995, -0.165], nrm: [ 0.45,  0.06, -0.89] },
+      { pos: [ 0.055, 1.145, -0.186], nrm: [ 0.08,  0.10, -0.99] },
+      { pos: [-0.078, 1.295, -0.182], nrm: [-0.30,  0.18, -0.94] },
+      { pos: [-0.165, 1.415, -0.118], nrm: [-0.48,  0.62, -0.62] },
+      { pos: [-0.175, 1.462, -0.005], nrm: [-0.36,  0.93, -0.04] },
+      { pos: [-0.168, 1.430,  0.110], nrm: [-0.40,  0.68,  0.61] }
+    ]
+  },
+  adventurer_v2: {
+    halfW: 0.024,
+    outOff: 0.014,
+    inOff: -0.004,
+    basketPos: [0.305, 0.640, 0.020],
+    basketRot: [0.04, 0.16, 0.07],
+    basketScale: 0.64,
+    anchors: [
+      { pos: [-0.136, 1.195,  0.186], nrm: [-0.42,  0.16,  0.89] },
+      { pos: [-0.032, 1.095,  0.202], nrm: [-0.15,  0.08,  0.98] },
+      { pos: [ 0.095, 0.965,  0.206], nrm: [ 0.22,  0.04,  0.97] },
+      { pos: [ 0.208, 0.840,  0.182], nrm: [ 0.52, -0.02,  0.85] },
+      { pos: [ 0.276, 0.758,  0.104], nrm: [ 0.80, -0.04,  0.60] },
+      { pos: [ 0.292, 0.738,  0.020], nrm: [ 0.99, -0.02,  0.08] },
+      { pos: [ 0.274, 0.760, -0.066], nrm: [ 0.78,  0.00, -0.62] },
+      { pos: [ 0.198, 0.865, -0.186], nrm: [ 0.45,  0.06, -0.89] },
+      { pos: [ 0.062, 1.005, -0.202], nrm: [ 0.08,  0.10, -0.99] },
+      { pos: [-0.080, 1.155, -0.192], nrm: [-0.30,  0.18, -0.94] },
+      { pos: [-0.172, 1.255, -0.120], nrm: [-0.48,  0.62, -0.62] },
+      { pos: [-0.182, 1.294, -0.005], nrm: [-0.36,  0.93, -0.04] },
+      { pos: [-0.175, 1.265,  0.112], nrm: [-0.40,  0.68,  0.61] }
+    ]
+  },
+  club_v1: {
+    halfW: 0.026,
+    outOff: 0.015,
+    inOff: -0.004,
+    basketPos: [0.305, 0.750, 0.030],
+    basketRot: [0.04, 0.16, 0.08],
+    basketScale: 0.72,
+    anchors: [
+      { pos: [-0.145, 1.405,  0.188], nrm: [-0.42,  0.16,  0.89] },
+      { pos: [-0.045, 1.295,  0.202], nrm: [-0.16,  0.08,  0.98] },
+      { pos: [ 0.072, 1.155,  0.198], nrm: [ 0.18,  0.04,  0.98] },
+      { pos: [ 0.182, 1.010,  0.178], nrm: [ 0.48, -0.02,  0.88] },
+      { pos: [ 0.270, 0.885,  0.118], nrm: [ 0.80, -0.04,  0.60] },
+      { pos: [ 0.290, 0.860,  0.030], nrm: [ 0.99, -0.02,  0.08] },
+      { pos: [ 0.268, 0.888, -0.068], nrm: [ 0.78,  0.00, -0.62] },
+      { pos: [ 0.178, 1.025, -0.168], nrm: [ 0.44,  0.06, -0.90] },
+      { pos: [ 0.045, 1.185, -0.178], nrm: [ 0.06,  0.10, -0.99] },
+      { pos: [-0.085, 1.345, -0.172], nrm: [-0.32,  0.18, -0.93] },
+      { pos: [-0.172, 1.468, -0.115], nrm: [-0.48,  0.62, -0.62] },
+      { pos: [-0.178, 1.522, -0.005], nrm: [-0.36,  0.93, -0.04] },
+      { pos: [-0.170, 1.478,  0.115], nrm: [-0.40,  0.68,  0.61] }
+    ]
+  },
+  child: {
+    halfW: 0.030,
+    outOff: 0.018,
+    inOff: -0.004,
+    basketPos: [0.325, 0.790, 0.038],
+    basketRot: [0.04, 0.16, 0.08],
+    basketScale: 0.78,
+    anchors: [
+      { pos: [-0.158, 1.440,  0.215], nrm: [-0.40,  0.16,  0.90] },
+      { pos: [-0.062, 1.330,  0.222], nrm: [-0.18,  0.08,  0.98] },
+      { pos: [ 0.055, 1.200,  0.220], nrm: [ 0.16,  0.04,  0.99] },
+      { pos: [ 0.180, 1.065,  0.192], nrm: [ 0.48, -0.02,  0.88] },
+      { pos: [ 0.282, 0.945,  0.122], nrm: [ 0.80, -0.04,  0.60] },
+      { pos: [ 0.305, 0.915,  0.038], nrm: [ 0.99, -0.02,  0.08] },
+      { pos: [ 0.278, 0.948, -0.085], nrm: [ 0.78,  0.00, -0.62] },
+      { pos: [ 0.165, 1.095, -0.225], nrm: [ 0.40,  0.06, -0.91] },
+      { pos: [ 0.000, 1.255, -0.242], nrm: [ 0.00,  0.12, -0.99] },
+      { pos: [-0.135, 1.410, -0.225], nrm: [-0.36,  0.20, -0.91] },
+      { pos: [-0.192, 1.515, -0.135], nrm: [-0.48,  0.65, -0.59] },
+      { pos: [-0.190, 1.560, -0.010], nrm: [-0.36,  0.93, -0.06] },
+      { pos: [-0.180, 1.518,  0.122], nrm: [-0.38,  0.72,  0.58] }
+    ]
+  }
+};
 
-  // 오른쪽 어깨(-X) → 앞가슴 사선 → 왼쪽 허리 바구니(+X, y≈0.93) → 등 뒤 사선 → 오른쪽 어깨 폐곡선 가죽끈
-  const anchors = [
-    { pos: [-0.165, 1.460,  0.222], nrm: [-0.40,  0.16,  0.90] },
-    { pos: [-0.068, 1.345,  0.226], nrm: [-0.18,  0.08,  0.98] },
-    { pos: [ 0.055, 1.215,  0.222], nrm: [ 0.16,  0.04,  0.99] },
-    { pos: [ 0.185, 1.080,  0.195], nrm: [ 0.48, -0.02,  0.88] },
-    { pos: [ 0.295, 0.960,  0.125], nrm: [ 0.80, -0.04,  0.60] },
-    { pos: [ 0.325, 0.925,  0.035], nrm: [ 0.99, -0.02,  0.08] },
-    { pos: [ 0.295, 0.965, -0.145], nrm: [ 0.78,  0.00, -0.62] },
-    { pos: [ 0.168, 1.125, -0.296], nrm: [ 0.40,  0.06, -0.91] },
-    { pos: [ 0.000, 1.280, -0.325], nrm: [ 0.00,  0.12, -0.99] },
-    { pos: [-0.138, 1.430, -0.296], nrm: [-0.36,  0.20, -0.91] },
-    { pos: [-0.205, 1.545, -0.165], nrm: [-0.48,  0.65, -0.59] },
-    { pos: [-0.200, 1.592, -0.015], nrm: [-0.36,  0.93, -0.06] },
-    { pos: [-0.185, 1.545,  0.128], nrm: [-0.38,  0.72,  0.58] }
-  ];
+function resolveHarvestSlingFitProfileKey(preset) {
+  const key = String(preset || '').trim();
+  if (key === 'pathfinder_v2') return 'pathfinder_v2';
+  if (key === 'adventurer_v2') return 'adventurer_v2';
+  if (key === 'pathfinder' || key === 'adventurer') return 'club_v1';
+  if (key === 'child' || key.startsWith('child_')) return 'child';
+  return 'default';
+}
 
-  const halfW = 0.036;
-  const outOff = 0.022;
-  const inOff = -0.004;
+const _harvestSlingStrapGeoCache = {};
+function getHarvestSlingStrapGeo(profileKey = 'default') {
+  const safeKey = HARVEST_SLING_FIT_PROFILES[profileKey] ? profileKey : 'default';
+  if (_harvestSlingStrapGeoCache[safeKey]) return _harvestSlingStrapGeoCache[safeKey];
+
+  const prof = HARVEST_SLING_FIT_PROFILES[safeKey];
+  const anchors = prof.anchors;
+  const halfW = prof.halfW;
+  const outOff = prof.outOff;
+  const inOff = prof.inOff;
   const rings = [];
   const count = anchors.length;
   for (let i = 0; i < count; i++) {
@@ -6185,26 +6335,32 @@ function getHarvestSlingStrapGeo() {
     pushQuad(v, rings[i].ir, rings[i].il, rings[j].il, rings[j].ir);
     pushQuad(v, rings[i].il, rings[i].ol, rings[j].ol, rings[j].il);
   }
-  _harvestSlingStrapGeo = markCachedGeo(buildBufferGeoFromTriangles(v));
-  return _harvestSlingStrapGeo;
+  const geo = markCachedGeo(buildBufferGeoFromTriangles(v));
+  _harvestSlingStrapGeoCache[safeKey] = geo;
+  return geo;
 }
 
-window.createHarvestSlingBagProp = function (scale = 1.0) {
+window.createHarvestSlingBagProp = function (scale = 1.0, fitPreset = 'default') {
+  const rawPreset = (fitPreset && typeof fitPreset === 'object') ? fitPreset.preset : fitPreset;
+  const profileKey = resolveHarvestSlingFitProfileKey(rawPreset);
+  const profile = HARVEST_SLING_FIT_PROFILES[profileKey] || HARVEST_SLING_FIT_PROFILES.default;
+
   const root = new THREE.Group();
   root.name = 'harvestSlingBag';
   root.visible = false;
   if (scale !== 1.0) root.scale.setScalar(scale);
 
   const strapOpt = { roughness: 0.80, metalness: 0.05 };
-  const strapMesh = createHeroClayMesh(getHarvestSlingStrapGeo(), '#855731', 0, 0, 0, strapOpt);
+  const strapMesh = createHeroClayMesh(getHarvestSlingStrapGeo(profileKey), '#855731', 0, 0, 0, strapOpt);
   strapMesh.name = 'harvestSlingStrap';
   root.add(strapMesh);
 
-  // 왼쪽 허리춤(+X) 고리버들 엮음 바구니 본체
+  // 왼쪽 허리춤(+X) 고리버들 엮음 바구니 본체 (캐릭터 체형에 맞게 위치·비율 보정)
   const basketGrp = new THREE.Group();
   basketGrp.name = 'harvestBasketBody';
-  basketGrp.position.set(0.355, 0.775, 0.045);
-  basketGrp.rotation.set(0.04, 0.16, 0.08);
+  basketGrp.position.set(profile.basketPos[0], profile.basketPos[1], profile.basketPos[2]);
+  basketGrp.rotation.set(profile.basketRot[0], profile.basketRot[1], profile.basketRot[2]);
+  if (profile.basketScale !== 1.0) basketGrp.scale.setScalar(profile.basketScale);
   root.add(basketGrp);
 
   const reedBaseOpt = { roughness: 0.88, metalness: 0.02 };
@@ -6396,15 +6552,231 @@ window.createHarvestSlingBagProp = function (scale = 1.0) {
     });
     return key;
   };
-  root.userData._harvestSlingBag = { contentGroups, getCurrent: () => currentGood };
+  root.userData._harvestSlingBag = { contentGroups, fitProfile: profileKey, getCurrent: () => currentGood };
 
   return {
     group: root,
     basketGroup: basketGrp,
     contentGroups,
+    fitProfile: profileKey,
     setContent,
     getCurrent: () => currentGood
   };
+};
+
+// -------------------------------------------------------------------------
+// [1세기 이스라엘 가시 식물 3종] 가시버넷(burnet) · 가시넝쿨(bramble) · 들엉겅퀴(thistle)
+// - 싱글플레이(씨 뿌리는 자의 비유) & 멀티플레이 5단계 농사(2단계 넝쿨 치우기) 공용 에셋
+// -------------------------------------------------------------------------
+window.createIsraelThornyFloraMesh = function (variant = 'bramble', seed = 101, scale = 1.0) {
+  const s = Number(scale) > 0 ? Number(scale) : 1.0;
+  const vKey = (variant === 'burnet' || variant === 'thistle') ? variant : 'bramble';
+  const g = new THREE.Group();
+  g.userData.floraVariant = vKey;
+
+  const h = (n) => {
+    const x = Math.sin((seed + n) * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const mk = (geo, hex, x = 0, y = 0, z = 0, shadow = false) =>
+    createLowPolyMesh(geo, hex, x, y, z, shadow);
+
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const placeSeg = (p1, p2, rB, rT, hex, shadow = false) => {
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const len = Math.max(0.02, dir.length());
+    const segGeo = new THREE.CylinderGeometry(rT, rB, len, 4);
+    segGeo.translate(0, len * 0.5, 0);
+    const m = mk(segGeo, hex, p1.x, p1.y, p1.z, shadow);
+    m.quaternion.setFromUnitVectors(upVec, dir.normalize());
+    g.add(m);
+    return m;
+  };
+
+  if (vKey === 'burnet') {
+    // [1] 가시버넷 (Thorny Burnet): 낮고 둥글게 뭉친 회갈색 가시 덤불 반구형 덤불 + 바닥 돌
+    const core = mk(new THREE.DodecahedronGeometry(0.28 * s, 0), '#695e52', 0, 0.11 * s, 0, true);
+    core.scale.set(1.45, 0.52, 1.40);
+    g.add(core);
+
+    const twigCols = ['#8d8070', '#726658', '#a69a88', '#5d5246'];
+    const branchCount = 26;
+    for (let i = 0; i < branchCount; i++) {
+      const ang = (i / branchCount) * Math.PI * 2 + (h(i * 3) - 0.5) * 0.28;
+      const tilt = 0.24 + h(i * 3 + 1) * 0.94; // 0.24..1.18 rad
+      const len = (0.30 + h(i * 3 + 2) * 0.24) * s;
+      const ox = Math.cos(ang) * (0.04 + h(i * 5) * 0.14) * s;
+      const oz = Math.sin(ang) * (0.04 + h(i * 5 + 1) * 0.14) * s;
+      const oy = 0.04 * s;
+      const dirX = Math.cos(ang) * Math.sin(tilt);
+      const dirY = Math.cos(tilt);
+      const dirZ = Math.sin(ang) * Math.sin(tilt);
+
+      const pStart = new THREE.Vector3(ox, oy, oz);
+      const pMid = new THREE.Vector3(
+        ox + dirX * len * 0.55 + (h(i * 7) - 0.5) * 0.05 * s,
+        oy + dirY * len * 0.55,
+        oz + dirZ * len * 0.55 + (h(i * 7 + 1) - 0.5) * 0.05 * s
+      );
+      const pEnd = new THREE.Vector3(ox + dirX * len, oy + dirY * len, oz + dirZ * len);
+      const col = twigCols[i % twigCols.length];
+      placeSeg(pStart, pMid, 0.022 * s, 0.015 * s, col, false);
+      placeSeg(pMid, pEnd, 0.015 * s, 0.008 * s, twigCols[(i + 1) % twigCols.length], false);
+
+      // Y자 갈래 가시 팁
+      const forkAng = ang + (i % 2 === 0 ? 0.45 : -0.45);
+      const forkTip = new THREE.Vector3(
+        pMid.x + Math.cos(forkAng) * 0.13 * s,
+        pMid.y + 0.09 * s,
+        pMid.z + Math.sin(forkAng) * 0.13 * s
+      );
+      placeSeg(pMid, forkTip, 0.012 * s, 0.004 * s, twigCols[(i + 2) % twigCols.length], false);
+
+      // 끝부분 날카로운 가시 콘
+      const spine = mk(new THREE.ConeGeometry(0.014 * s, 0.12 * s, 4), '#b5a896', pEnd.x, pEnd.y, pEnd.z, false);
+      spine.quaternion.setFromUnitVectors(upVec, new THREE.Vector3().subVectors(pEnd, pMid).normalize());
+      g.add(spine);
+    }
+
+    // 바닥 작은 돌 4개 & 마른 잔잎
+    for (let pi = 0; pi < 4; pi++) {
+      const pa = (pi / 4) * Math.PI * 2 + h(90 + pi) * 0.6;
+      const pr = (0.36 + h(95 + pi) * 0.14) * s;
+      const peb = mk(
+        new THREE.DodecahedronGeometry((0.065 + h(100 + pi) * 0.03) * s, 0),
+        pi % 2 === 0 ? '#9c9488' : '#78716c',
+        Math.cos(pa) * pr, 0.035 * s, Math.sin(pa) * pr, false
+      );
+      peb.scale.set(1.2, 0.65, 1.0);
+      g.add(peb);
+    }
+    return g;
+  }
+
+  if (vKey === 'thistle') {
+    // [3] 들엉겅퀴 (Wild Thistle): 톱니 가시 잎 로제트 + 줄기 + 보라색 엉겅퀴 꽃송이
+    const leafCols = ['#6f835f', '#556847', '#83956e'];
+    const stemCols = ['#7b7846', '#646f41', '#88824d'];
+    const flowerCols = ['#a855f7', '#c084fc', '#9333ea'];
+
+    // 바닥 가시 잎 로제트 11장
+    for (let li = 0; li < 11; li++) {
+      const la = (li / 11) * Math.PI * 2 + (h(20 + li) - 0.5) * 0.25;
+      const lLen = (0.28 + h(35 + li) * 0.16) * s;
+      const leafGrp = new THREE.Group();
+      leafGrp.position.set(Math.cos(la) * 0.06 * s, 0.06 * s, Math.sin(la) * 0.06 * s);
+      leafGrp.rotation.y = -la + Math.PI * 0.5;
+      leafGrp.rotation.x = 0.55 + h(50 + li) * 0.35;
+
+      const blade = mk(new THREE.ConeGeometry(0.075 * s, lLen, 4), leafCols[li % leafCols.length], 0, lLen * 0.5, 0, false);
+      blade.scale.set(1.3, 1.0, 0.25);
+      leafGrp.add(blade);
+      // 톱니 가시 돌기 좌우
+      [-1, 1].forEach((side, si) => {
+        const spk = mk(new THREE.ConeGeometry(0.022 * s, 0.09 * s, 4), '#a3b18a', side * 0.055 * s, lLen * (0.42 + si * 0.16), 0, false);
+        spk.rotation.z = side * -0.78;
+        leafGrp.add(spk);
+      });
+      g.add(leafGrp);
+    }
+
+    // 6개 곧게 뻗은 꽃줄기 + 줄기잎 + 꽃받침 + 보라빛 꽃송이
+    const stalkSpecs = [
+      { ax:  0.00, az:  0.00, h: 0.78, tx:  0.03, tz: -0.02 },
+      { ax: -0.11, az:  0.07, h: 0.68, tx: -0.22, tz:  0.14 },
+      { ax:  0.12, az:  0.05, h: 0.72, tx:  0.24, tz:  0.11 },
+      { ax: -0.06, az: -0.11, h: 0.64, tx: -0.15, tz: -0.22 },
+      { ax:  0.09, az: -0.09, h: 0.60, tx:  0.18, tz: -0.19 },
+      { ax:  0.02, az:  0.12, h: 0.54, tx:  0.05, tz:  0.23 }
+    ];
+    stalkSpecs.forEach((st, si) => {
+      const p0 = new THREE.Vector3(st.ax * s, 0.02 * s, st.az * s);
+      const p1 = new THREE.Vector3(st.tx * s, st.h * s, st.tz * s);
+      placeSeg(p0, p1, 0.026 * s, 0.017 * s, stemCols[si % stemCols.length], si === 0);
+
+      // 줄기 중간 가시잎
+      const midP = new THREE.Vector3().lerpVectors(p0, p1, 0.48);
+      const sLeaf = mk(new THREE.ConeGeometry(0.048 * s, 0.16 * s, 4), leafCols[(si + 1) % leafCols.length], midP.x, midP.y, midP.z, false);
+      sLeaf.rotation.set(0.65, si * 1.3, 0.55);
+      sLeaf.scale.set(1.1, 1.0, 0.28);
+      g.add(sLeaf);
+
+      // 녹갈색 가시 꽃받침 + 보라색 꽃술
+      const calyx = mk(new THREE.DodecahedronGeometry(0.068 * s, 0), '#5c6a43', p1.x, p1.y + 0.01 * s, p1.z, false);
+      calyx.scale.set(1.0, 1.12, 1.0);
+      const bloom = mk(new THREE.CylinderGeometry(0.066 * s, 0.040 * s, 0.088 * s, 6), flowerCols[si % flowerCols.length], p1.x, p1.y + 0.075 * s, p1.z, false);
+      const crown = mk(new THREE.DodecahedronGeometry(0.052 * s, 0), flowerCols[(si + 1) % flowerCols.length], p1.x, p1.y + 0.11 * s, p1.z, false);
+      crown.scale.set(1.0, 0.65, 1.0);
+      g.add(calyx, bloom, crown);
+    });
+    return g;
+  }
+
+  // [2] 가시넝쿨 (Thorny Brambles): 얽혀 아치형으로 뻗은 적갈색·올리브색 곡선 줄기 + 가시 + 작은 잎
+  const canePalette = ['#753d2c', '#4d5d2b', '#5c2e20', '#3e4d23', '#6b3626'];
+  const leafPalette = ['#526430', '#6e7b3f', '#7a5b32'];
+  const caneCount = 5;
+  for (let ci = 0; ci < caneCount; ci++) {
+    const baseAng = (ci / caneCount) * Math.PI * 2 + (h(ci * 4) - 0.5) * 0.45;
+    const span = (0.46 + h(ci * 4 + 1) * 0.18) * s;
+    const archH = (0.34 + h(ci * 4 + 2) * 0.24) * s;
+    const lat = (h(ci * 4 + 3) - 0.5) * 0.22 * s;
+    const perpX = -Math.sin(baseAng);
+    const perpZ = Math.cos(baseAng);
+
+    const pts = [];
+    const segs = 6;
+    for (let k = 0; k <= segs; k++) {
+      const t = k / segs;
+      const along = (t - 0.5) * 2.0 * span;
+      const archY = Math.sin(t * Math.PI) * archH + 0.03 * s;
+      const wiggle = Math.sin(t * Math.PI * 2 + ci) * 0.09 * s + lat * Math.sin(t * Math.PI);
+      pts.push(new THREE.Vector3(
+        Math.cos(baseAng) * along + perpX * wiggle,
+        archY,
+        Math.sin(baseAng) * along + perpZ * wiggle
+      ));
+    }
+
+    const caneCol = canePalette[ci % canePalette.length];
+    for (let k = 0; k < segs; k++) {
+      const r0 = (0.028 - k * 0.002) * s;
+      const r1 = (0.025 - k * 0.002) * s;
+      placeSeg(pts[k], pts[k + 1], r0, r1, caneCol, ci < 2 && k === 2);
+
+      // 마디마다 뾰족한 가시 1~2개
+      const mp = pts[k + 1];
+      if (k < segs - 1) {
+        const thornDir = new THREE.Vector3(
+          perpX * ((k + ci) % 2 === 0 ? 1 : -1) * 0.7,
+          0.75,
+          perpZ * ((k + ci) % 2 === 0 ? 1 : -1) * 0.7
+        ).normalize();
+        const thorn = mk(new THREE.ConeGeometry(0.018 * s, 0.095 * s, 4), '#4a2518', mp.x, mp.y, mp.z, false);
+        thorn.quaternion.setFromUnitVectors(upVec, thornDir);
+        g.add(thorn);
+      }
+      // 드문드문 달린 작은 덩굴 잎사귀
+      if ((k + ci) % 2 === 1 && k < segs - 1) {
+        const leaf = mk(new THREE.OctahedronGeometry(0.052 * s, 0), leafPalette[(k + ci) % leafPalette.length], mp.x + perpX * 0.035 * s, mp.y + 0.02 * s, mp.z + perpZ * 0.035 * s, false);
+        leaf.scale.set(1.25, 0.26, 0.78);
+        leaf.rotation.set(0.35, baseAng + k, 0.25);
+        g.add(leaf);
+      }
+    }
+  }
+
+  // 넝쿨이 감고 있는 작은 바닥 돌 2개
+  for (let ri = 0; ri < 2; ri++) {
+    const rk = mk(
+      new THREE.DodecahedronGeometry((0.12 + ri * 0.03) * s, 0),
+      ri === 0 ? '#a8a29e' : '#8c857b',
+      (ri === 0 ? -0.16 : 0.18) * s, 0.06 * s, (ri === 0 ? 0.10 : -0.12) * s, true
+    );
+    rk.scale.set(1.25, 0.62, 1.05);
+    g.add(rk);
+  }
+  return g;
 };
 
 const SHEPHERD_CLAY_PALETTE = {
@@ -7839,6 +8211,7 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
 
   // High Mesh 기준 관절 제어 포인터 맵핑 (업데이트 함수용)
   lodGroup.userData = customUserData || collectCharacterJointRig(gHigh, { walkPhase: idx * 0.9 });
+  lodGroup.userData.characterPreset = preset;
   return lodGroup;
 };
 
@@ -8262,6 +8635,7 @@ window.createMiracleHeroMesh = function () {
   const u = collectCharacterJointRig(heroGrp, {
     stanceRoot,
     baseScale: g.scale.clone(),
+    characterPreset: safePreset,
     hasLongSash: (safePreset === 'peter' || safePreset === 'james' || safePreset === 'john'),
     episodeHero: 'miracle'
   });
@@ -8632,6 +9006,41 @@ class CharacterAnimator {
         target.lArmX = THREE.MathUtils.lerp(target.lArmX, -1.55 + bk * 0.25, ew);
         target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.75 + bk * 0.35, ew);
         target.lWristX = THREE.MathUtils.lerp(target.lWristX, -0.28 + bk * 0.30, ew);
+      } else if (this.emoteKind === 'draw_water') {
+        // 야곱의 우물 두레박 줄 당기기/물 끌어올리기 전신 모션
+        const pull = Math.sin(tSec * 11.5);
+        const pull2 = Math.cos(tSec * 11.5);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, 0.18 + Math.abs(pull) * 0.05, ew);
+        target.torsoYaw = THREE.MathUtils.lerp(target.torsoYaw, pull * 0.14, ew);
+        target.headX = THREE.MathUtils.lerp(target.headX, 0.14, ew);
+        target.lKneeX = THREE.MathUtils.lerp(target.lKneeX, 0.16, ew);
+        target.rKneeX = THREE.MathUtils.lerp(target.rKneeX, 0.16, ew);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -1.12 + pull * 0.42, ew);
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, -1.12 - pull * 0.42, ew);
+        target.lArmZ = THREE.MathUtils.lerp(target.lArmZ, 0.14, ew);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, -0.14, ew);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.68 - Math.max(0, -pull) * 0.45, ew);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.68 - Math.max(0, pull) * 0.45, ew);
+        target.lWristX = THREE.MathUtils.lerp(target.lWristX, pull2 * 0.22, ew);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, -pull2 * 0.22, ew);
+      } else if (this.emoteKind === 'water_farm') {
+        // 밭 물주기 전용: 물항아리를 앞으로 기울여 좌우로 골고루 붓는 전신 모션
+        const sweep = Math.sin(tSec * 6.4);
+        const pourPulse = Math.sin(tSec * 12.8);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, 0.24, ew);
+        target.torsoYaw = THREE.MathUtils.lerp(target.torsoYaw, sweep * 0.22, ew);
+        target.headX = THREE.MathUtils.lerp(target.headX, 0.24, ew);
+        target.headY = THREE.MathUtils.lerp(target.headY, sweep * 0.14, ew);
+        target.lKneeX = THREE.MathUtils.lerp(target.lKneeX, 0.16, ew);
+        target.rKneeX = THREE.MathUtils.lerp(target.rKneeX, 0.16, ew);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.82 + sweep * 0.08, ew);
+        target.lArmZ = THREE.MathUtils.lerp(target.lArmZ, 0.22, ew);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.58, ew);
+        target.lWristX = THREE.MathUtils.lerp(target.lWristX, 0.12, ew);
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, -1.22 + pourPulse * 0.06, ew);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, -0.14 + sweep * 0.22, ew);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.42 - Math.abs(sweep) * 0.08, ew);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, 0.56 + pourPulse * 0.14, ew);
       }
     }
 
@@ -11708,3 +12117,51 @@ window.addLowPolyCactusAndScrub = function (x, z, scale = 1.0) {
     return grp;
   };
 })();
+
+// [EP4 온라인] 밭 물주기 전용 1세기형 테라코타 물항아리/물주전자 소품 (+ 붓는 물줄기 콘)
+window.createMpWateringJarProp = function (scale = 1.0) {
+  const grp = new THREE.Group();
+  const body = createHeroClayMesh(new THREE.CylinderGeometry(0.115, 0.088, 0.22, 8), '#c26d3a', 0, 0, 0, { roughness: 0.80, castShadow: false });
+  const bellyBand = createHeroClayMesh(new THREE.CylinderGeometry(0.122, 0.120, 0.045, 8), '#9a4e26', 0, 0.02, 0, { roughness: 0.84, castShadow: false });
+  const shoulder = createHeroClayMesh(new THREE.CylinderGeometry(0.068, 0.112, 0.08, 8), '#b85d30', 0, 0.145, 0, { roughness: 0.82, castShadow: false });
+  const rim = createHeroClayMesh(new THREE.CylinderGeometry(0.082, 0.070, 0.032, 8), '#d48252', 0, 0.195, 0, { roughness: 0.78, castShadow: false });
+  const waterDisc = createHeroClayMesh(new THREE.CylinderGeometry(0.060, 0.060, 0.012, 8), '#38bdf8', 0, 0.192, 0, { roughness: 0.15, metalness: 0.1, castShadow: false });
+
+  const spout = createHeroClayMesh(new THREE.CylinderGeometry(0.026, 0.048, 0.145, 6), '#c26d3a', 0, 0.155, 0.105, { roughness: 0.80, castShadow: false });
+  spout.rotation.x = 0.88;
+
+  const handle = createHeroClayMesh(new THREE.TorusGeometry(0.068, 0.017, 5, 8), '#9a4e26', 0, 0.065, -0.098, { roughness: 0.84, castShadow: false });
+  handle.rotation.y = Math.PI * 0.5;
+
+  const tipNode = new THREE.Object3D();
+  tipNode.position.set(0, 0.195, 0.165);
+
+  const streamMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.76,
+    depthWrite: false
+  });
+  const streamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.056, 0.42, 6), streamMat);
+  streamMesh.position.set(0, 0.13, 0.34);
+  streamMesh.rotation.x = 1.18;
+  streamMesh.visible = false;
+
+  grp.add(body, bellyBand, shoulder, rim, waterDisc, spout, handle, tipNode, streamMesh);
+  grp.scale.setScalar(scale);
+
+  return {
+    group: grp,
+    streamMesh,
+    tipNode,
+    setPouring(active, now = 0) {
+      const on = Boolean(active);
+      streamMesh.visible = on;
+      if (on) {
+        const wave = 0.90 + Math.sin(now * 0.022) * 0.14;
+        streamMesh.scale.set(wave, 1.0, wave);
+        streamMat.opacity = 0.68 + Math.sin(now * 0.018) * 0.12;
+      }
+    }
+  };
+};

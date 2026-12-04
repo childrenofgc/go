@@ -18,7 +18,40 @@
 
 ---
 
-## 🚀 최신 업데이트 (v4.3.0 ~ v5.3.0)
+## 🚀 최신 업데이트 (v4.3.0 ~ v5.4.0)
+
+### [v5.4.0] - 2026-12-04 (`Minor`)
+- **EP4 온라인 어린이·클럽 캐릭터 수확 작업 바구니 체형 피팅 (`ep4_miracle_assets.js`, `ep4_multiplayer.js`)**:
+  - `HARVEST_SLING_FIT_PROFILES` (`default`, `pathfinder_v2`, `adventurer_v2`, `club_v1`, `child`) 및 `resolveHarvestSlingFitProfileKey()`를 추가해 캐릭터 체형별로 어깨끈 앵커와 고리버들 바구니 위치·비율·기울기를 맞춤 피팅했습니다.
+  - `MiracleMultiplayer`에서 `_localHarvestBagPreset` 추적 및 원격 플레이어 `safePreset` 전달을 통해 캐릭터 전환 시에도 바구니가 즉시 재장착되도록 개선했습니다.
+- **EP4 밀밭 돌 골라내기 & 1세기 이스라엘 가시 식물 3종 근접 제거 업데이트 (`ep4_miracle_assets.js`, `ep4_miracle_world.js`, `ep4_mp_village.js`, `ep4_multiplayer.js`, `admin.html`)**:
+  - 온라인 농사 1단계 돌 골라내기 6개(`FARM_ROCK_POINTS` + `rockMask` 비트마스크)와 2단계 가시덤불 3종(`createIsraelThornyFloraMesh`: `가시넝쿨`·`가시버넷`·`들엉겅퀴`, 6개 `vineMask`)을 실제 위치 가까이 이동해 1개씩 제거하도록 개편했습니다.
+  - 바닥 유도 링(`_farmRockTargets` / `_farmVineTargets`), CRDT OR-병합, 관리자(`admin.html`) `rockMask`/`vineMask` 초기화 및 싱글플레이(씨 뿌리는 자의 비유) 가시덤불 에셋 통일을 반영했습니다.
+- **공동 건물 포도주 항아리 & 꾸미기 상점 2.5D/SVG 그림 업데이트 (`ep4_miracle_base.js`, `ep4_mp_village.js`)**:
+  - `_getLiquidSurfaceMat` 및 `createBuildingAmphoraProp(..., opts)` (`WINE_JAR_OPTS`)를 도입해 시장 진열대·완공/미완공 상점·공방·잔치집 대야/금잔/항아리에 포도주 수면과 광택 링을 추가했습니다.
+  - 마을살림 공방 및 마을 일지의 `decor_feast_courtyard` 6·7단계(`idx === 5`, `idx === 6`) 2.5D 미리보기 모델과 SVG 아이콘 그림을 포도주 표현에 맞춰 업데이트했습니다.
+- **야곱의 우물 물레·두레박 4단계 물 긷기 애니메이션 (`ep4_miracle_assets.js`, `ep4_miracle_world.js`, `ep4_multiplayer.js`, `ep4_mp_village.js`)**:
+  - `window.buildMiracleJacobWellRig()`를 분리해 물레 피벗·신축 밧줄·물 차오르는 두레박·수면 파문 링을 구성하고 `updateWellDrawAnimation()` 4단계 물 긷기 연출을 구현했습니다.
+  - 플레이어·원격 친구 전용 `draw_water` 전신 포즈 및 멀티플레이 `drawingWater` 상태 동기화를 추가했습니다.
+
+### [v5.3.2] - 2026-12-04 (`Patch`)
+- **EP4 온라인 가로모드 낚시 UI 캐릭터 가림 해결 (`index.html`, `ep4_mp_village.js`)**:
+  - 가로모드(`@media (orientation: landscape)`)에서 낚시 조작 패널(`#mp-fishing-ui`)을 좌측 하단 슬림 도크로 이동하고, 모바일 가로 화면(`max-height: 540px`)에서 게이지·버튼 여백과 보조 문구를 컴팩트하게 압축했습니다.
+  - `updateFishingFrame()`의 가로모드 카메라 구도를 보정해 캐릭터가 화면 우측 상~중앙에, 찌가 좌측~중앙 수면에 배치되도록 해 낚시 창과의 겹침을 완전히 제거했습니다.
+- **EP4 온라인 밭 물주기 전용 모션 · 물항아리 소품 & 물줄기 연출 (`ep4_miracle_assets.js`, `ep4_multiplayer.js`, `ep4_mp_village.js`)**:
+  - 1세기형 테라코타 물항아리/물주전자 3D 소품(`createMpWateringJarProp`) 및 전용 전신 물주기 모션(`water_farm`)을 추가했습니다.
+  - `farm_plot` 물주기 단계(`step === 3`, 1/3·2/3·3/3 전부)에서 `playerChopAnimTimer`(도끼/곡괭이 농기구)를 호출하지 않도록 차단하고, 물항아리를 기울여 파란 물방울 포물선 파티클을 밭 고랑에 뿌리며 멀티플레이 원격(`wateringFarm`)까지 동기화했습니다.
+
+### [v5.3.1] - 2026-12-04 (`Patch`)
+- **겨자씨 미션(`par_mustard`) 초기 성장 버그 수정 및 재시작 전까지 영구 유지 (`ep4_miracle_world.js`)**:
+  - 저장 키를 플레이어별(`ep4_mustard_planted_v2_<explorerName>`)로 분리하고 `!hasMustardDone`일 때는 나무 생성·복원을 차단해 처음 시작 시 이미 성장해 있던 문제를 해결했습니다.
+  - 미션 완료 후에는 스테이지 이동·재접속 후에도 계속 유지되며, `🔄 미션 다시하기`로 재시작할 때만 초기화(`status: 'cleared'`)됩니다.
+- **스테이지 2 (`main2_loaves`) 전 레벨 12바구니 통일 (`ep4_miracle_stages.js`)**:
+  - 유치반 포함 모든 레벨에서 남은 조각 `12바구니`를 수거하도록 변경했습니다.
+- **스테이지 1 (`main1_galilee`) 깊은 바다 항해 목적지 빛기둥 강화 (`ep4_miracle_stages.js`)**:
+  - `sail_to_deep` 목적지 비콘에 안개 영향을 받지 않는(`fog: false`) `95m` 고대비 황금 이중 빛기둥(`#fef9c3`/`#facc15`) 및 상승 빛 입자 8개를 적용했습니다.
+- **스테이지 3 (`main3_cross`) `[내가 들기]` 안내 MP3 연동 확인 (`ep4_miracle_stages.js`, `assets/voice/ep4_st3_carry_01.mp3`)**:
+  - `[내가 들기]` 선택 대화창이 `ep4_st3_carry_01.mp3` 재생 엔진과 정상 연동됨을 검증했습니다.
 
 ### [v5.3.0] - 2026-12-04 (`Minor`)
 - **관리자(Admin) 온라인 마을(방) 진행상황 · 마을 일지 통합 관리 시스템 도입 (`admin.html`, `ep4_mp_village.js`)**:
