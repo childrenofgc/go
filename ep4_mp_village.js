@@ -5,7 +5,7 @@
 // - 2단계: 갈릴리 낚시 · 우물 연동 5단계 농사 · 언덕 양떼 목장 · 상점 납품/NPC 손님 판매 · 5단계 성전 건축 · 마을 꾸미기
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '5.4.0';
+window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
 
 (function () {
   const MAX_NEWS_ITEMS = 40;

@@ -3,7 +3,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep2_exodus = '5.4.0';
+window.__GAME_BUILD_VERSIONS__.ep2_exodus = '1.0.0';
 
 EPISODE_SCRIPTURE.exodus = {
   1: {
@@ -44,6 +44,59 @@ function matVoxelCached(baseHex, noiseHex) {
   if (!exodusStaticMatCache[key]) {
     exodusStaticMatCache[key] = matVoxel(baseHex, noiseHex);
   }
+  return exodusStaticMatCache[key];
+}
+
+function makeExodusTileVoxelMat(baseHex, noiseHex) {
+  const key = `tile_${baseHex}_${noiseHex || ''}`;
+  if (exodusStaticMatCache[key]) return exodusStaticMatCache[key];
+  if (!noiseHex) {
+    exodusStaticMatCache[key] = new THREE.MeshLambertMaterial({ color: baseHex });
+    return exodusStaticMatCache[key];
+  }
+  const size = 8;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = noiseHex;
+  for (let i = 0; i < (size * size) / 3; i++) {
+    ctx.fillRect((i * 7) % size, (i * 13) % size, 1, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  exodusStaticMatCache[key] = new THREE.MeshLambertMaterial({ map: tex });
+  return exodusStaticMatCache[key];
+}
+
+function makeExodusSquareSandMat() {
+  const key = 'exodus_square_sand_mat';
+  if (exodusStaticMatCache[key]) return exodusStaticMatCache[key];
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f6d379';
+  ctx.fillRect(0, 0, 64, 64);
+  const shades = ['#eab308', '#d97706', '#fde68a', '#ca8a04'];
+  for (let i = 0; i < 140; i++) {
+    ctx.fillStyle = shades[i % shades.length];
+    const gx = (i * 23) % 60;
+    const gy = (i * 29) % 60;
+    ctx.fillRect(gx, gy, 3, 3);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 1);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  exodusStaticMatCache[key] = new THREE.MeshLambertMaterial({ map: tex });
   return exodusStaticMatCache[key];
 }
 
@@ -555,72 +608,123 @@ function performTreeChop(tr) {
 }
 
 // -------------------------------------------------------------------------
-// [에피소드 2 스테이지 1] 곡선형·가변 너비 협곡 계산기 (최소 폭 >= 10.8m로 점프 도하 원천 불가)
-// - 소년반(및 확장 모드) 3개 골짜기마다 완전히 다른 곡선 형태 & 너비 변화 적용
+// [에피소드 2 스테이지 1] 픽셀 계단식·가변 너비 복셀 협곡 계산기 (최소 폭 >= 11.0m로 점프 도하 원천 불가)
+// - 다윗 에피소드 강·시냇가와 통일된 직각 픽셀(2.0m x 1.0m) 계단 굴곡 + 다리 교대 구간 평탄화
 // -------------------------------------------------------------------------
+const EXODUS_CANYON_STEP_X = 2.0;
+const EXODUS_CANYON_STEP_Z = 1.0;
+
 function getExodusCanyonEdges(cliff, x) {
   const shape = (cliff && cliff.shape) ? cliff.shape : 'gentle_curve';
   const baseZ = (cliff && cliff.z !== undefined) ? cliff.z : 0;
+  const colIdx = Math.floor(x / EXODUS_CANYON_STEP_X);
+  const colMinX = colIdx * EXODUS_CANYON_STEP_X;
+  const colMaxX = colMinX + EXODUS_CANYON_STEP_X;
+  const colCenterX = colMinX + EXODUS_CANYON_STEP_X * 0.5;
+
+  let sampleX = colCenterX;
+  if (cliff && typeof cliff.x === 'number') {
+    const halfBridge = ((cliff.bridgeW || 6.4) * 0.5) + 0.35;
+    if (colMaxX > cliff.x - halfBridge && colMinX < cliff.x + halfBridge) {
+      sampleX = cliff.x;
+    }
+  }
+
   let zCenter = baseZ;
   let width = 12.2;
 
   if (shape === 's_wave') {
     // 1번 골짜기: 완만한 S자 대곡선 + 좌우 가변 너비 (11.0m ~ 15.6m)
-    zCenter = baseZ + Math.sin(x * 0.105) * 4.2 + Math.cos(x * 0.055) * 1.1;
-    width = 13.1 + Math.sin(x * 0.165 + 0.5) * 2.1 + Math.cos(x * 0.09) * 0.4;
+    zCenter = baseZ + Math.sin(sampleX * 0.105) * 4.2 + Math.cos(sampleX * 0.055) * 1.1;
+    width = 13.1 + Math.sin(sampleX * 0.165 + 0.5) * 2.1 + Math.cos(sampleX * 0.09) * 0.4;
   } else if (shape === 'arch_bow') {
     // 2번 골짜기: 중앙이 북쪽으로 활처럼 휘는 아치형 곡선 + 중심/측면 폭 변화 (11.0m ~ 15.9m)
-    zCenter = baseZ - Math.cos(x * 0.088) * 4.4 + Math.sin(x * 0.175) * 1.15;
-    width = 13.3 - Math.cos(x * 0.138) * 2.15 + Math.sin(x * 0.21) * 0.55;
+    zCenter = baseZ - Math.cos(sampleX * 0.088) * 4.4 + Math.sin(sampleX * 0.175) * 1.15;
+    width = 13.3 - Math.cos(sampleX * 0.138) * 2.15 + Math.sin(sampleX * 0.21) * 0.55;
   } else if (shape === 'zigzag_meander') {
     // 3번 골짜기: 굽이치는 사행(Meander) 이중 굴곡 + 리드미컬한 폭 변화 (11.0m ~ 15.5m)
-    zCenter = baseZ + Math.sin(x * 0.145 + 1.2) * 3.4 - Math.sin(x * 0.265) * 1.75;
-    width = 13.2 + Math.cos(x * 0.18 - 0.6) * 2.25;
+    zCenter = baseZ + Math.sin(sampleX * 0.145 + 1.2) * 3.4 - Math.sin(sampleX * 0.265) * 1.75;
+    width = 13.2 + Math.cos(sampleX * 0.18 - 0.6) * 2.25;
   } else {
-    // 유치반 단일 골짜기: 부드러운 곡선 + 점프 불가 가변 너비 (10.8m ~ 13.8m)
-    zCenter = baseZ + Math.sin(x * 0.11 + 0.4) * 3.0;
-    width = 12.3 + Math.cos(x * 0.155) * 1.45;
+    // 유치반 단일 골짜기: 부드러운 곡선 + 점프 불가 가변 너비 (11.0m ~ 13.8m)
+    zCenter = baseZ + Math.sin(sampleX * 0.11 + 0.4) * 3.0;
+    width = 12.3 + Math.cos(sampleX * 0.155) * 1.45;
   }
 
-  // 플레이어 최대 점프 도달 거리(~9.0m)보다 충분히 넓은 최소 폭(10.8m) 강제 보장
-  width = Math.max(10.8, width);
+  // 플레이어 최대 점프 도달 거리(~9.0m)보다 충분히 넓은 최소 폭(11.0m) 강제 보장
+  const rawWidth = Math.max(10.8, width);
+  let zSouth = Math.round((zCenter + rawWidth * 0.5) / EXODUS_CANYON_STEP_Z) * EXODUS_CANYON_STEP_Z;
+  let zNorth = Math.round((zCenter - rawWidth * 0.5) / EXODUS_CANYON_STEP_Z) * EXODUS_CANYON_STEP_Z;
+  while (zSouth - zNorth < 11.0) {
+    zSouth += EXODUS_CANYON_STEP_Z;
+    if (zSouth - zNorth < 11.0) zNorth -= EXODUS_CANYON_STEP_Z;
+  }
+
   return {
-    zCenter,
-    width,
-    zSouth: zCenter + width * 0.5,
-    zNorth: zCenter - width * 0.5
+    zCenter: (zSouth + zNorth) * 0.5,
+    width: zSouth - zNorth,
+    zSouth,
+    zNorth
   };
 }
 
+function pushExodusQuad(posArr, uvArr, idxArr, p0, p1, p2, p3, uv0, uv1, uv2, uv3) {
+  const base = posArr.length / 3;
+  posArr.push(
+    p0[0], p0[1], p0[2],
+    p1[0], p1[1], p1[2],
+    p2[0], p2[1], p2[2],
+    p3[0], p3[1], p3[2]
+  );
+  uvArr.push(
+    uv0[0], uv0[1],
+    uv1[0], uv1[1],
+    uv2[0], uv2[1],
+    uv3[0], uv3[1]
+  );
+  idxArr.push(base, base + 1, base + 2, base, base + 2, base + 3);
+}
+
 function buildCurvedExodusDesertBand(halfW, xSteps, getZSouthFn, getZNorthFn, sandMat) {
-  const zSteps = 8;
+  const colCount = Math.max(1, Math.round((halfW * 2) / EXODUS_CANYON_STEP_X));
+  const stepX = (halfW * 2) / colCount;
   const positions = [];
   const uvs = [];
   const indices = [];
+  const uvScale = 0.18;
+  const slopeSouthZ = (typeof exodusStage1SlopeMeta !== 'undefined' && exodusStage1SlopeMeta && typeof exodusStage1SlopeMeta.southZ === 'number')
+    ? exodusStage1SlopeMeta.southZ
+    : null;
 
-  for (let ix = 0; ix <= xSteps; ix++) {
-    const ux = ix / xSteps;
-    const x = -halfW + ux * (halfW * 2);
-    const zS = getZSouthFn(x);
-    const zN = getZNorthFn(x);
-    for (let iz = 0; iz <= zSteps; iz++) {
-      const vz = iz / zSteps;
-      const z = zS + (zN - zS) * vz;
-      const y = getBaseGroundHeight(x, z);
-      positions.push(x, y, z);
-      uvs.push(x * 0.12, z * 0.12);
-    }
-  }
+  for (let ix = 0; ix < colCount; ix++) {
+    const x0 = -halfW + ix * stepX;
+    const x1 = x0 + stepX;
+    const xc = (x0 + x1) * 0.5;
+    const zS = getZSouthFn(xc);
+    const zN = getZNorthFn(xc);
+    if (zS <= zN + 0.01) continue;
 
-  const stride = zSteps + 1;
-  for (let ix = 0; ix < xSteps; ix++) {
-    for (let iz = 0; iz < zSteps; iz++) {
-      const a = ix * stride + iz;
-      const b = (ix + 1) * stride + iz;
-      const c = ix * stride + (iz + 1);
-      const d = (ix + 1) * stride + (iz + 1);
-      // 위(+Y)를 향하는 삼각형 와인딩
-      indices.push(a, b, d, a, d, c);
+    const segments = (slopeSouthZ !== null && zS > slopeSouthZ + 0.01 && zN < slopeSouthZ - 0.01)
+      ? [[slopeSouthZ, zS], [zN, slopeSouthZ]]
+      : [[zN, zS]];
+
+    for (let s = 0; s < segments.length; s++) {
+      const segN = segments[s][0];
+      const segS = segments[s][1];
+      const yS = getBaseGroundHeight(xc, segS);
+      const yN = getBaseGroundHeight(xc, segN);
+      // 위(+Y)를 향하는 비공유 직교 사각 쿼드 (플랫 복셀 음영 + 1:1 정사각 모래 UV)
+      pushExodusQuad(
+        positions, uvs, indices,
+        [x0, yS, segS],
+        [x1, yS, segS],
+        [x1, yN, segN],
+        [x0, yN, segN],
+        [x0 * uvScale, segS * uvScale],
+        [x1 * uvScale, segS * uvScale],
+        [x1 * uvScale, segN * uvScale],
+        [x0 * uvScale, segN * uvScale]
+      );
     }
   }
 
@@ -636,77 +740,220 @@ function buildCurvedExodusDesertBand(halfW, xSteps, getZSouthFn, getZNorthFn, sa
 }
 
 function buildCurvedCliffWallRibbon(halfW, xSteps, getZEdgeFn, faceNorth, wallMat, rimMat, skipRimSpans = []) {
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-  const wallDepth = 22.0;
-
-  for (let ix = 0; ix <= xSteps; ix++) {
-    const x = -halfW + (ix / xSteps) * (halfW * 2);
-    const z = getZEdgeFn(x);
-    const topY = getBaseGroundHeight(x, z);
-    positions.push(x, topY + 0.02, z);
-    positions.push(x, topY - wallDepth, z);
-    uvs.push(ix * 0.35, 1);
-    uvs.push(ix * 0.35, 0);
+  const colCount = Math.max(1, Math.round((halfW * 2) / EXODUS_CANYON_STEP_X));
+  const stepX = (halfW * 2) / colCount;
+  const zEdges = new Array(colCount);
+  for (let ix = 0; ix < colCount; ix++) {
+    const xc = -halfW + (ix + 0.5) * stepX;
+    zEdges[ix] = getZEdgeFn(xc);
   }
 
-  for (let ix = 0; ix < xSteps; ix++) {
-    const t0 = ix * 2;
-    const b0 = ix * 2 + 1;
-    const t1 = (ix + 1) * 2;
-    const b1 = (ix + 1) * 2 + 1;
-    if (faceNorth) {
-      // 남쪽 절벽 벽면 -> 협곡 안쪽(-Z)을 향하는 외향 노멀
-      indices.push(t0, t1, b1, t0, b1, b0);
-    } else {
-      // 북쪽 절벽 벽면 -> 협곡 안쪽(+Z)을 향하는 외향 노멀
-      indices.push(t0, b0, b1, t0, b1, t1);
+  // 3단 복셀 지층 색상: 상단 사암 -> 중단 적갈색 절벽 -> 하단 깊은 암반
+  const strataDefs = [
+    { d0: 0.0, d1: 2.6, mat: makeExodusTileVoxelMat('#b45309', '#92400e'), positions: [], uvs: [], indices: [] },
+    { d0: 2.6, d1: 9.0, mat: wallMat || makeExodusTileVoxelMat('#78350f', '#451a03'), positions: [], uvs: [], indices: [] },
+    { d0: 9.0, d1: 22.0, mat: makeExodusTileVoxelMat('#451a03', '#292524'), positions: [], uvs: [], indices: [] }
+  ];
+  const wallUvScale = 0.5;
+
+  // 1) 정면 수직 절벽면 (-Z 또는 +Z)
+  for (let ix = 0; ix < colCount; ix++) {
+    const x0 = -halfW + ix * stepX;
+    const x1 = x0 + stepX;
+    const z = zEdges[ix];
+    const yTop = getBaseGroundHeight((x0 + x1) * 0.5, z);
+
+    for (let s = 0; s < strataDefs.length; s++) {
+      const st = strataDefs[s];
+      const y0 = yTop - st.d0;
+      const y1 = yTop - st.d1;
+      if (faceNorth) {
+        // 남쪽 절벽 벽면 -> 협곡 안쪽(-Z) 외향 노멀
+        pushExodusQuad(
+          st.positions, st.uvs, st.indices,
+          [x0, y0, z],
+          [x1, y0, z],
+          [x1, y1, z],
+          [x0, y1, z],
+          [x0 * wallUvScale, y0 * wallUvScale],
+          [x1 * wallUvScale, y0 * wallUvScale],
+          [x1 * wallUvScale, y1 * wallUvScale],
+          [x0 * wallUvScale, y1 * wallUvScale]
+        );
+      } else {
+        // 북쪽 절벽 벽면 -> 협곡 안쪽(+Z) 외향 노멀
+        pushExodusQuad(
+          st.positions, st.uvs, st.indices,
+          [x0, y0, z],
+          [x0, y1, z],
+          [x1, y1, z],
+          [x1, y0, z],
+          [x0 * wallUvScale, y0 * wallUvScale],
+          [x0 * wallUvScale, y1 * wallUvScale],
+          [x1 * wallUvScale, y1 * wallUvScale],
+          [x1 * wallUvScale, y0 * wallUvScale]
+        );
+      }
     }
   }
 
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const wallMesh = new THREE.Mesh(geo, wallMat);
-  wallMesh.receiveShadow = true;
-  worldGroup.add(wallMesh);
+  // 2) 인접 컬럼 간 계단 단차 수직 옆면 (+X / -X) — 어느 각도에서 봐도 완전한 직교 복셀 입체감 유지
+  for (let ix = 0; ix < colCount - 1; ix++) {
+    const zL = zEdges[ix];
+    const zR = zEdges[ix + 1];
+    if (Math.abs(zL - zR) < 0.01) continue;
 
-  // 곡선 협곡 가장자리가 또렷하게 보이도록 상단 사암 암반 테두리 띠 추가 (다리 구간은 테두리가 다리 위로 튀어나오지 않도록 제외!)
+    const xJoin = -halfW + (ix + 1) * stepX;
+    const zMin = Math.min(zL, zR);
+    const zMax = Math.max(zL, zR);
+    const yTopMin = getBaseGroundHeight(xJoin, zMin);
+    const yTopMax = getBaseGroundHeight(xJoin, zMax);
+    const facePlusX = faceNorth ? (zL < zR) : (zL > zR);
+
+    for (let s = 0; s < strataDefs.length; s++) {
+      const st = strataDefs[s];
+      const yMin0 = yTopMin - st.d0;
+      const yMin1 = yTopMin - st.d1;
+      const yMax0 = yTopMax - st.d0;
+      const yMax1 = yTopMax - st.d1;
+      if (facePlusX) {
+        pushExodusQuad(
+          st.positions, st.uvs, st.indices,
+          [xJoin, yMax0, zMax],
+          [xJoin, yMax1, zMax],
+          [xJoin, yMin1, zMin],
+          [xJoin, yMin0, zMin],
+          [zMax * wallUvScale, yMax0 * wallUvScale],
+          [zMax * wallUvScale, yMax1 * wallUvScale],
+          [zMin * wallUvScale, yMin1 * wallUvScale],
+          [zMin * wallUvScale, yMin0 * wallUvScale]
+        );
+      } else {
+        pushExodusQuad(
+          st.positions, st.uvs, st.indices,
+          [xJoin, yMin0, zMin],
+          [xJoin, yMin1, zMin],
+          [xJoin, yMax1, zMax],
+          [xJoin, yMax0, zMax],
+          [zMin * wallUvScale, yMin0 * wallUvScale],
+          [zMin * wallUvScale, yMin1 * wallUvScale],
+          [zMax * wallUvScale, yMax1 * wallUvScale],
+          [zMax * wallUvScale, yMax0 * wallUvScale]
+        );
+      }
+    }
+  }
+
+  for (let s = 0; s < strataDefs.length; s++) {
+    const st = strataDefs[s];
+    if (st.indices.length === 0) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(st.positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(st.uvs, 2));
+    geo.setIndex(st.indices);
+    geo.computeVertexNormals();
+    const wallMesh = new THREE.Mesh(geo, st.mat);
+    wallMesh.receiveShadow = true;
+    worldGroup.add(wallMesh);
+  }
+
+  // 3) 픽셀 계단 윤곽을 따라 끊김 없이 이어지는 L자형 상단 사암 복셀 테두리 (다리 구간 제외)
   const rimPos = [];
   const rimUvs = [];
   const rimIdx = [];
-  const lipOffset = faceNorth ? 0.55 : -0.55;
-  const xAt = (ix) => -halfW + (ix / xSteps) * (halfW * 2);
-  for (let ix = 0; ix <= xSteps; ix++) {
-    const x = xAt(ix);
-    const zEdge = getZEdgeFn(x);
-    const zBack = zEdge + lipOffset;
-    const yEdge = getBaseGroundHeight(x, zEdge) + 0.06;
-    const yBack = getBaseGroundHeight(x, zBack) + 0.04;
-    rimPos.push(x, yEdge, zEdge);
-    rimPos.push(x, yBack, zBack);
-    rimUvs.push(ix * 0.3, 0);
-    rimUvs.push(ix * 0.3, 1);
+  const rimDepth = 0.80;
+  const rimTopOff = 0.14;
+  const rimBotOff = 0.0;
+  const isSkipped = new Array(colCount);
+  for (let ix = 0; ix < colCount; ix++) {
+    const sx0 = -halfW + ix * stepX;
+    const sx1 = sx0 + stepX;
+    isSkipped[ix] = skipRimSpans.some(sp => sx1 > sp.minX && sx0 < sp.maxX);
   }
-  for (let ix = 0; ix < xSteps; ix++) {
-    const sx0 = xAt(ix), sx1 = xAt(ix + 1);
-    const overlapsBridge = skipRimSpans.some(sp => sx1 > sp.minX && sx0 < sp.maxX);
-    if (overlapsBridge) continue;
-    const a = ix * 2, b = ix * 2 + 1, c = (ix + 1) * 2, d = (ix + 1) * 2 + 1;
-    // 위(+Y)를 향하는 외향 노멀
-    if (faceNorth) rimIdx.push(a, b, d, a, d, c);
-    else rimIdx.push(a, c, d, a, d, b);
+
+  const pushSlopedRimBox = (rx0, rx1, rzN, rzS, emitL, emitR, emitS, emitN) => {
+    const midX = (rx0 + rx1) * 0.5;
+    const yN = getBaseGroundHeight(midX, rzN);
+    const yS = getBaseGroundHeight(midX, rzS);
+    const yNT = yN + rimTopOff, yNB = yN + rimBotOff;
+    const yST = yS + rimTopOff, ySB = yS + rimBotOff;
+
+    // 상면 (+Y)
+    pushExodusQuad(
+      rimPos, rimUvs, rimIdx,
+      [rx0, yST, rzS], [rx1, yST, rzS], [rx1, yNT, rzN], [rx0, yNT, rzN],
+      [rx0 * wallUvScale, rzS * wallUvScale], [rx1 * wallUvScale, rzS * wallUvScale],
+      [rx1 * wallUvScale, rzN * wallUvScale], [rx0 * wallUvScale, rzN * wallUvScale]
+    );
+    if (emitN) {
+      pushExodusQuad(
+        rimPos, rimUvs, rimIdx,
+        [rx0, yNT, rzN], [rx1, yNT, rzN], [rx1, yNB, rzN], [rx0, yNB, rzN],
+        [rx0 * wallUvScale, yNT * wallUvScale], [rx1 * wallUvScale, yNT * wallUvScale],
+        [rx1 * wallUvScale, yNB * wallUvScale], [rx0 * wallUvScale, yNB * wallUvScale]
+      );
+    }
+    if (emitS) {
+      pushExodusQuad(
+        rimPos, rimUvs, rimIdx,
+        [rx0, yST, rzS], [rx0, ySB, rzS], [rx1, ySB, rzS], [rx1, yST, rzS],
+        [rx0 * wallUvScale, yST * wallUvScale], [rx0 * wallUvScale, ySB * wallUvScale],
+        [rx1 * wallUvScale, ySB * wallUvScale], [rx1 * wallUvScale, yST * wallUvScale]
+      );
+    }
+    if (emitL) {
+      pushExodusQuad(
+        rimPos, rimUvs, rimIdx,
+        [rx0, yNT, rzN], [rx0, yNB, rzN], [rx0, ySB, rzS], [rx0, yST, rzS],
+        [rzN * wallUvScale, yNT * wallUvScale], [rzN * wallUvScale, yNB * wallUvScale],
+        [rzS * wallUvScale, ySB * wallUvScale], [rzS * wallUvScale, yST * wallUvScale]
+      );
+    }
+    if (emitR) {
+      pushExodusQuad(
+        rimPos, rimUvs, rimIdx,
+        [rx1, yST, rzS], [rx1, ySB, rzS], [rx1, yNB, rzN], [rx1, yNT, rzN],
+        [rzS * wallUvScale, yST * wallUvScale], [rzS * wallUvScale, ySB * wallUvScale],
+        [rzN * wallUvScale, yNB * wallUvScale], [rzN * wallUvScale, yNT * wallUvScale]
+      );
+    }
+  };
+
+  for (let ix = 0; ix < colCount; ix++) {
+    if (isSkipped[ix]) continue;
+    const rx0 = -halfW + ix * stepX;
+    const rx1 = rx0 + stepX;
+    const rzN = faceNorth ? zEdges[ix] : (zEdges[ix] - rimDepth);
+    const rzS = faceNorth ? (zEdges[ix] + rimDepth) : zEdges[ix];
+    const emitL = (ix === 0 || isSkipped[ix - 1] || Math.abs(zEdges[ix - 1] - zEdges[ix]) > 0.01);
+    const emitR = (ix === colCount - 1 || isSkipped[ix + 1] || Math.abs(zEdges[ix + 1] - zEdges[ix]) > 0.01);
+    pushSlopedRimBox(rx0, rx1, rzN, rzS, emitL, emitR, true, true);
   }
+
+  for (let ix = 0; ix < colCount - 1; ix++) {
+    if (isSkipped[ix] || isSkipped[ix + 1]) continue;
+    const zL = zEdges[ix];
+    const zR = zEdges[ix + 1];
+    if (Math.abs(zL - zR) < 0.01) continue;
+
+    const xJoin = -halfW + (ix + 1) * stepX;
+    const facePlusX = faceNorth ? (zL < zR) : (zL > zR);
+    const rx0 = facePlusX ? (xJoin - rimDepth) : xJoin;
+    const rx1 = facePlusX ? xJoin : (xJoin + rimDepth);
+    const rzN = faceNorth ? (Math.min(zL, zR) + rimDepth) : (Math.min(zL, zR) - rimDepth);
+    const rzS = faceNorth ? (Math.max(zL, zR) + rimDepth) : (Math.max(zL, zR) - rimDepth);
+    if (rzS > rzN + 0.01) {
+      pushSlopedRimBox(rx0, rx1, rzN, rzS, true, true, true, true);
+    }
+  }
+
   if (rimIdx.length > 0) {
     const rimGeo = new THREE.BufferGeometry();
     rimGeo.setAttribute('position', new THREE.Float32BufferAttribute(rimPos, 3));
     rimGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rimUvs, 2));
     rimGeo.setIndex(rimIdx);
     rimGeo.computeVertexNormals();
-    const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+    const rimMesh = new THREE.Mesh(rimGeo, rimMat || makeExodusTileVoxelMat('#b45309', '#78350f'));
     rimMesh.receiveShadow = true;
     worldGroup.add(rimMesh);
   }
@@ -723,8 +970,8 @@ function createChasmWithBridgePuzzle(zCenter, trenchDepthW, halfMapW, bridgeConf
   }));
 
   if (isCliffChasm) {
-    const cliffWallMat = matVoxelCached('#78350f', '#451a03');
-    const rimMat = matVoxelCached('#b45309', '#78350f');
+    const cliffWallMat = makeExodusTileVoxelMat('#78350f', '#451a03');
+    const rimMat = makeExodusTileVoxelMat('#b45309', '#78350f');
     const sideCanyonMat = matVoxelCached('#92400e', '#78350f');
     const abyssMat = matVoxelCached('#1c1917', '#0c0a09');
 
@@ -773,7 +1020,7 @@ function createChasmWithBridgePuzzle(zCenter, trenchDepthW, halfMapW, bridgeConf
     const innerVoxGrp = new THREE.Group();
     innerVoxGrp.userData._canyonInnerVoxels = true;
     let vSeed = 1;
-    for (let sx = -halfMapW + 2.0; sx <= halfMapW - 2.0; sx += 3.6) {
+    for (let sx = -halfMapW + 3.0; sx <= halfMapW - 3.0; sx += 4.0) {
       const e = sampleEdge(sx);
       const underBridge = bridgeSkipSpans.some(sp => sx >= sp.minX - 0.8 && sx <= sp.maxX + 0.8);
       // 1) 남쪽/북쪽 절벽 안쪽 벽면 돌출 암석 복셀 (다리 아래는 다리 상판과 겹치지 않도록 2.6m 아래로만 배치)
@@ -791,7 +1038,7 @@ function createChasmWithBridgePuzzle(zCenter, trenchDepthW, halfMapW, bridgeConf
         const mat = rockMats[(Math.floor(vHash(vSeed++) * rockMats.length) + sIdx) % rockMats.length];
         const rock = createBox(
           bw, bh, bd, mat,
-          sx + (vHash(vSeed++) - 0.5) * 1.2,
+          sx + (vHash(vSeed++) - 0.5) * 0.45,
           side.yBase - dropY - bh * 0.5,
           side.zEdge + side.dir * (bd * 0.42 + 0.12),
           false
@@ -805,7 +1052,7 @@ function createChasmWithBridgePuzzle(zCenter, trenchDepthW, halfMapW, bridgeConf
           const bd2 = bd + 0.55 + vHash(vSeed++) * 0.85;
           const rock2 = createBox(
             bw2, bh2, bd2, rockMats[vSeed % rockMats.length],
-            sx + (vHash(vSeed++) - 0.5) * 1.4,
+            sx + (vHash(vSeed++) - 0.5) * 0.45,
             side.yBase - dropY - bh - bh2 * 0.35,
             side.zEdge + side.dir * (bd2 * 0.48 + 0.20),
             false
@@ -827,22 +1074,21 @@ function createChasmWithBridgePuzzle(zCenter, trenchDepthW, halfMapW, bridgeConf
     worldGroup.add(innerVoxGrp);
   }
 
-  // 곡선 절벽 구간을 1.6m 단위 세그먼트로 충돌체 분할 등록하여 곡선 윤곽 그대로 추락·점프 도하 차단
+  // 시각적 픽셀 계단(2.0m 컬럼) 경계와 100% 일치하는 직교 충돌체 분할 등록
   const pushCurvedChasmColliders = (xStart, xEnd) => {
-    if (xEnd <= xStart + 0.35) return;
+    if (xEnd <= xStart + 0.05) return;
     if (!canyonDef) {
       colliders.push({ minX: xStart, maxX: xEnd, minZ: zCenter - trenchDepthW / 2 - 0.4, maxZ: zCenter + trenchDepthW / 2 + 0.4 });
       return;
     }
-    const segW = 1.6;
-    for (let sx = xStart; sx < xEnd; sx += segW) {
-      const sx1 = Math.min(xEnd, sx + segW);
-      const eL = sampleEdge(sx);
-      const eM = sampleEdge((sx + sx1) * 0.5);
-      const eR = sampleEdge(sx1);
-      const segNorth = Math.min(eL.zNorth, eM.zNorth, eR.zNorth) - 0.30;
-      const segSouth = Math.max(eL.zSouth, eM.zSouth, eR.zSouth) + 0.30;
-      colliders.push({ minX: sx, maxX: sx1, minZ: segNorth, maxZ: segSouth });
+    const colStart = Math.floor(xStart / EXODUS_CANYON_STEP_X);
+    const colEnd = Math.ceil(xEnd / EXODUS_CANYON_STEP_X);
+    for (let ci = colStart; ci < colEnd; ci++) {
+      const sx0 = Math.max(xStart, ci * EXODUS_CANYON_STEP_X);
+      const sx1 = Math.min(xEnd, (ci + 1) * EXODUS_CANYON_STEP_X);
+      if (sx1 <= sx0 + 0.05) continue;
+      const e = sampleEdge((ci + 0.5) * EXODUS_CANYON_STEP_X);
+      colliders.push({ minX: sx0, maxX: sx1, minZ: e.zNorth - 0.30, maxZ: e.zSouth + 0.30 });
     }
   };
 
@@ -1008,17 +1254,17 @@ function buildExodusStage1World() {
   buildEgyptianPyramidBackdrop(southZ, topHillY, 1.0);
 
   // [요청 반영] 소년반(및 확장 모드)의 3개 골짜기 모양을 각각 다르게(S곡선 · 아치형 · 사행 이중굴곡) 구성하고
-  //            너비는 구간마다 변화하되 제일 좁은 구간도 점프 불가(>= 10.8m)로 설정!
+  //            픽셀 계단식(2.0m x 1.0m) 복셀 굴곡 & 점프 불가 최소 폭(>= 11.0m)을 적용!
   const cliffDefinitions = isExtended
     ? [
-        { id: 'cliff1', z:  42, depth: 13.0, shape: 's_wave',         x: (currentMode === 'senior' ? -10 : 0), req: EXODUS_STAGE1_BRIDGE_BLOCKS, title: '첫 번째 곡선 협곡 다리' },
-        { id: 'cliff2', z:  -2, depth: 13.2, shape: 'arch_bow',       x: (currentMode === 'senior' ?  11 : 0), req: EXODUS_STAGE1_BRIDGE_BLOCKS, title: '두 번째 아치 협곡 다리' },
-        { id: 'cliff3', z: -46, depth: 13.1, shape: 'zigzag_meander', x: (currentMode === 'senior' ?  -8 : 0), req: EXODUS_STAGE1_BRIDGE_BLOCKS, title: '세 번째 굽이 협곡 다리' }
+        { id: 'cliff1', z:  42, depth: 13.0, shape: 's_wave',         x: (currentMode === 'senior' ? -10 : 0), bridgeW: 6.4, req: EXODUS_STAGE1_BRIDGE_BLOCKS, title: '첫 번째 곡선 협곡 다리' },
+        { id: 'cliff2', z:  -2, depth: 13.2, shape: 'arch_bow',       x: (currentMode === 'senior' ?  11 : 0), bridgeW: 6.4, req: EXODUS_STAGE1_BRIDGE_BLOCKS, title: '두 번째 아치 협곡 다리' },
+        { id: 'cliff3', z: -46, depth: 13.1, shape: 'zigzag_meander', x: (currentMode === 'senior' ?  -8 : 0), bridgeW: 6.4, req: EXODUS_STAGE1_BRIDGE_BLOCKS, title: '세 번째 굽이 협곡 다리' }
       ]
-    : [ { id: 'cliff1', z: -2, depth: 12.2, shape: 'gentle_curve', x: 0, req: 8, title: '광야 곡선 협곡 통나무다리' } ];
+    : [ { id: 'cliff1', z: -2, depth: 12.2, shape: 'gentle_curve', x: 0, bridgeW: 6.4, req: 8, title: '광야 곡선 협곡 통나무다리' } ];
 
-  // 곡선 협곡 경계(zSouth(x) ~ zNorth(x))에 완벽히 밀착되는 연속 곡면 사막 지형 밴드 생성
-  const sandMat = new THREE.MeshLambertMaterial({ map: makeDesertSandTex() });
+  // 픽셀 계단 협곡 경계(zSouth(x) ~ zNorth(x))에 완벽히 밀착되는 직교 사막 지형 밴드 생성 (1:1 정사각 모래 UV)
+  const sandMat = makeExodusSquareSandMat();
   const xSteps = 56;
   for (let b = 0; b <= cliffDefinitions.length; b++) {
     const getBandSouth = (b === 0)

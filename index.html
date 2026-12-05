@@ -4796,9 +4796,9 @@
         <div class="opening-footer-row">
           <button id="btn-opening-version" type="button"
                   onclick="if(typeof openGameChangelogModal==='function') openGameChangelogModal();"
-                  title="업데이트 기록 보기"
+                  title="버전 정보 보기"
                   class="absolute left-0 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-amber-900/10 hover:bg-amber-900/20 text-amber-900/80 hover:text-amber-950 font-jua text-[10px] sm:text-[11px] leading-none transition-colors cursor-pointer">
-            v5.4.0
+            v1.0.0
           </button>
           <p class="opening-footer font-jua text-amber-900/75 tracking-wide">
             광릉내 재림교회 어린이부
@@ -5284,7 +5284,7 @@
   </div>
 
   <!-- =================================================================== -->
-  <!-- [공통] 게임 버전 정보 & 업데이트 기록 모달 (v4.7.0) -->
+  <!-- [공통] 게임 버전 정보 모달 (v1.0.0) -->
   <!-- =================================================================== -->
   <div id="changelog-modal"
        onclick="if(event.target===this && typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
@@ -5292,8 +5292,8 @@
     <div class="mc-card w-full max-w-2xl max-h-[86dvh] rounded-3xl overflow-hidden flex flex-col bg-amber-50/95 border-4 border-amber-700/80 text-slate-800 shadow-2xl">
       <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-amber-100 to-amber-50 border-b border-amber-300/80 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="font-jua text-lg sm:text-xl text-amber-950 leading-tight">📜 업데이트 기록</h2>
-          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v5.4.0</span>
+          <h2 class="font-jua text-lg sm:text-xl text-amber-950 leading-tight">📜 버전 정보</h2>
+          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v1.0.0</span>
         </div>
         <button type="button" onclick="if(typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
                 class="mc-btn-slim px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-xs sm:text-sm">
@@ -5303,365 +5303,16 @@
 
       <div class="overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-left text-xs sm:text-[13px] leading-relaxed">
         <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-rose-700 border-b border-amber-200 pb-1">🚀 최신 업데이트 (v4.3.0 ~ v5.4.0)</h3>
-
-          <div class="rounded-2xl bg-amber-100/75 border-2 border-amber-400 p-3 space-y-1.5">
+          <div class="rounded-2xl bg-amber-100/75 border-2 border-amber-400 p-4 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.4.0]</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">최신</span>
+                <span class="font-jua text-amber-950 text-base">[v1.0.0]</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">정식 출시</span>
               </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-05</span>
             </div>
-            <p class="font-bold text-slate-800">EP4 온라인 캐릭터 작업 바구니 피팅 · 밀밭 돌/가시식물 3종 · 포도주 항아리 &amp; 상점 그림 · 야곱의 우물 물레 애니메이션</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🧺 캐릭터 체형별 수확 작업 바구니 피팅 (<code>ep4_miracle_assets.js</code> · <code>ep4_multiplayer.js</code>)</b>: 어린이·패스파인더/어드벤처러(V1·V2) 체형에 맞춰 어깨끈 앵커와 고리버들 바구니 위치·비율을 최적화했습니다.</li>
-              <li><b>🪨🌿 밀밭 돌 골라내기 &amp; 1세기 가시 식물 3종 근접 제거 (<code>ep4_miracle_assets.js</code> · <code>ep4_miracle_world.js</code> · <code>ep4_mp_village.js</code>)</b>: 돌 6개(<code>rockMask</code>)·가시 식물 3종(가시넝쿨·가시버넷·들엉겅퀴, 6개 <code>vineMask</code>) 가까이 이동해 하나씩 제거하며 CRDT OR-병합·유도 링·싱글플레이 가시덤불 에셋을 통일했습니다.</li>
-              <li><b>🍷 공동 건물 포도주 항아리 &amp; 꾸미기 상점 2.5D/SVG 업데이트 (<code>ep4_miracle_base.js</code> · <code>ep4_mp_village.js</code>)</b>: 진열대·상점·잔치집 대야/금잔/항아리에 붉은 포도주 수면과 광택 링을 추가하고 공방·일지 2.5D/SVG 미리보기 그림을 최신화했습니다.</li>
-              <li><b>🪣 야곱의 우물 물레·두레박 4단계 애니메이션 (<code>ep4_miracle_assets.js</code> · <code>ep4_miracle_world.js</code> · <code>ep4_multiplayer.js</code> · <code>ep4_mp_village.js</code>)</b>: 물 긷기 시 물레 회전, 빈 두레박 하강, 수면 파문·물 채우기, 끌어올리기 모션(<code>draw_water</code>)과 멀티플레이 동기화(<code>drawingWater</code>)를 적용했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.3.2]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 가로모드 낚시 UI 겹침 해소 · 밭 물주기 전용 물항아리 &amp; 모션 추가</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🎣 가로모드 낚시 UI 캐릭터 가림 해결 (<code>index.html</code> · <code>ep4_mp_village.js</code>)</b>: 가로모드 낚시 시 조작 패널(<code>#mp-fishing-ui</code>)을 좌측 하단 슬림 도크로 재배치하고 카메라 구도를 보정해 캐릭터·낚싯대·찌가 가려지지 않도록 개선했습니다.</li>
-              <li><b>💧 밭 물주기 전용 모션 · 물항아리 소품 &amp; 물줄기 연출 (<code>ep4_miracle_assets.js</code> · <code>ep4_multiplayer.js</code> · <code>ep4_mp_village.js</code>)</b>: 밭에 물을 줄 때 농기구(도끼/곡괭이) 대신 1세기형 테라코타 물항아리를 들고 허리를 숙여 좌우로 물을 붓는 전용 모션(<code>water_farm</code>)과 파란 물방울 낙하 효과 및 멀티플레이 동기화(<code>wateringFarm</code>)를 적용했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.3.1]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 겨자씨 미션 초기화 버그 수정 · 스테이지 2 12바구니 통일 · 스테이지 1 항해 빛기둥 강화 &amp; 스테이지 3 음성 연동 점검</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🌱 겨자씨 미션(<code>par_mustard</code>) 플레이어별 분리 &amp; 재시작 전까지 유지 (<code>ep4_miracle_world.js</code>)</b>: 계정별 저장 키(<code>ep4_mustard_planted_v2_&lt;explorerName&gt;</code>)를 도입해 처음 시작 시 이미 나무가 자라 있던 현상을 수정하고, 심은 후에는 계속 유지되며 <b>미션 다시하기</b>로 재시작할 때만 초기화되도록 개선했습니다.</li>
-              <li><b>🧺 스테이지 2 오병이어 전 레벨 12바구니 통일 (<code>ep4_miracle_stages.js</code>)</b>: 유치반을 포함한 모든 레벨에서 동일하게 남은 조각 <code>12바구니</code>를 수거하도록 변경했습니다.</li>
-              <li><b>⛵ 스테이지 1 항해 목적지 고대비 황금 이중 빛기둥 (<code>ep4_miracle_stages.js</code>)</b>: 깊은 바다로 항해 시 목적지에 안개 영향을 받지 않는(<code>fog: false</code>) 95m 황금 이중 빛기둥과 상승 빛 입자를 적용해 먼 바다에서도 뚜렷하게 보이도록 개선했습니다.</li>
-              <li><b>🎙️ 스테이지 3 십자가 들기 전 음성 MP3 연동 (<code>ep4_st3_carry_01.mp3</code>)</b>: <code>[내가 들기]</code> 선택 전 안내 대사가 <code>assets/voice/ep4_st3_carry_01.mp3</code>로 재생되도록 연동을 확인·정비했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.3.0]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
-            </div>
-            <p class="font-bold text-slate-800">관리자(Admin) 온라인 마을(방) 진행상황 · 마을 일지 통합 관리 시스템 도입</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🌐 온라인 마을 대시보드 &amp; 4탭 상세 관리 (<code>admin.html</code>)</b>: Firebase Realtime DB(<code>/mp_rooms</code>)에 연동하여 모든 온라인 마을의 실시간 접속자·마을 일지(11종)·공동 건축(5종)·공방 꾸미기·달란트·성전·도르가 헌금·농사·평가·참여 대원·소식을 조회/수정/초기화/삭제하고 CSV로 내보낼 수 있습니다.</li>
-              <li><b>🪙 보너스 달란트 · 📢 선생님 공지 · CRDT 강제 동기화 (<code>ep4_mp_village.js</code>)</b>: <code>meta.adminBonusTalents</code> 지원과 감소·취소 수정 시 <code>epoch + 1</code> 강제 동기화(접속 중 대원 가방 자원 보존 포함), 마을 게시판 선생님 공지 등록을 적용했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.2.3]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
-            </div>
-            <p class="font-bold text-slate-800">전 에피소드 우측 점프 버튼 인체공학 재배치·대형화 및 투명 확장 히트박스 적용</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🦘 엄지 스윗스팟 재배치 &amp; 크기 확대</b>: 가로모드·태블릿·PC에서 우측 점프 버튼(<code>#jump-action-btn</code>)을 구석(<code>8~16px</code>)에서 안쪽·위쪽(<code>right: 20~44px</code>, <code>bottom: 20~40px</code> + <code>safe-area</code> 여유)으로 끌어올리고 크기를 <code>64~84px</code>(모바일 세로 <code>60~68px</code>, 터치 면적 +64~68%)로 확대했습니다.</li>
-              <li><b>🎯 투명 확장 히트박스 · 세로모드 균형 · safe-area 보정</b>: 시각 방해 없이 터치 성공률을 높이는 확장 히트박스(<code>::after</code>)와 눌림 발광 피드백(<code>:active</code>)을 추가하고, 액션 버튼 간격(<code>gap</code>) 확대·세로모드 카메라 바 중앙 보정(<code>calc(50% + 10px)</code>)·좌측 조이스틱 <code>safe-area</code> 하한 보정을 적용했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.2.2]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-04</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 패스파인더 · 어드벤처러 캐릭터 이름·설명 정비 및 씩씩한 패스파인더 대원 벨트·진한 파랑 상의 고도화</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🏷️ 캐릭터 이름 · 설명 정비</b>: <code>든든한 패스파인더 대원</code> · <code>씩씩한 패스파인더 대원</code>(파란 반팔 · 카고 반바지) · <code>용감한 어드벤처러 대원</code> · <code>명랑한 어드벤처러 대원</code>(노란 반팔 · 데님 반바지)으로 명칭과 설명을 정비했습니다.</li>
-              <li><b>👕 진한 파랑 상의 · 360° 입체 가죽 벨트 보완</b>: 씩씩한 패스파인더 대원의 상의를 기존 패스파인더 대원과 같은 진한 파랑(<code>#2563eb</code>)으로 통일하고, 티셔츠 밑단을 벨트 위로 정리해 360° 가죽 벨트·카키 벨트 고리 5개·사각 은색 버클이 선명하게 표현되도록 개선했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.2.1]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-03</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 좌측 HUD「마을 일지」표기·진행도 연동 수정 &amp; 「마을 일지」26종 2.5D 아이소메트릭 일러스트 고도화</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🧭 온라인 모드 좌측 HUD 책 버튼「탐험 수첩 → 마을 일지」수정</b>: <code>updateMiracleNotebookHudBadge()</code>가 실제 발자취 메서드(<code>getUnlockedFootprintCount</code> / <code>getTotalActiveFootprints</code>)를 연동하고 2줄 라벨(<code>.book-title-lines</code>)을 <code>마을 일지</code> + <code>n/11</code>로 표시하도록 수정했으며, 탭 지정 열기(<code>openMiracleNotebookModal</code>)도 일치시켰습니다.</li>
-              <li><b>📖 마을 일지 26종 실제 3D 에셋 2.5D 아이소메트릭 전환</b>: 성전·도르가·마을 축복 파노라마 배너(와이드 전용 타겟)·공동 건물 5종·꾸미기 4종·채집 활동 3종은 8각 디오라마 기단으로, 가방/소식 초소형 아이콘 7종은 기단 없는 타이트 2.5D PNG 캐시로 렌더링하며(WebGL 불가 시 2D SVG 자동 폴백), 자동 쪽 나누기와 모바일 무스크롤 레이아웃을 그대로 유지합니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.2.0]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-03</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 「마을살림 공방」·「🌾 곡물 가게」 2.5D 아이소메트릭 상점 이미지 고도화 &amp; 월드맵 첫 시작 에피소드 바로 시작</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🎨 공방 · 곡물 가게 실제 3D 에셋 2.5D 아이소메트릭 스튜디오 고도화</b>: 기존 2D SVG 일러스트 대신 공유 Three.js WebGL 오프스크린 스튜디오(<code>WebGLRenderTarget</code> · <code>OrthographicCamera</code> · <code>_renderShop25DSnapshot</code>)로 실제 로우 폴리 3D 모델(꽃길 화분·은혜의 거목/돌벤치/천막·잔치집 8단계/이웃 초청·실내 가구·밀단/씨앗 자루/보물상자)을 8각 디오라마 기단·버텍스 밀착 프레이밍·자연광 스튜디오 조명으로 고해상도 PNG 캐시 렌더링하며(WebGL 불가 시 2D SVG 자동 폴백), 데스크톱·모바일 가로/세로 모든 화면 비율에 맞춰 무스크롤로 자동 크기 조정됩니다.</li>
-              <li><b>🗺️ 월드맵 첫 시작 에피소드 바로 시작</b>: 클리어·완주 기록이 없는 첫 시작 에피소드를 선택하면 스테이지 선택창을 생략하고 바로 1스테이지부터 시작하도록 개선했습니다(<code>shouldSkipEpisodeStageSelectModal</code>).</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.1.1]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-03</span>
-            </div>
-            <p class="font-bold text-slate-800">헤롯 성전·전체 맵 계단/개체 빠짐 방지 물리·충돌 보강, 사다리 등반 복구 및 상점거리 아치 상단 점프 보행 개방</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🧱 헤롯 성전 &amp; 전체 맵 계단/개체 빠짐 원천 차단</b>: 성전 전면 망루 3기·성소·열주·화로 받침대 등 누락 충돌체 19종 및 실내 가구·여리고 여관·반석 부지·골고다 십자가 충돌을 보강하고, 전 계단 하부에 <code>wallOnly</code> 솔리드 코어와 저프레임 낙하 수직 스윕 착지를 적용해 계단 및 개체 내부로 빠지는 현상을 해결했습니다.</li>
-              <li><b>🪜 사다리 등반 복구 &amp; 🏛️ 상점거리 아치 상단 보행 개방</b>: 상점·가옥 사다리 등반 루프를 복구하고, 북·남 석조 아치 상단 보행 플랫폼(중앙 하부 거리 통행 개방 유지)을 추가해 2층 다락 지붕에서 점프로 아치 위에 올라 횡단할 수 있습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.1.0]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-03</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 마을살림 공방·곡물 가게 상점 개편, 접속 화면/네비게이터·계단/프레임/튜토리얼·가변 액션 버튼 및 신규 대원 2종 업데이트</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>🎨 신규 「패스파인더 (NEW)」 · 「어드벤처러 (NEW)」 대원 2종 추가 (총 15종)</b>: 기존 대원을 유지한 채 소프트 로우폴리 클레이 스타일의 <code>패스파인더 (NEW)</code>·<code>어드벤처러 (NEW)</code> 캐릭터와 오른쪽 어깨 클럽 심볼 패치를 온라인 대기실 3스튜디오 조명에 추가했습니다.</li>
-              <li><b>🏘️ 온라인 마을 접속 UX &amp; 실시간 접속자 확인</b>: 기본 방 이름을 <code>광릉내 어린이</code>로 변경하고 최근 접속 마을 자동 입력, 「기존 마을 들어가기」(<code>#mp-visited-rooms-overlay</code>) 실시간 접속 인원 표시, 모바일 가로모드 컴팩트 카드 레이아웃을 적용했습니다.</li>
-              <li><b>🪑 「마을살림 공방」 그림 카드 4탭 상점 &amp; 「🌾 곡물 가게」 전용 모달</b>: 무스크롤 그림 카드·페이지 넘김·상세 패널 기반 공방 UI(꽃길·거목·잔치집 8단계/이웃 초청·실내 가구)와 곡물 가게(황금 밀단 납품 + 밀 씨앗 구입/무료 지원) 모달을 분리 개편했으며, 모든 SVG 일러스트가 <code>&lt;clipPath&gt;</code>로 프레임 안에 깔끔히 담깁니다.</li>
-              <li><b>🔭 네비게이터 일치화 &amp; 계단·엔딩·싱글 상자 보완</b>: 미니 네비게이터 클릭 시 목표 건물·밭·채집 위치에 정확히 빛기둥이 솟도록 통일하고, 반석 집·상점·헤롯 성전 계단 발판/난간 충돌을 정밀화했으며, 싱글 보물상자 3개·재입장 반석 집 복원·엔딩 영상 재시청 스킵을 적용했습니다.</li>
-              <li><b>📱 가변형 액션·점프 버튼, 화면 안내(튜토리얼) 보강 &amp; 그래픽 절전 최적화</b>: CSS <code>clamp()</code> 기반 전 기기 가변형 액션·점프 버튼과 여백 드래그 통과를 적용하고, 튜토리얼에 <code>⚙️ 그래픽·절전</code>(전 에피소드) 및 EP4 온라인 <code>📖 마을 일지</code>·<code>🧭 방향 내비게이터</code> 안내를 추가했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="font-jua text-amber-950 text-sm">[v5.0.0]</span>
-              </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-02</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 협동 마을 전면 개편 (상시 낮 버전) · 마을 일지 모바일 가로모드/자동 쪽 나누기 · 클라우드 동기화</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>EP4 온라인 협동 마을 풀 시스템 이식(밤 전환/야간 요소 제외)</b>: 2층 계단/실내 진입 <b>반석 위의 집</b>·1세기 석조 상점 4종(우유·생선·곡물·옷)·마을살림 공방·5단계 우물 연동 농사·갈릴리 바다 낚시 미니게임·언덕 양떼 목장·5단계 예루살렘 성전 건축 및 도르가 사랑 나눔(약 30분 주기)을 온라인 마을에 적용했습니다.</li>
-              <li><b>실시간 타이머 기반 상시 낮 협동 콘텐츠</b>: 잔치 손님 초청(15분 유지 · 8단계 잔치집 앞마당 벽/물항아리 증축), 양떼 흩어짐 깜짝 이벤트(10분 제한 · 언덕 위 목자에게 데려다 주기) 및 일반 채집·상점 시세가 밤 시간 대기 없이 언제든 쾌적하게 진행됩니다.</li>
-              <li><b>모바일 가로모드 최적화 &amp; 자동 쪽 나누기 「마을 일지」 · 중앙 게시판</b>: 4탭(오늘의 협동 · 마을 발자취 · 나의 섬김 · 실시간 소식) 책장 UI가 화면 크기에 맞춰 자동 쪽 나누기·가로모드 슬림 레이아웃으로 동작하며, 말씀 카드 팝업과 Firebase 클라우드 Room/개인 기여 영구 저장을 지원합니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v4.9.0]</span>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-02</span>
-            </div>
-            <p class="font-bold text-slate-800">헤롯 성전·1세기 상점 건물 고도화, 나팔형 청동 헌금함, 그래픽/절전 성능 설정 &amp; 가나 혼인잔치 NPC 이식</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>예루살렘 헤롯 성전 고증 리뉴얼</b>: 돋을새김 하부 옹벽·마름돌 성벽·코너 망대·니카노르 문루·문 없는 3단 계단식 순백색 대리석 성소 포털과 4대 코린트 기둥으로 예루살렘 성전을 전면 고도화했습니다.</li>
-              <li><b>1세기 석조 상점 건물 4종 이식 &amp; 가버나움 골목 간격 확장</b>: 길가 노점을 1세기 다듬은 석조·마름돌 2층 상점 건물(사다리 등반 지원)로 교체하고, 생선 가게(<code>shop_fish</code>)와 중풍병자 좌측 가옥 사이 골목 간격을 넓혀 쾌적하게 이동할 수 있습니다.</li>
-              <li><b>나팔형 청동 헌금함(Shofar Treasury Box) 적용</b>: 두 렙돈 과부 이벤트의 헌금함을 반사광 청동 나팔(쇼파르) 투입구·받침대·자물쇠 장식을 갖춘 1세기 성전 헌금함으로 고도화했습니다.</li>
-              <li><b>그래픽 &amp; 절전 성능 설정 모달 추가</b>: 상단 HUD(<code>⚙️ 성능</code>)에서 4단계 프리셋(고화질·균형·절전·초절전)과 프레임·해상도·그림자를 즉시 조절해 저사양 기기 발열·배터리를 절약할 수 있습니다.</li>
-              <li><b>가나 혼인잔치 NPC 프리셋 변경</b>: 가나 혼인잔치 하인 NPC 외형을 남성 캐릭터(<code>disciple</code>)로 변경했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-jua text-amber-950 text-sm">[v4.8.0]</span>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-02</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 스테이지 3 전신 모션 복원, 싱글·온라인 미션 성우 음성 코드 이식 &amp; 월드맵 순차 해금 개방</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-800">
-              <li><b>EP4 스테이지 3 십자가 운반·넘어짐 모션 복원</b>: 십자가를 메고 허리를 숙여 오르는 자세와 넘어질 때 앞으로 숙이며 양무릎을 꿇는 모션이 기본 걷기 애니메이션에 덮어쓰이지 않도록 전신 제어 보호(<code>skipFullPose</code>)를 적용했습니다.</li>
-              <li><b>싱글·온라인 미션 성우 음성 코드 통합</b>: 오픈월드 진입, 사건·비유·부활 미션(시작/완료/인사/실패), 소문·말씀 NPC, 컷신 및 온라인 마을 입장·반석 위의 집 완공까지 통합 음성 엔진(<code>playEp4Voice</code> · MP3 우선 재생 및 TTS 자동 폴백)을 이식했습니다.</li>
-              <li><b>월드맵 순차 해금 &amp; 숨겨진 스테이지 연동</b>: 이전 에피소드(EP1→EP2→EP3→EP4)를 클리어하면 다음 에피소드가 자동으로 열리고, EP4 완주 시 각 에피소드 스테이지 선택창 하단에 <code>✨ 숨겨진 스테이지</code> 버튼이 표시되도록 통일했습니다.</li>
-              <li><b>중풍병자 미션 지붕 표기 통일</b>: 옥상 망치질 버튼 및 3D 지점 안내 문구를 <code>지붕</code>으로 통일하고 중복 UI 요소를 정리했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-jua text-amber-950 text-sm">[v4.7.0]</span>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-01</span>
-            </div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>EP4 스테이지 3(십자가의 길) 리깅·지형 접지 및 연출 고도화</b>: 가시면류관 모델, 골고다 지형 샘플러·발/무릎 지면 밀착 보정(stanceRoot), 십자가 운반·넘어짐 자세 보간 및 시인성을 개선했습니다.</li>
-              <li><b>가버나움 중풍병자 미션 개편 &amp; 성우 음성 연동</b>: 전용 중풍병자 캐릭터와 갈대 직조 들것, 옥상 2지점 수동 망치질 버튼·단축키(Space/E/F), 4단계 실내 치유 컷신 및 음성(ev_paralytic_cut01.mp3), 미션 완료 후 뚫린 지붕 영구 유지를 적용했습니다.</li>
-              <li><b>에피소드별 버전 이력 정비</b>: 에피소드 1 노아의 방주(v1.0.0) → 에피소드 2 출애굽(v2.0.0) → 에피소드 3 다윗(v3.0.0) → 에피소드 4 예수님(v4.0.0 ~ v4.7.0) 순으로 개발 이력을 정돈했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v4.6.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 온라인 3D 캐릭터 스와이프 선택창 · 베드로/야고보/요한 추가 · 전신 다관절/소프트 운동화 고도화 &amp; 스테이지 3 정비</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>3D 캐릭터 스와이프 선택창 &amp; 13종 확장</b>: 인게임 3D 모델을 카드 안에서 좌우 스와이프와 <code>↻ 뒷모습</code> 회전으로 확인하고, 베드로·야고보·요한을 포함한 13종(의상 색상명 일치) 중 선택해 입장할 수 있습니다.</li>
-              <li><b>전신 다관절 · 비정형 로우폴리 발 &amp; 모션 고도화</b>: 패스파인더·어드벤처러 대원의 운동화를 부드러운 5단 로우폴리 스타일로 바꾸고, 무릎·발목·팔꿈치·손목·허리·망토 관절과 24채널 걷기·점프·도끼질·이모트 애니메이션을 적용했습니다.</li>
-              <li><b>EP4 스테이지 3 마커 평지 이동 &amp; 운반 중 점프 잠금</b>: 오픈월드 여인 표시 원을 골고다 앞 평지(<code>-20, 68</code>)로 옮겨 바닥 들뜸을 없애고, 십자가를 멘 동안 점프 제한과 예수님 머리 위 이름표 높이 상향을 적용했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v4.5.4]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 스테이지 1 가로모드 슬림 대화창, 두 배 만선 연출 강화 &amp; 클리어 후 조이스틱 복원</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>모바일 가로모드 대화창 슬림화</b>: 스테이지 1 하단 대화창과 일반 NPC 대화창을 가로모드에서 한 줄 콤팩트 자막 바 형태로 축소해 바다와 배가 시원하게 보이도록 개선했습니다.</li>
-              <li><b>두 배 만선(물고기 가득) 연출 강화</b>: 그물을 끌어올린 직후 연타 오터치로 바로 넘어가지 않도록 보호하고, 베드로 배와 야고보·요한 배에 물고기 더미가 가득 차오르며 배가 물에 잠기는 만선 장면을 충분히 감상한 뒤 <code>🏖️ 갈릴리 해변으로 ▶</code> 버튼으로 이동하도록 개선했습니다.</li>
-              <li><b>클리어 후 조이스틱 복원 수정</b>: 스테이지 1 클리어 및 오픈월드 복귀 시 조이스틱·시점 회전·점프 버튼이 정상적으로 다시 나타나도록 수정했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v4.5.3]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP2 스테이지 1 미션 안내문 개편, EP1 카운트 실시간 연동 &amp; 골리앗 갑옷 깜빡임 해결</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>EP2 스테이지 1 안내문 변경</b>: 출애굽 스테이지 1 안내 문구를 "🪵 모세가 백성들을 데리고 이집트를 탈출했어요. 나무를 구해서 다리를 짓고 서둘러 홍해바다 앞으로 가세요."로 정비했습니다.</li>
-              <li><b>EP1 스테이지 3 미션안내 카운트 수정</b>: 동물을 구출해 상단 카운트(예: <code>3/7쌍</code>)가 올라갈 때 미션안내 버튼 내부 숫자도 실시간으로 함께 갱신되도록 수정했습니다.</li>
-              <li><b>EP3 골리앗 갑옷 깜빡임 해결</b>: 겹쳐 있던 청동 비늘·투구·견갑·방패·경갑 레이어를 계단식으로 분리하고 밉맵 필터와 자체 그림자 차단을 적용해 매끄럽게 보이도록 개선했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v4.5.2]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 스테이지 3·승천 언덕 배경 개편, 숨겨진 스테이지 버튼 &amp; 업데이트 팝업 정비</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>스테이지 3 시작 NPC 정비</b>: 골고다로 가는 길 시작 지점의 캐릭터를 예루살렘 여인으로 변경하고, 바로 옆에 로마 군인을 함께 배치했습니다.</li>
-              <li><b>승천 스테이지 감람산 언덕 개편</b>: 완만하게 솟은 3D 감람산 언덕 정상에서 아래쪽 골짜기의 유대 가옥·예루살렘 성전과 풍성한 나무 숲을 내려다보며 승천 장면을 감상할 수 있도록 개선했습니다.</li>
-              <li><b>숨겨진 스테이지 버튼 추가</b>: 에피소드 4까지 완주한 탐험대원에게 각 에피소드 스테이지 선택창 하단 <code>✨ 숨겨진 스테이지</code>(준비 중) 버튼을 표시하고, 버전 기록 팝업을 한층 간결하게 정리했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v4.5.1]</span>
-            </div>
-            <p class="font-bold text-slate-800">EP4 에셋 구문 오류 핫픽스, 곡선 어선 선체 업그레이드 &amp; 노-손 2-Bone IK 동기화</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>에피소드 4 캐릭터·동물 에셋 핫픽스</b>: <code>ep4_miracle_assets.js</code> 내 중복 선언 구문 오류를 제거하고 턴어라운드 분기를 복구해, EP4 캐릭터가 단순 도형으로 나오거나 EP1~3 동물이 출력되던 문제를 해결했습니다.</li>
-              <li><b>곡선 목선 선체(소프트 로우폴리)</b>: 주간 어선과 동업자 어선을 13구간 연속 로프트 곡선·베벨 뱃전 테두리·테이퍼드 고물 단상으로 재구성했습니다.</li>
-              <li><b>노 젓기 양손 IK 1:1 동기화 &amp; 용어 정비</b>: 플레이어·베드로·야고보·요한의 양손이 노 손잡이(<code>gripL</code>·<code>gripR</code>)와 함께 움직이도록 동기화하고, 스테이지 1 항해 문구에서 '1세기' 표현을 정비했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v4.5.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">월드맵 픽셀아트 개편(EP3·EP4) &amp; 탐험수첩·발자취 구글 시트 통합 저장/관리자 수정</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>픽셀 월드맵 개편</b>: 에피소드 3을 고대 사암 석조 요새(다윗의 성)와 베들레헴 작은 양 떼·유대 가옥으로, 에피소드 4를 흰 석조·황금 지붕의 예루살렘 성전과 갈릴리 호수·어선·요단강·올리브 숲으로 개편하고 이집트 피라미드를 EP2 구역으로 정돈했습니다.</li>
-              <li><b>탐험수첩·발자취·에피소드 시트 통합 동기화</b>: 기기를 바꾸더라도 에피소드 진행·인증서, 탐험수첩(36종), 완료 미션(21종), 예수님의 발자취 카드(5단계)가 구글 시트(<code>PlayerProgress</code>)를 통해 합집합 병합 및 자동 복원됩니다.</li>
-              <li><b>관리자 조회·수정 기능</b>: <code>admin.html</code>에서 어린이별 에피소드·인증서·발자취·탐험수첩을 한눈에 조회하고 직접 추가·수정·회수할 수 있으며, 관리자 수정본이 다음 접속 시 우선 반영됩니다.</li>
-              <li><b>공통 카탈로그 자동 연동(<code>game_catalog.js</code>)</b>: 발자취 카드·미션·탐험수첩 목록을 공통 모듈로 통합해 향후 항목 확장 시 게임·관리자·구글 시트에 자동 반영되며, 미등록 확장 항목도 유실 없이 보존합니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-jua text-amber-950 text-sm">[v4.4.0]</span>
-            </div>
-            <p class="font-bold text-slate-800">에피소드 4 스테이지 1("깊은 곳으로!") 전면 개편, 캐릭터 리뉴얼 &amp; 3D 화살표 시인성 업그레이드</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>에피소드 4 스테이지 1 전면 개편 ("깊은 곳으로!")</b>: 어선 4노·방향타 항해 → 먼 깊은 바다 그물 투척 → 1차 그물 유지 연타 → 야고보·요한 동업자 배 합류 협동 끌어올리기 → 갈릴리 해변 부르심 5줄 내레이션 → 마가복음 1:17 말씀 퀴즈 14단계 체험으로 전면 개편했습니다.</li>
-              <li><b>성우 음성 MP3(12종) 및 갈릴리 해안 완성도 개선</b>: 스테이지 1 대사·내레이션·성경절 12종(<code>ep4_st1_*.mp3</code>) 우선 재생과 HUD 중복 TTS 억제를 적용하고, 840×840 확장 바다·완만한 곡선 해안선·평탄한 갈릴리 마을/수림대(48채 가옥·180그루) 차폐·어선 돛/그물 곡선 밧줄을 적용했습니다.</li>
-              <li><b>신규 캐릭터 및 턴어라운드 리뉴얼</b>: 예수님 5면 턴어라운드 및 베드로·야고보·요한 소프트 로우폴리 다관절 모델을 도입(전면 주름 숄 포함)하고, 플레이어 캐릭터 발을 앞코 경사 다면체로 조형해 샌들 가죽 끈·버클 시인성을 높였습니다.</li>
-              <li><b>전체 에피소드 3D 가이드 화살표 개편</b>: 뒤에서 정방향으로 볼 때도 사각형으로 뭉개지지 않는 카메라 경사 보정 <b>2톤 입체 쉐브론 화살표</b>를 적용했습니다(소년반·EP4 스테이지 1·멀티플레이 미표시 유지).</li>
-              <li><b>업데이트 기록 팝업 도입</b>: 오프닝 하단 버전 버튼·업데이트 기록 팝업 및 관리자 페이지 버전 배지를 추가했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v4.3.1] — 안정화·용어 정비 및 UI/UX 최종 보정</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>에피소드 4 내 용어를 '세례'에서 '침례'로 통일하고, '모험의 증표' 색상명 표기 제거 및 TTS 이모티콘 발화 억제를 적용했습니다.</li>
-              <li>삭개오 돌무화과나무 열매 수관·가지 밀착 보정, 에피소드 2 스테이지 2 <code>내려봄(topdown)</code> 카메라 초기화, 월드맵→EP4 직접 진입 시 캐릭터 출력 오류·가로모드 낚시·중풍병자 2인 들것 표현·인증카드 스크롤을 수정했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v4.3.0] — 모바일 LOD/카메라 최적화 &amp; 겨자씨 비유 미니게임 개편</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li><b>겨자씨 비유(<code>par_mustard</code>) 개편</b>: 겨자씨 탐색 → 흙밭 파종 → 물 항아리 찾아 붓기 → 5분 실시간 목질 관목 성장·개화·작은 새 3마리 영구 복원 미니게임을 구현했습니다.</li>
-              <li><b>모바일 프레임·카메라 최적화</b>: 원거리 건물·나무·NPC 단계별 디테일(LOD)과 가로·세로 화면비 맞춤 카메라 및 벽/천장 레이캐스트 시점 보정을 적용했습니다.</li>
-            </ul>
-          </div>
-        </section>
-
-        <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-indigo-800 border-b border-amber-200 pb-1">🌟 주요 기능 업데이트 (v4.0.0 ~ v4.2.0)</h3>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v4.2.0] — 온라인 멀티플레이 고도화 및 초보자 튜토리얼</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>패스파인더·어드벤처러 대원 캐릭터, 협동 반석 위의 집 건축(나무 20·돌 20 채집), 실시간 접속 인원·감정표현·소년반 내비게이터를 추가했습니다.</li>
-              <li>에피소드 4 오프닝 영상·탑뷰 조망 연출, 엔딩 후 오픈월드 복귀·엔딩 세상 둘러보기, 최초 접속 플레이어 화살표 튜토리얼을 추가했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v4.1.0] — 성경 사건·비유 미니게임 12종, 수집 도감 &amp; 성우 음성 연동</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>부활 후 예수님과 아침식사(낚시·굽기), 씨뿌리기(밭 개간·성장) 및 10종의 사건·비유 미션(어린양·삭개오·중풍병자·선한 사마리아인·가나 잔치집·수가성 여인·돌아온 1명·다락방·호산나·두 렙돈)을 구현했습니다.</li>
-              <li>'모험의 증표' 3D 플립 인증카드, 탐험수첩 36종 및 남성 성우 오프닝·엔딩/스테이지 MP3 음성·1분 루프 BGM을 연동했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v4.0.0] — 에피소드 4 (예수님 오픈월드) &amp; 멀티플레이 출시</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>1세기 이스라엘 자유 탐험형 오픈월드와 4대 메인 스테이지를 출시하고, 에피소드 4 완주 시 해금되는 온라인 멀티플레이 및 소프트 로우 폴리곤 스타일을 도입했습니다.</li>
-            </ul>
-          </div>
-        </section>
-
-        <section class="space-y-2.5">
-          <h3 class="font-jua text-sm sm:text-base text-slate-700 border-b border-amber-200 pb-1">📖 초기 에피소드 출시 이력 (v1.0.0 ~ v3.0.0)</h3>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v3.0.0] — 에피소드 3 (다윗) 출시 및 기록·해금·타임어택 구축</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>에피소드 3(목동 다윗 양 떼 돌보기·골리앗 물맷돌 결투·예루살렘 성읍 건설·왕좌 엔딩), 구글 시트 개인 기록 저장·순차 해금, 타임어택 난이도를 도입했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v2.0.0] — 에피소드 2 (출애굽 / 엑소더스) 출시</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>광야 다리 건설, 홍해 추격전, 시내산 수직 파쿠르 등반 등 출애굽 에피소드를 추가했습니다.</li>
-            </ul>
-          </div>
-
-          <div class="rounded-2xl bg-white/75 border border-amber-200 p-3 space-y-1">
-            <div class="font-jua text-amber-950">[v1.0.0] — 정식 출시 (에피소드 1 노아의 방주)</div>
-            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
-              <li>초기 에피소드 1 노아의 방주(동물 7쌍 모으기, 흔들리는 방주 미로 탐험, 아라랏산 무지개 엔딩)와 3D 웹 게임 기본 엔진을 정식 출시했습니다.</li>
-            </ul>
+            <p class="font-bold text-slate-800 text-sm">🎉 출발! 탐험대! v1.0.0 정식 출시</p>
+            <p class="text-slate-700">광릉내 재림교회 어린이부 3D 성경 탐험 게임 <b>출발! 탐험대!</b>가 정식 출시되었습니다.</p>
           </div>
         </section>
       </div>
@@ -5675,10 +5326,10 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v5.4.0 캐시 강제 갱신 및 13개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v1.0.0 캐시 강제 갱신 및 13개 전 모듈 일관성 자동 검증 적용) -->
   <script>
-    window.GAME_VERSION = '5.4.0';
-    window.GAME_BUILD_DATE = '2026-12-04';
+    window.GAME_VERSION = '1.0.0';
+    window.GAME_BUILD_DATE = '2026-12-05';
     function openGameChangelogModal() {
       const m = document.getElementById('changelog-modal');
       if (m) m.classList.remove('hidden');
@@ -5701,23 +5352,23 @@
       if (badge) badge.textContent = verLabel;
     })();
   </script>
-  <script src="game_catalog.js?v=5.4.0"></script>
-  <script src="core.js?v=5.4.0"></script>
-  <script src="ep1_noah.js?v=5.4.0"></script>
-  <script src="ep2_exodus.js?v=5.4.0"></script>
-  <script src="ep3_david_base.js?v=5.4.0"></script>
-  <script src="ep3_david_st1_2.js?v=5.4.0"></script>
-  <script src="ep3_david_st3_end.js?v=5.4.0"></script>
-  <script src="ep4_miracle_base.js?v=5.4.0"></script>
-  <script src="ep4_miracle_assets.js?v=5.4.0"></script>
-  <script src="ep4_miracle_world.js?v=5.4.0"></script>
-  <script src="ep4_miracle_stages.js?v=5.4.0"></script>
-  <script src="ep4_multiplayer.js?v=5.4.0"></script>
-  <script src="ep4_mp_village.js?v=5.4.0"></script>
+  <script src="game_catalog.js?v=1.0.0"></script>
+  <script src="core.js?v=1.0.0"></script>
+  <script src="ep1_noah.js?v=1.0.0"></script>
+  <script src="ep2_exodus.js?v=1.0.0"></script>
+  <script src="ep3_david_base.js?v=1.0.0"></script>
+  <script src="ep3_david_st1_2.js?v=1.0.0"></script>
+  <script src="ep3_david_st3_end.js?v=1.0.0"></script>
+  <script src="ep4_miracle_base.js?v=1.0.0"></script>
+  <script src="ep4_miracle_assets.js?v=1.0.0"></script>
+  <script src="ep4_miracle_world.js?v=1.0.0"></script>
+  <script src="ep4_miracle_stages.js?v=1.0.0"></script>
+  <script src="ep4_multiplayer.js?v=1.0.0"></script>
+  <script src="ep4_mp_village.js?v=1.0.0"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
-      const EXPECTED = window.GAME_VERSION || '5.4.0';
+      const EXPECTED = window.GAME_VERSION || '1.0.0';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
         'catalog', 'core', 'ep1_noah', 'ep2_exodus', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',

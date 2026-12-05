@@ -7,7 +7,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep1_noah = '5.4.0';
+window.__GAME_BUILD_VERSIONS__.ep1_noah = '1.0.0';
 
 EPISODE_SCRIPTURE.noah = {
   1: {
