@@ -270,17 +270,19 @@ function loadMiracleNotebookProgress() {
   if (typeof playerProgressData !== 'undefined' && playerProgressData.miracle) {
     const mp = playerProgressData.miracle;
     const mc = mp.maxClearedStage || 0;
+    const hasCert = Boolean(typeof adventureCertsData !== 'undefined' && adventureCertsData && adventureCertsData.miracle && adventureCertsData.miracle.code);
+    const isTrulyCompleted = Boolean(mp.certIssued || hasCert || (mp.completed && mc >= 4));
     if (mc >= 1) miracleMainStagesCleared[1] = true;
     if (mc >= 2) miracleMainStagesCleared[2] = true;
     if (mc >= 3) miracleMainStagesCleared[3] = true;
-    if (mc >= 4 || mp.completed) {
+    if (mc >= 4 || isTrulyCompleted) {
       miracleMainStagesCleared[1] = true;
       miracleMainStagesCleared[2] = true;
       miracleMainStagesCleared[3] = true;
       miracleMainStagesCleared[4] = true;
       miracleIsPostResurrection = true;
     }
-    if (mp.completed) miracleAscensionSeen = true;
+    if (isTrulyCompleted) miracleAscensionSeen = true;
   }
   // 기존 기록 하위 호환 백필 (소문 NPC와 겹치는 ev_palm 제외)
   [1, 2, 3, 4].forEach(n => {
@@ -400,9 +402,11 @@ window.recordMiracleMissionCompleted = recordMiracleMissionCompleted;
 function isMiracleAllStagesUnlocked() {
   if (window.__mpAdminBypassUnlock === true || window.isMiracleMultiplayerMode === true) return true;
   if (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen) return true;
+  if (typeof adventureCertsData !== 'undefined' && adventureCertsData && adventureCertsData.miracle && adventureCertsData.miracle.code) return true;
   if (typeof playerProgressData !== 'undefined' && playerProgressData.miracle) {
     const mp = playerProgressData.miracle;
-    if (mp.completed || mp.certIssued) return true;
+    const mc = Math.max(0, parseInt(mp.maxClearedStage || 0, 10) || 0);
+    if (mp.certIssued || (mp.completed && mc >= 4)) return true;
   }
   return false;
 }
@@ -4513,6 +4517,7 @@ function createIrregularLowPolyWaterMesh(width, depth, segsX = 36, segsZ = 54, s
     })
   );
   mesh.receiveShadow = true;
+  mesh.renderOrder = -10;
   mesh.userData = {
     waterStyle: 'irregular_soft_lowpoly',
     width,

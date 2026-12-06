@@ -3088,6 +3088,178 @@ function getLocalProgressStorageKey(uniquePlayerId) {
   return 'bible_progress_v2_' + (uniquePlayerId || 'guest');
 }
 
+function isMiracleProgressTrulyCompleted(prog, hasCert = false) {
+  if (hasCert) return true;
+  if (!prog || typeof prog !== 'object') return false;
+  if (prog.certIssued) return true;
+  const mc = Math.max(0, parseInt(prog.maxClearedStage || 0, 10) || 0);
+  return Boolean(prog.completed && mc >= 4);
+}
+
+function normalizeEpisodeProgressEntry(epKey, rawProg, hasCert = false) {
+  const src = (rawProg && typeof rawProg === 'object') ? rawProg : {};
+  const isMiracle = (epKey === 'miracle');
+  const rawMc = Math.max(0, parseInt(src.maxClearedStage || 0, 10) || 0);
+  const mc = isMiracle ? Math.min(4, rawMc) : rawMc;
+  const attempts = Math.max(0, parseInt(src.attempts || 0, 10) || 0);
+  if (isMiracle) {
+    const certIssued = Boolean(src.certIssued || hasCert || rawMc >= 5);
+    const completed = Boolean(certIssued || (src.completed && mc >= 4));
+    return {
+      maxClearedStage: certIssued ? Math.max(4, mc) : mc,
+      completed,
+      certIssued,
+      attempts
+    };
+  }
+  const certIssued = Boolean(src.certIssued || hasCert || mc >= 4);
+  const completed = Boolean(src.completed || certIssued || mc >= 3);
+  return {
+    maxClearedStage: mc,
+    completed,
+    certIssued,
+    attempts
+  };
+}
+
+function _hasStoredMiracleCertForPlayer(uniquePlayerId) {
+  const pid = uniquePlayerId || 'guest';
+  try {
+    const raw = localStorage.getItem(getAdventureCertsStorageKey(pid));
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Boolean(parsed && parsed.miracle && parsed.miracle.code);
+  } catch (e) {
+    return false;
+  }
+}
+
+function sanitizeMiracleNotebookObjectIfStage3Bug(nbObj, miracleProg, hasMiracleCert = false) {
+  if (!nbObj || typeof nbObj !== 'object') return { obj: nbObj, changed: false };
+  const prog = miracleProg || {};
+  const mc = Math.max(0, parseInt(prog.maxClearedStage || 0, 10) || 0);
+  if (mc >= 4 || prog.completed || prog.certIssued || hasMiracleCert) {
+    return { obj: nbObj, changed: false };
+  }
+  const collected = Array.isArray(nbObj.collected) ? nbObj.collected : [];
+  if (collected.includes('mir_resurrect')) {
+    return { obj: nbObj, changed: false };
+  }
+  const stObj = (nbObj.clearedStages && typeof nbObj.clearedStages === 'object') ? nbObj.clearedStages : {};
+  const missions = Array.isArray(nbObj.completedMissions) ? nbObj.completedMissions : [];
+  const hasStaleFlags = Boolean(
+    stObj[4] ||
+    nbObj.postResurrection ||
+    nbObj.ascensionSeen ||
+    missions.includes('main_4')
+  );
+  if (!hasStaleFlags) {
+    return { obj: nbObj, changed: false };
+  }
+  const cleaned = Object.assign({}, nbObj, {
+    clearedStages: Object.assign({}, stObj, { 4: false }),
+    postResurrection: false,
+    ascensionSeen: false,
+    completedMissions: missions.filter(id => id !== 'main_4')
+  });
+  return { obj: cleaned, changed: true };
+}
+
+function healStaleMiracleStage3BugForPlayer(uniquePlayerId) {
+  const pid = String(uniquePlayerId || '').trim() || 'guest';
+  let healed = false;
+  try {
+    const progKey = getLocalProgressStorageKey(pid);
+    const progRaw = localStorage.getItem(progKey);
+    if (!progRaw) return false;
+    const parsed = JSON.parse(progRaw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.miracle) return false;
+
+    const hasCert = _hasStoredMiracleCertForPlayer(pid);
+    const rawMir = parsed.miracle;
+    const norm = normalizeEpisodeProgressEntry('miracle', rawMir, hasCert);
+    if (
+      Boolean(rawMir.completed) !== norm.completed ||
+      Boolean(rawMir.certIssued) !== norm.certIssued ||
+      Number(rawMir.maxClearedStage || 0) !== norm.maxClearedStage
+    ) {
+      parsed.miracle = norm;
+      localStorage.setItem(progKey, JSON.stringify(parsed));
+      healed = true;
+    }
+
+    if (!norm.completed && !norm.certIssued && !hasCert && norm.maxClearedStage < 4) {
+      const nbKey = 'bible_ep4_notebook_' + pid;
+      const nbRaw = localStorage.getItem(nbKey);
+      if (nbRaw) {
+        const nbParsed = JSON.parse(nbRaw);
+        if (nbParsed && typeof nbParsed === 'object' && !Array.isArray(nbParsed)) {
+          const res = sanitizeMiracleNotebookObjectIfStage3Bug(nbParsed, norm, hasCert);
+          if (res.changed) {
+            localStorage.setItem(nbKey, JSON.stringify(res.obj));
+            healed = true;
+          }
+        }
+      }
+      const logoKey = getPlayerPromiseLogoStorageKey(pid);
+      if (localStorage.getItem(logoKey) === '1') {
+        localStorage.removeItem(logoKey);
+        healed = true;
+      }
+    }
+  } catch (e) {}
+  return healed;
+}
+
+function healAllStaleMiracleStage3BugRecordsOnDevice() {
+  let anyHealed = false;
+  try {
+    const progKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || '';
+      if (k.startsWith('bible_progress_v2_')) progKeys.push(k);
+    }
+    progKeys.forEach(k => {
+      const pid = k.slice('bible_progress_v2_'.length);
+      if (healStaleMiracleStage3BugForPlayer(pid)) anyHealed = true;
+    });
+    if (anyHealed) {
+      let hasGenuineCompletion = false;
+      if (Math.max(0, parseInt(localStorage.getItem(EP4_ENDING_VIDEO_WATCHED_KEY) || '0', 10) || 0) >= 1) {
+        hasGenuineCompletion = true;
+      }
+      if (!hasGenuineCompletion) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (k.startsWith('bible_ep4_promise_logo_player_v1_') && localStorage.getItem(k) === '1') {
+            hasGenuineCompletion = true; break;
+          }
+          if (k.startsWith('bible_progress_v2_')) {
+            const p = JSON.parse(localStorage.getItem(k) || 'null');
+            if (p && isMiracleProgressTrulyCompleted(p.miracle, false)) {
+              hasGenuineCompletion = true; break;
+            }
+          } else if (k.startsWith('bible_adventure_certs_v1_')) {
+            const c = JSON.parse(localStorage.getItem(k) || 'null');
+            if (c && c.miracle && c.miracle.code) {
+              hasGenuineCompletion = true; break;
+            }
+          } else if (k.startsWith('bible_ep4_notebook_')) {
+            const nb = JSON.parse(localStorage.getItem(k) || 'null');
+            if (nb && nb.ascensionSeen) {
+              hasGenuineCompletion = true; break;
+            }
+          }
+        }
+      }
+      if (!hasGenuineCompletion) {
+        localStorage.removeItem(EP4_PROMISE_LOGO_DEVICE_KEY);
+      }
+    }
+  } catch (e) {}
+  return anyHealed;
+}
+
 function loadLocalPlayerProgress(uniquePlayerId) {
   playerProgressData = {
     noah:    { maxClearedStage: 0, completed: false, certIssued: false, attempts: 0 },
@@ -3095,16 +3267,15 @@ function loadLocalPlayerProgress(uniquePlayerId) {
     david:   { maxClearedStage: 0, completed: false, certIssued: false, attempts: 0 },
     miracle: { maxClearedStage: 0, completed: false, certIssued: false, attempts: 0 }
   };
+  healStaleMiracleStage3BugForPlayer(uniquePlayerId);
   try {
     const raw = localStorage.getItem(getLocalProgressStorageKey(uniquePlayerId));
     if (raw) {
       const parsed = JSON.parse(raw);
       EPISODE_ORDER.forEach(ep => {
         if (parsed[ep]) {
-          playerProgressData[ep].maxClearedStage = Math.max(0, parseInt(parsed[ep].maxClearedStage || 0, 10));
-          playerProgressData[ep].completed = Boolean(parsed[ep].completed || playerProgressData[ep].maxClearedStage >= 3);
-          playerProgressData[ep].certIssued = Boolean(parsed[ep].certIssued || playerProgressData[ep].maxClearedStage >= 4);
-          playerProgressData[ep].attempts = Math.max(0, parseInt(parsed[ep].attempts || 0, 10));
+          const hasCert = (ep === 'miracle') ? _hasStoredMiracleCertForPlayer(uniquePlayerId) : false;
+          playerProgressData[ep] = normalizeEpisodeProgressEntry(ep, parsed[ep], hasCert);
         }
       });
     }
@@ -3127,19 +3298,31 @@ function saveLocalPlayerProgress(uniquePlayerId) {
   } catch (e) {}
 }
 
-function recordPlayerStageClear(epKey, stageNum) {
+function recordPlayerStageClear(epKey, stageNum, opts = {}) {
   if (!playerProgressData[epKey]) {
     playerProgressData[epKey] = { maxClearedStage: 0, completed: false, certIssued: false, attempts: 0 };
   }
-  if (stageNum > playerProgressData[epKey].maxClearedStage) {
-    playerProgressData[epKey].maxClearedStage = stageNum;
+  const isMiracle = (epKey === 'miracle');
+  const recordedStage = isMiracle ? Math.min(4, stageNum) : stageNum;
+  if (recordedStage > playerProgressData[epKey].maxClearedStage) {
+    playerProgressData[epKey].maxClearedStage = recordedStage;
   }
-  if (stageNum >= 3) {
-    playerProgressData[epKey].completed = true;
-  }
-  if (stageNum >= 4) {
-    playerProgressData[epKey].certIssued = true;
-    upsertEpisodeAdventureCert(epKey, currentMode);
+  if (isMiracle) {
+    if (stageNum >= 5 || opts.markCompleted || opts.issueCert) {
+      playerProgressData[epKey].completed = true;
+    }
+    if (stageNum >= 5 || opts.issueCert) {
+      playerProgressData[epKey].certIssued = true;
+      upsertEpisodeAdventureCert(epKey, currentMode);
+    }
+  } else {
+    if (stageNum >= 3 || opts.markCompleted) {
+      playerProgressData[epKey].completed = true;
+    }
+    if (stageNum >= 4 || opts.issueCert) {
+      playerProgressData[epKey].certIssued = true;
+      upsertEpisodeAdventureCert(epKey, currentMode);
+    }
   }
   saveLocalPlayerProgress(explorerName);
   updateWorldMapEpisodePinsUI();
@@ -3412,11 +3595,13 @@ function applyServerPlayerProfile(serverProfile) {
       _collectOrderedKeys(EPISODE_ORDER, sProg).forEach(ep => {
         const sp = sProg[ep];
         if (sp) {
+          const isMiracle = (ep === 'miracle');
+          const hasCert = Boolean(sCerts[ep] && sCerts[ep].code);
           const mc = Math.max(0, parseInt(sp.maxClearedStage || 0, 10) || 0);
           playerProgressData[ep] = {
-            maxClearedStage: mc,
-            completed: Boolean(sp.completed || mc >= 3),
-            certIssued: Boolean(sp.certIssued || mc >= 4),
+            maxClearedStage: isMiracle ? Math.min(4, mc) : mc,
+            completed: isMiracle ? Boolean(sp.completed || sp.certIssued || hasCert || mc >= 5) : Boolean(sp.completed || sp.certIssued || hasCert || mc >= 3),
+            certIssued: isMiracle ? Boolean(sp.certIssued || hasCert || mc >= 5) : Boolean(sp.certIssued || hasCert || mc >= 4),
             attempts: Math.max(0, parseInt(sp.attempts || 0, 10) || 0)
           };
         }
@@ -3468,23 +3653,23 @@ function applyServerPlayerProfile(serverProfile) {
     } else {
       // 기기 간 일반 접속: 합집합(Union) 병합
       _collectOrderedKeys(EPISODE_ORDER, playerProgressData, sProg, adventureCertsData, sCerts).forEach(ep => {
-        const lp = playerProgressData[ep] || { maxClearedStage: 0, completed: false, certIssued: false, attempts: 0 };
-        const sp = sProg[ep] || { maxClearedStage: 0, completed: false, certIssued: false, attempts: 0 };
-        const lMax = Math.max(0, parseInt(lp.maxClearedStage || 0, 10) || 0);
-        const sMax = Math.max(0, parseInt(sp.maxClearedStage || 0, 10) || 0);
-        if (lMax > sMax || (lp.completed && !sp.completed) || (lp.certIssued && !sp.certIssued)) {
-          localHadExtra = true;
-        }
-        const mergedMax = Math.max(lMax, sMax);
-        playerProgressData[ep] = {
-          maxClearedStage: mergedMax,
-          completed: Boolean(lp.completed || sp.completed || mergedMax >= 3),
-          certIssued: Boolean(lp.certIssued || sp.certIssued || mergedMax >= 4),
-          attempts: Math.max(parseInt(lp.attempts || 0, 10) || 0, parseInt(sp.attempts || 0, 10) || 0)
-        };
-
         const lc = adventureCertsData[ep];
         const sc = sCerts[ep];
+        const hasLocalCert = Boolean(lc && lc.code && lc.code !== '-');
+        const hasServerCert = Boolean(sc && sc.code && sc.code !== '-');
+        const hasAnyCert = hasLocalCert || hasServerCert;
+        const lp = normalizeEpisodeProgressEntry(ep, playerProgressData[ep], hasLocalCert);
+        const sp = normalizeEpisodeProgressEntry(ep, sProg[ep], hasServerCert);
+        if (lp.maxClearedStage > sp.maxClearedStage || (lp.completed && !sp.completed) || (lp.certIssued && !sp.certIssued)) {
+          localHadExtra = true;
+        }
+        playerProgressData[ep] = normalizeEpisodeProgressEntry(ep, {
+          maxClearedStage: Math.max(lp.maxClearedStage, sp.maxClearedStage),
+          completed: Boolean(lp.completed || sp.completed),
+          certIssued: Boolean(lp.certIssued || sp.certIssued),
+          attempts: Math.max(lp.attempts, sp.attempts)
+        }, hasAnyCert);
+
         if (lc && !sc) localHadExtra = true;
         if (sc && sc.code) {
           const lModes = lc ? normalizeClearedModesList(lc.clearedModes) : [];
@@ -3518,31 +3703,33 @@ function applyServerPlayerProfile(serverProfile) {
         }
       });
 
+      const hasMiracleCert = Boolean((adventureCertsData.miracle && adventureCertsData.miracle.code) || (sCerts.miracle && sCerts.miracle.code));
+      const { obj: cleanServerNb } = sanitizeMiracleNotebookObjectIfStage3Bug(sNotebook, playerProgressData.miracle, hasMiracleCert);
       const localNb = _readNotebookStateForProfile(pid);
-      const sCollectedSet = new Set(Array.isArray(sNotebook.collected) ? sNotebook.collected.map(String) : []);
-      const sMissionsSet = new Set(Array.isArray(sNotebook.completedMissions) ? sNotebook.completedMissions.map(String) : []);
+      const sCollectedSet = new Set(Array.isArray(cleanServerNb.collected) ? cleanServerNb.collected.map(String) : []);
+      const sMissionsSet = new Set(Array.isArray(cleanServerNb.completedMissions) ? cleanServerNb.completedMissions.map(String) : []);
       if (localNb.collected.some(id => !sCollectedSet.has(id))) localHadExtra = true;
       if (localNb.completedMissions.some(id => !sMissionsSet.has(id))) localHadExtra = true;
-      if ((localNb.postResurrection && !sNotebook.postResurrection) || (localNb.ascensionSeen && !sNotebook.ascensionSeen)) {
+      if ((localNb.postResurrection && !cleanServerNb.postResurrection) || (localNb.ascensionSeen && !cleanServerNb.ascensionSeen)) {
         localHadExtra = true;
       }
 
       if (typeof window.applyMiracleNotebookState === 'function') {
-        window.applyMiracleNotebookState(sNotebook, 'merge');
+        window.applyMiracleNotebookState(cleanServerNb, 'merge');
       } else {
         try {
           const mergedCollected = Array.from(new Set([...localNb.collected, ...Array.from(sCollectedSet)]));
           const mergedMissions = Array.from(new Set([...localNb.completedMissions, ...Array.from(sMissionsSet)]));
           const mergedStages = {};
           [1, 2, 3, 4].forEach(n => {
-            mergedStages[n] = Boolean((localNb.clearedStages && localNb.clearedStages[n]) || (sNotebook.clearedStages && sNotebook.clearedStages[n]));
+            mergedStages[n] = Boolean((localNb.clearedStages && localNb.clearedStages[n]) || (cleanServerNb.clearedStages && cleanServerNb.clearedStages[n]));
           });
           localStorage.setItem('bible_ep4_notebook_' + pid, JSON.stringify({
             collected: mergedCollected,
             completedMissions: mergedMissions,
             clearedStages: mergedStages,
-            postResurrection: Boolean(localNb.postResurrection || sNotebook.postResurrection),
-            ascensionSeen: Boolean(localNb.ascensionSeen || sNotebook.ascensionSeen)
+            postResurrection: Boolean(localNb.postResurrection || cleanServerNb.postResurrection),
+            ascensionSeen: Boolean(localNb.ascensionSeen || cleanServerNb.ascensionSeen)
           }));
         } catch (e) {}
       }
@@ -3564,7 +3751,7 @@ function applyServerPlayerProfile(serverProfile) {
   if (typeof updateWorldMapEpisodePinsUI === 'function') updateWorldMapEpisodePinsUI();
   if (typeof syncHudMenuInfo === 'function') syncHudMenuInfo();
   if (typeof updateMiracleNotebookHudBadge === 'function') updateMiracleNotebookHudBadge();
-  if (playerProgressData.miracle && (playerProgressData.miracle.completed || playerProgressData.miracle.certIssued)) {
+  if (isMiracleProgressTrulyCompleted(playerProgressData.miracle, Boolean(adventureCertsData.miracle && adventureCertsData.miracle.code))) {
     if (typeof markEp4EndingCompletedForLogo === 'function') markEp4EndingCompletedForLogo(pid);
   }
 
@@ -3709,7 +3896,8 @@ async function syncPlayerProgressFromSheet() {
             sheetAttemptCounts[ep] = (sheetAttemptCounts[ep] || 0) + 1;
           }
 
-          if (statusStr.includes('완주') || stNum >= 4 || (certStr !== '-' && certStr.length >= 4)) {
+          const isCertRow = statusStr.includes('완주') || (certStr !== '-' && certStr.length >= 4) || (ep !== 'miracle' && stNum >= 4);
+          if (isCertRow) {
             if (playerProgressData[ep].maxClearedStage < 4 || !playerProgressData[ep].completed || !playerProgressData[ep].certIssued) {
               playerProgressData[ep].maxClearedStage = 4;
               playerProgressData[ep].completed = true;
@@ -3717,12 +3905,12 @@ async function syncPlayerProgressFromSheet() {
               updated = true;
             }
             upsertEpisodeAdventureCert(ep, rowModeKey || currentMode || 'junior', certStr);
-          } else if (statusStr.includes('클리어') && stNum >= 1 && stNum <= 3) {
+          } else if (statusStr.includes('클리어') && stNum >= 1 && stNum <= 4) {
             if (stNum > playerProgressData[ep].maxClearedStage) {
               playerProgressData[ep].maxClearedStage = stNum;
               updated = true;
             }
-            if (stNum >= 3 && !playerProgressData[ep].completed) {
+            if (ep !== 'miracle' && stNum >= 3 && !playerProgressData[ep].completed) {
               playerProgressData[ep].completed = true;
               updated = true;
             }
@@ -3740,7 +3928,7 @@ async function syncPlayerProgressFromSheet() {
           saveLocalPlayerProgress(explorerName);
           updateWorldMapEpisodePinsUI();
         }
-        if (playerProgressData.miracle && (playerProgressData.miracle.completed || playerProgressData.miracle.certIssued)) {
+        if (isMiracleProgressTrulyCompleted(playerProgressData.miracle, Boolean(adventureCertsData.miracle && adventureCertsData.miracle.code))) {
           if (typeof markEp4EndingCompletedForLogo === 'function') {
             markEp4EndingCompletedForLogo(explorerName);
           }
@@ -3761,8 +3949,11 @@ function isEpisodeClearedForUnlock(epKey) {
   const cert = adventureCertsData && adventureCertsData[epKey];
   if (cert && cert.code) return true;
   if (!prog) return false;
+  if (epKey === 'miracle') {
+    return isMiracleProgressTrulyCompleted(prog, false);
+  }
   if (prog.completed || prog.certIssued) return true;
-  return epKey !== 'miracle' && (prog.maxClearedStage || 0) >= 3;
+  return (prog.maxClearedStage || 0) >= 3;
 }
 
 function getEpisodeLockState(epKey) {
@@ -3891,8 +4082,10 @@ function openEpisodeStageSelectModal(epKey) {
   const meta = EPISODE_META_INFO[epKey] || { num: 1, title: '성경 탐험', icon: '🛶' };
   const prog = playerProgressData[epKey] || { maxClearedStage: 0, completed: false };
   const allMiracleUnlocked = Boolean(
-    epKey === 'miracle' &&
-    (prog.completed || prog.certIssued || (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen))
+    epKey === 'miracle' && (
+      isMiracleProgressTrulyCompleted(prog, Boolean(adventureCertsData && adventureCertsData.miracle && adventureCertsData.miracle.code)) ||
+      (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen)
+    )
   );
   const maxSelectableStage = (prog.completed || prog.certIssued)
     ? 4
@@ -3914,7 +4107,7 @@ function openEpisodeStageSelectModal(epKey) {
       { id: 'main2_loaves', label: '🐟 스테이지 2 : 오병이어의 기적', stageNum: 2, isEnding: false, unlocked: allMiracleUnlocked || (prog.maxClearedStage >= 1), cleared: (prog.maxClearedStage >= 2) || allMiracleUnlocked },
       { id: 'main3_cross', label: '✝️ 스테이지 3 : 십자가의 길', stageNum: 3, isEnding: false, unlocked: allMiracleUnlocked || (prog.maxClearedStage >= 2), cleared: (prog.maxClearedStage >= 3) || allMiracleUnlocked },
       { id: 'main4_tomb', label: '🌅 스테이지 4 : 빈 무덤 부활', stageNum: 4, isEnding: false, unlocked: allMiracleUnlocked || (prog.maxClearedStage >= 3), cleared: (prog.maxClearedStage >= 4) || allMiracleUnlocked },
-      { id: 'ascension', label: '☁️ 엔딩 세상 : 감람산 승천', stageNum: 5, isEnding: true, unlocked: allMiracleUnlocked || prog.completed, cleared: prog.completed || allMiracleUnlocked }
+      { id: 'ascension', label: '☁️ 엔딩 세상 : 감람산 승천', stageNum: 5, isEnding: true, unlocked: allMiracleUnlocked || (prog.maxClearedStage >= 4), cleared: allMiracleUnlocked }
     ];
     miracleItems.forEach((item) => {
       const btn = document.createElement('button');
@@ -4389,7 +4582,8 @@ function selectClassAndShowMap(mode) {
 function isEpisode4CompletedForMultiplayer() {
   if (playerProgressData && playerProgressData.miracle) {
     const mp = playerProgressData.miracle;
-    if (mp.completed || mp.certIssued || (mp.maxClearedStage || 0) >= 4) return true;
+    const hasCert = Boolean(adventureCertsData && adventureCertsData.miracle && adventureCertsData.miracle.code);
+    if (isMiracleProgressTrulyCompleted(mp, hasCert)) return true;
   }
   if (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen) return true;
   if (typeof isMiracleAllStagesUnlocked === 'function' && isMiracleAllStagesUnlocked()) return true;
@@ -4419,7 +4613,7 @@ function hasStoredEp4CompletionForPlayer(playerId) {
     if (progRaw) {
       const parsed = JSON.parse(progRaw);
       const mp = parsed && parsed.miracle;
-      if (mp && (mp.completed || mp.certIssued || (parseInt(mp.maxClearedStage || 0, 10) >= 4))) return true;
+      if (isMiracleProgressTrulyCompleted(mp, false)) return true;
     }
     const certRaw = localStorage.getItem(getAdventureCertsStorageKey(id));
     if (certRaw) {
@@ -4446,7 +4640,7 @@ function hasAnyDeviceEp4Completion() {
       if (k.startsWith('bible_progress_v2_')) {
         const parsed = JSON.parse(localStorage.getItem(k) || 'null');
         const mp = parsed && parsed.miracle;
-        if (mp && (mp.completed || mp.certIssued || (parseInt(mp.maxClearedStage || 0, 10) >= 4))) return true;
+        if (isMiracleProgressTrulyCompleted(mp, false)) return true;
       } else if (k.startsWith('bible_adventure_certs_v1_')) {
         const certs = JSON.parse(localStorage.getItem(k) || 'null');
         if (certs && certs.miracle && certs.miracle.code) return true;
@@ -8467,7 +8661,7 @@ function showEndingCertificate(opts = {}) {
   // 에피소드당 1장의 인증서를 발급·보존하고, 이번 클리어 레벨을 누적 추가!
   const upsertResult = upsertEpisodeAdventureCert(epKey, currentMode);
   const cert = upsertResult ? upsertResult.cert : adventureCertsData[epKey];
-  recordPlayerStageClear(epKey, 4);
+  recordPlayerStageClear(epKey, epKey === 'miracle' ? 5 : 4, { markCompleted: true, issueCert: true });
 
   const meta = getEpisodeCardMeta(epKey);
   const certNameEl = document.getElementById('cert-name-display');
@@ -10224,6 +10418,9 @@ function applyAdminDirectJump(jump) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  if (typeof healAllStaleMiracleStage3BugRecordsOnDevice === 'function') {
+    healAllStaleMiracleStage3BugRecordsOnDevice();
+  }
   if (typeof updateOpeningLogoState === 'function') {
     updateOpeningLogoState(false);
   }

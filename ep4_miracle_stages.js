@@ -2010,6 +2010,7 @@ function buildSharedGalileeSeaAndCoast(isNightStorm) {
       })();
   seaFloor.position.set(-100, -1.15, 0);
   seaFloor.receiveShadow = true;
+  seaFloor.renderOrder = -10;
   worldGroup.add(seaFloor);
 
   const shoreCenterX = 196;
@@ -2873,6 +2874,13 @@ function buildMiracleMainStage1Galilee() {
   miracleActiveMiniState.skyClouds = env.skyClouds;
   miracleActiveMiniState.seaBirds = env.seaBirds;
   miracleActiveMiniState.waves = env.waves;
+  if (Array.isArray(miracleActiveMiniState.waves)) {
+    miracleActiveMiniState.waves.forEach((w) => {
+      if (w && w.mesh && Math.hypot(w.mesh.position.x - deepX, w.mesh.position.z - deepZ) < 9.5) {
+        w.mesh.visible = false;
+      }
+    });
+  }
   miracleActiveMiniState.s1Pier = env.s1Pier;
 
   // 2) 베드로의 1세기 갈릴리 목선 조립 (해안 선착장 앞 (4, 0, 0)에서 서쪽 깊은 바다를 바라봄)
@@ -2906,16 +2914,41 @@ function buildMiracleMainStage1Galilee() {
   beaconGrp.position.copy(miracleActiveMiniState.deepTargetPos);
   const bRingOuter = new THREE.Mesh(
     new THREE.RingGeometry(5.2, 7.0, 28),
-    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false, fog: false })
+    new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      fog: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    })
   );
   bRingOuter.rotation.x = -Math.PI / 2;
   bRingOuter.position.y = 0.08;
+  bRingOuter.renderOrder = 4;
+  bRingOuter.frustumCulled = false;
+
   const bRingInner = new THREE.Mesh(
     new THREE.RingGeometry(2.3, 3.6, 24),
-    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.86, depthWrite: false, fog: false })
+    new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.86,
+      depthWrite: false,
+      fog: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    })
   );
   bRingInner.rotation.x = -Math.PI / 2;
   bRingInner.position.y = 0.11;
+  bRingInner.renderOrder = 5;
+  bRingInner.frustumCulled = false;
 
   const bBeamH = 95;
   const bBeamCoreMat = new THREE.MeshBasicMaterial({
@@ -2924,13 +2957,18 @@ function buildMiracleMainStage1Galilee() {
     opacity: 0.72,
     side: THREE.DoubleSide,
     depthWrite: false,
-    fog: false
+    fog: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
   });
   const bBeamCore = new THREE.Mesh(
     new THREE.CylinderGeometry(1.1, 2.0, bBeamH, 14, 1, true),
     bBeamCoreMat
   );
-  bBeamCore.position.y = bBeamH * 0.5;
+  bBeamCore.position.y = bBeamH * 0.5 - 0.65;
+  bBeamCore.renderOrder = 7;
+  bBeamCore.frustumCulled = false;
 
   const bBeamAuraMat = new THREE.MeshBasicMaterial({
     color: 0xfacc15,
@@ -2938,13 +2976,18 @@ function buildMiracleMainStage1Galilee() {
     opacity: 0.36,
     side: THREE.DoubleSide,
     depthWrite: false,
-    fog: false
+    fog: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
   });
   const bBeamOuter = new THREE.Mesh(
     new THREE.CylinderGeometry(2.6, 5.2, bBeamH, 16, 1, true),
     bBeamAuraMat
   );
-  bBeamOuter.position.y = bBeamH * 0.5;
+  bBeamOuter.position.y = bBeamH * 0.5 - 0.65;
+  bBeamOuter.renderOrder = 6;
+  bBeamOuter.frustumCulled = false;
 
   beaconGrp.add(bRingOuter, bRingInner, bBeamCore, bBeamOuter);
 
@@ -2958,6 +3001,8 @@ function buildMiracleMainStage1Galilee() {
       fog: false
     });
     const mMesh = new THREE.Mesh(moteGeo, mMat);
+    mMesh.renderOrder = 8;
+    mMesh.frustumCulled = false;
     beaconGrp.add(mMesh);
     miracleActiveMiniState.deepBeaconMotes.push({
       mesh: mMesh,
@@ -2989,16 +3034,18 @@ function buildMiracleMainStage1Galilee() {
   const fishSchoolGrp = new THREE.Group();
   const fRing = new THREE.Mesh(
     new THREE.RingGeometry(2.15, 2.95, 22),
-    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false })
   );
   fRing.rotation.x = -Math.PI / 2;
   fRing.position.y = 0.06;
+  fRing.renderOrder = 4;
   const fInnerRing = new THREE.Mesh(
     new THREE.RingGeometry(1.05, 1.65, 18),
-    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.80 })
+    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.80, depthWrite: false })
   );
   fInnerRing.rotation.x = -Math.PI / 2;
   fInnerRing.position.y = 0.08;
+  fInnerRing.renderOrder = 5;
   fishSchoolGrp.add(fRing, fInnerRing);
   for (let k = 0; k < 12; k++) {
     const fAng = (k / 12) * Math.PI * 2;
@@ -3177,9 +3224,10 @@ function buildMiracleMainStage1Galilee() {
 
   const splashRing = new THREE.Mesh(
     new THREE.RingGeometry(0.6, 1.35, 18),
-    new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false })
   );
   splashRing.rotation.x = -Math.PI / 2;
+  splashRing.renderOrder = 5;
   splashRing.visible = false;
   worldGroup.add(splashRing);
   miracleActiveMiniState.splashRingMesh = splashRing;
@@ -3457,9 +3505,10 @@ function updateMiracleMainStage1Frame(dt, now) {
         st.wakeSpawnTimer = 0;
         const wRing = new THREE.Mesh(
           new THREE.RingGeometry(1.1, 1.85, 14),
-          new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.52 })
+          new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.52, depthWrite: false })
         );
         wRing.rotation.x = -Math.PI / 2;
+        wRing.renderOrder = 2;
         const sternW = new THREE.Vector3(0, -0.92, 11.2);
         ship.updateMatrixWorld(true);
         ship.localToWorld(sternW);
@@ -4014,9 +4063,10 @@ function updateMiracleMainStage1Frame(dt, now) {
         const spawnBoatRipple = (bx, bz, radStart) => {
           const rMesh = new THREE.Mesh(
             new THREE.RingGeometry(radStart, radStart + 0.75, 18),
-            new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.56 })
+            new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.56, depthWrite: false })
           );
           rMesh.rotation.x = -Math.PI / 2;
+          rMesh.renderOrder = 2;
           rMesh.position.set(bx, -0.94, bz);
           worldGroup.add(rMesh);
           st.wakeRings.push({ mesh: rMesh, age: 0, life: 1.3 });
@@ -6922,7 +6972,7 @@ function buildMiracleMainStage4Tomb() {
     label: hintLbl,
     warned: false,
     lastWarnAt: 0,
-    hintText: '🤫 "조심하세요! 로마 군인들이 골목길을 순찰하고 있어요! 로마 군인을 만나면 안 돼요 — 노란 시야 불빛에 들키지 않도록 집 사이 골목 뒤로 숨어 빈 무덤으로 가세요!"'
+    hintText: '🤫 "조심하세요! 로마 군인들이 골목길을 순찰하고 있어요! 로마 군인을 만나면 안 돼요 — 붉은 시야 불빛에 들키지 않도록 집 사이 골목 뒤로 숨어 빈 무덤으로 가세요!"'
   };
 
   // [순찰 로마 병사 배치] 골목길 교차로를 순찰하며 전방 시야 콘(Vision Cone)으로 감시! (집 뒤에 숨으면 시야 차단)
@@ -6936,7 +6986,7 @@ function buildMiracleMainStage4Tomb() {
   if (!isKinder) {
     patrolRoutes.push({ ax: 12.5, az: -18.0, bx: -12.5, bz: -18.0, spd: 3.4, startT: 0.35 });
   }
-  const buildVisionConeGeo = (rad, halfAng, segs = 10) => {
+  const buildVisionConeGeo = (rad, halfAng, segs = 16) => {
     const verts = [];
     for (let s = 0; s < segs; s++) {
       const a0 = -halfAng + (s / segs) * (halfAng * 2);
@@ -6947,21 +6997,67 @@ function buildMiracleMainStage4Tomb() {
     g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
     return g;
   };
+  const buildVisionConeBorderGeo = (rad, halfAng, segs = 16, borderW = 0.16) => {
+    const verts = [];
+    const innerR = Math.max(0.2, rad - borderW);
+    for (let s = 0; s < segs; s++) {
+      const a0 = -halfAng + (s / segs) * (halfAng * 2);
+      const a1 = -halfAng + ((s + 1) / segs) * (halfAng * 2);
+      const ix0 = Math.sin(a0) * innerR, iz0 = Math.cos(a0) * innerR;
+      const ox0 = Math.sin(a0) * rad,    oz0 = Math.cos(a0) * rad;
+      const ix1 = Math.sin(a1) * innerR, iz1 = Math.cos(a1) * innerR;
+      const ox1 = Math.sin(a1) * rad,    oz1 = Math.cos(a1) * rad;
+      verts.push(ix0, 0, iz0, ox0, 0, oz0, ox1, 0, oz1);
+      verts.push(ix0, 0, iz0, ox1, 0, oz1, ix1, 0, iz1);
+    }
+    const addRadialEdge = (ang, dirSign) => {
+      const ex = Math.sin(ang) * rad;
+      const ez = Math.cos(ang) * rad;
+      const nx = Math.cos(ang) * borderW * dirSign;
+      const nz = -Math.sin(ang) * borderW * dirSign;
+      verts.push(0, 0, 0, ex, 0, ez, ex + nx, 0, ez + nz);
+      verts.push(0, 0, 0, ex + nx, 0, ez + nz, nx, 0, nz);
+    };
+    addRadialEdge(-halfAng, 1);
+    addRadialEdge(halfAng, -1);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    return g;
+  };
   patrolRoutes.forEach((pr, idx) => {
     const sGrp = new THREE.Group();
     const sMesh = (typeof window.createRomanSoldierMesh === 'function')
       ? window.createRomanSoldierMesh(idx)
       : createLowPolyPersonMesh('villager', 40 + idx);
     const coneMat = new THREE.MeshBasicMaterial({
-      color: 0xfbbf24,
+      color: 0xef4444,
       transparent: true,
-      opacity: 0.30,
+      opacity: 0.36,
       side: THREE.DoubleSide,
-      depthWrite: false
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1
     });
-    const visionCone = new THREE.Mesh(buildVisionConeGeo(sightRange, sightHalfAngle, 10), coneMat);
-    visionCone.position.y = 0.10;
-    sGrp.add(sMesh, visionCone);
+    const visionCone = new THREE.Mesh(buildVisionConeGeo(sightRange, sightHalfAngle, 16), coneMat);
+    visionCone.position.y = 0.13;
+    visionCone.renderOrder = 3;
+
+    const borderMat = new THREE.MeshBasicMaterial({
+      color: 0xb91c1c,
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+    const visionBorder = new THREE.Mesh(buildVisionConeBorderGeo(sightRange, sightHalfAngle, 16, 0.16), borderMat);
+    visionBorder.position.y = 0.145;
+    visionBorder.renderOrder = 4;
+
+    sGrp.add(sMesh, visionCone, visionBorder);
 
     const sx = pr.ax + (pr.bx - pr.ax) * pr.startT;
     const sz = pr.az + (pr.bz - pr.az) * pr.startT;
@@ -6977,6 +7073,8 @@ function buildMiracleMainStage4Tomb() {
       bodyMesh: sMesh,
       visionCone,
       coneMat,
+      visionBorder,
+      borderMat,
       label: sLbl,
       ax: pr.ax, az: pr.az,
       bx: pr.bx, bz: pr.bz,
@@ -7166,7 +7264,7 @@ function updateMiracleMainStage4Frame(dt, now) {
     if (hd < 4.6 && (!hn.warned || now - hn.lastWarnAt > 8500)) {
       hn.warned = true;
       hn.lastWarnAt = now;
-      if (hn.label) hn.label.innerHTML = '🤫 로마 병사의 노란 시야를 피해 집 뒤로 숨어 이동하세요!';
+      if (hn.label) hn.label.innerHTML = '🤫 로마 병사의 붉은 시야를 피해 집 뒤로 숨어 이동하세요!';
       playSfx('switch');
       showToast(hn.hintText);
     }
@@ -7221,8 +7319,13 @@ function updateMiracleMainStage4Frame(dt, now) {
       }
 
       if (sol.coneMat && sol.coneMat.color) {
-        sol.coneMat.color.setHex(spottedNow ? 0xef4444 : 0xfbbf24);
-        sol.coneMat.opacity = spottedNow ? 0.52 : 0.28;
+        const pulse = Math.sin(now * 0.0055 + sol.phase) * 0.04;
+        sol.coneMat.color.setHex(spottedNow ? 0xff1744 : 0xef4444);
+        sol.coneMat.opacity = spottedNow ? 0.62 : (0.36 + pulse);
+      }
+      if (sol.borderMat && sol.borderMat.color) {
+        sol.borderMat.color.setHex(spottedNow ? 0xfef2f2 : 0xb91c1c);
+        sol.borderMat.opacity = spottedNow ? 0.98 : 0.88;
       }
 
       if (spottedNow && st.spottedCooldown <= 0) {
@@ -7954,9 +8057,9 @@ function updateMiracleEndingFrame(dt, now) {
     miracleMainStagesCleared[4] = true;
     miracleIsPostResurrection = true;
     if (typeof saveMiracleNotebookProgress === 'function') saveMiracleNotebookProgress();
-    if (typeof recordPlayerStageClear === 'function') recordPlayerStageClear('miracle', 4);
+    if (typeof recordPlayerStageClear === 'function') recordPlayerStageClear('miracle', 4, { markCompleted: true, issueCert: false });
 
-    const angelPromiseLine = '하늘로 올라가신 예수께서는, 여러분이 지금 하늘로 올라가신 것을 본 것과 똑같은 방식으로 다시 내려오실 것입니다';
+    const angelPromiseLine = '하늘로 올라가신 예수님께서는 여러분이 본 그대로 다시 오실것입니다.';
     const bf = document.getElementById('black-fade');
     let transitioned = false;
     let minExposureDone = false;
@@ -7978,6 +8081,7 @@ function updateMiracleEndingFrame(dt, now) {
       transitioned = true;
       clearEndingTimers();
       if (bf) bf.style.opacity = '0';
+      if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
       st.active = false;
       if (st.jesusCloudGroup) st.jesusCloudGroup.visible = false;
       if (st.angelL) st.angelL.visible = false;
@@ -8022,56 +8126,77 @@ function updateMiracleEndingFrame(dt, now) {
       }, POST_TTS_BUFFER_MS);
     };
 
-    if (bf) {
-      // 1. 요청하신 새로운 문구로 변수 텍스트 수정
-      const newAngelPromiseLine = "하늘로 올라가신 예수님께서는 여러분이 본 그대로 다시 오실것입니다.";
-      document.getElementById('black-fade-icon').textContent = '☁️';
-      // 2. 화면에 수정된 문구 반영
-      document.getElementById('black-fade-title').textContent = `"${newAngelPromiseLine}"`;
-      document.getElementById('black-fade-sub').textContent = '사도행전 1장 11절';
-      bf.style.opacity = '1';
-      
-      // TTS 대신 mp3 파일 재생
-      const actsAudio = new Audio('assets/voice/voice_ending.mp3'); // 실제 파일 경로로 수정
-      window.__activeNpcAudio.volume = window.EP4_VOICE_VOLUME;
-      actsAudio.onended = () => { markTtsDoneWithBuffer(); };
-      actsAudio.onerror = () => { 
-        // 오디오 로드 실패 시 TTS로 폴백
-        speakText(angelPromiseLine, { onEnd: () => { markTtsDoneWithBuffer(); } }); 
-      };
-      actsAudio.play().catch(() => {
-        // 브라우저 정책 등으로 재생이 막힐 경우 TTS로 폴백
-        speakText(angelPromiseLine, { onEnd: () => { markTtsDoneWithBuffer(); } });
-      });
-    } else {
-      ttsFinished = true;
-    }
+    const isEndingAudioPlaying = () => {
+      const aud = window.__activeEndingAudio;
+      const mp3Playing = Boolean(aud && !aud.paused && !aud.ended);
+      const ttsPlaying = ('speechSynthesis' in window) && window.speechSynthesis && Boolean(window.speechSynthesis.speaking);
+      return mp3Playing || ttsPlaying;
+    };
 
-    // 최소 노출 시간(9.5초) 보장: 음성이 없거나 빠른 기기에서도 말씀을 충분히 읽을 수 있도록 유지
+    // 어떤 오디오/렌더 예외가 발생하더라도 안전 전환되도록 타이머 안전장치를 먼저 등록
     st._endMinTimer = setTimeout(() => {
       minExposureDone = true;
-      // 모바일 브라우저에서 speechSynthesis.onend가 누락된 경우 안전 감지
-      const stillSpeaking = ('speechSynthesis' in window) && window.speechSynthesis && Boolean(window.speechSynthesis.speaking);
-      if (!stillSpeaking && !ttsFinished && !st._endPostTtsTimer) {
+      if (!isEndingAudioPlaying() && !ttsFinished && !st._endPostTtsTimer) {
         markTtsDoneWithBuffer();
       } else {
         tryCompleteBlackout();
       }
     }, MIN_EXPOSURE_MS);
 
-    // onend 콜백이 누락되는 일부 모바일 브라우저 대비 450ms 주기 안전 폴링
     st._endPollTimer = setInterval(() => {
       if (transitioned || !minExposureDone) return;
-      const stillSpeaking = ('speechSynthesis' in window) && window.speechSynthesis && Boolean(window.speechSynthesis.speaking);
-      if (!stillSpeaking && !ttsFinished && !st._endPostTtsTimer) {
+      if (!isEndingAudioPlaying() && !ttsFinished && !st._endPostTtsTimer) {
         markTtsDoneWithBuffer();
       }
     }, 450);
 
-    // 어떤 환경에서도 멈추지 않도록 최대 18.5초 상한 안전장치
     st._endMaxTimer = setTimeout(() => {
       finishAscensionBlackout();
     }, MAX_WAIT_MS);
+
+    if (bf) {
+      const bfIcon = document.getElementById('black-fade-icon');
+      const bfTitle = document.getElementById('black-fade-title');
+      const bfSub = document.getElementById('black-fade-sub');
+      if (bfIcon) bfIcon.textContent = '☁️';
+      if (bfTitle) bfTitle.textContent = `"${angelPromiseLine}"`;
+      if (bfSub) bfSub.textContent = '사도행전 1장 11절';
+      bf.style.opacity = '1';
+
+      try {
+        if (typeof window.playEp4Voice === 'function') {
+          window.playEp4Voice('assets/voice/voice_ending.mp3', angelPromiseLine, {
+            slot: '__activeEndingAudio',
+            onEnd: () => { markTtsDoneWithBuffer(); }
+          });
+        } else {
+          const actsAudio = new Audio('assets/voice/voice_ending.mp3');
+          actsAudio.volume = window.EP4_VOICE_VOLUME ?? 0.75;
+          window.__activeEndingAudio = actsAudio;
+          const fallbackToTts = () => {
+            if (window.__activeEndingAudio === actsAudio) window.__activeEndingAudio = null;
+            if (typeof speakText === 'function') {
+              speakText(angelPromiseLine, { onEnd: () => { markTtsDoneWithBuffer(); } });
+            } else {
+              markTtsDoneWithBuffer();
+            }
+          };
+          actsAudio.onended = () => {
+            if (window.__activeEndingAudio === actsAudio) window.__activeEndingAudio = null;
+            markTtsDoneWithBuffer();
+          };
+          actsAudio.onerror = fallbackToTts;
+          const p = actsAudio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(fallbackToTts);
+          }
+        }
+      } catch (e) {
+        markTtsDoneWithBuffer();
+      }
+    } else {
+      ttsFinished = true;
+    }
   }
 }
 
@@ -8173,6 +8298,8 @@ REGISTER_EPISODE('miracle', {
       if (miracleAscensionState._endMaxTimer) { clearTimeout(miracleAscensionState._endMaxTimer); miracleAscensionState._endMaxTimer = null; }
       if (miracleAscensionState._endPollTimer) { clearInterval(miracleAscensionState._endPollTimer); miracleAscensionState._endPollTimer = null; }
     }
+    const bf = document.getElementById('black-fade');
+    if (bf) bf.style.opacity = '0';
     _isEnteringMiracleStage = false;
     window.__ep4SkipArmAnimThisFrame = false;
     window.__ep4SkipLegAnimThisFrame = false;

@@ -1066,14 +1066,19 @@ function mergeProfilesUnion_(existing, incoming) {
     var lp = (eEp.progress &amp;&amp; eEp.progress[ep]) || {};
     var rp = (iEp.progress &amp;&amp; iEp.progress[ep]) || {};
     var maxSt = Math.max(Number(lp.maxClearedStage || 0), Number(rp.maxClearedStage || 0));
-    mergedProg[ep] = {
-      maxClearedStage: maxSt,
-      completed: Boolean(lp.completed || rp.completed),
-      certIssued: Boolean(lp.certIssued || rp.certIssued),
-      attempts: Math.max(Number(lp.attempts || 0), Number(rp.attempts || 0))
-    };
     var lc = eEp.certs &amp;&amp; eEp.certs[ep];
     var rc = iEp.certs &amp;&amp; iEp.certs[ep];
+    var hasCert = Boolean((lc &amp;&amp; lc.code &amp;&amp; lc.code !== '-') || (rc &amp;&amp; rc.code &amp;&amp; rc.code !== '-'));
+    var certIssued = Boolean(lp.certIssued || rp.certIssued || hasCert);
+    var mergedCompleted = (ep === 'miracle')
+      ? Boolean(certIssued || ((lp.completed || rp.completed) &amp;&amp; maxSt &gt;= 4))
+      : Boolean(lp.completed || rp.completed || certIssued);
+    mergedProg[ep] = {
+      maxClearedStage: maxSt,
+      completed: mergedCompleted,
+      certIssued: certIssued,
+      attempts: Math.max(Number(lp.attempts || 0), Number(rp.attempts || 0))
+    };
     if (lc || rc) {
       var modes = uniqueStrings_(lc &amp;&amp; lc.clearedModes, rc &amp;&amp; rc.clearedModes);
       mergedCerts[ep] = {
@@ -2590,7 +2595,7 @@ function doPost(e) {
               <option value="1" ${Number(pr.maxClearedStage || 0) === 1 ? 'selected' : ''}>1 · 스테이지 1</option>
               <option value="2" ${Number(pr.maxClearedStage || 0) === 2 ? 'selected' : ''}>2 · 스테이지 2</option>
               <option value="3" ${Number(pr.maxClearedStage || 0) === 3 ? 'selected' : ''}>3 · 스테이지 3</option>
-              <option value="4" ${Number(pr.maxClearedStage || 0) >= 4 ? 'selected' : ''}>4 · 엔딩/완주</option>
+              <option value="4" ${Number(pr.maxClearedStage || 0) >= 4 ? 'selected' : ''}>${ep.key === 'miracle' ? '4 · 스테이지 4' : '4 · 엔딩/완주'}</option>
             </select>
           </div>
           <div class="flex flex-wrap gap-3 text-xs">
@@ -2646,7 +2651,7 @@ function doPost(e) {
       const stEl = document.getElementById(`pe-ep-stage-${epKey}`);
       const compEl = document.getElementById(`pe-ep-comp-${epKey}`);
       const certEl = document.getElementById(`pe-ep-cert-${epKey}`);
-      if (stEl && Number(stEl.value) >= 4 && compEl) {
+      if (epKey !== 'miracle' && stEl && Number(stEl.value) >= 4 && compEl) {
         compEl.checked = true;
       }
       if (certEl && certEl.checked && compEl) {
