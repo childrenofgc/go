@@ -11,8 +11,8 @@
 | `1.2.3` | **Patch (수 버전)** | 오디오·카메라·UI 미세 보정, 용어 정비, 버그 수정 및 폴리싱 |
 
 > **버전 업데이트 시 동기화 체크리스트**
-> 1. `index.html`: `window.GAME_VERSION`, `window.GAME_BUILD_DATE`, 13개 `<script src="...?v=X.Y.Z">` (`game_catalog.js`·`ep4_mp_village.js` 포함), `verifyScriptBuildConsistency()`의 `EXPECTED`
-> 2. 전체 13개 JS 파일 상단: `window.__GAME_BUILD_VERSIONS__.<key> = 'X.Y.Z';`
+> 1. `index.html`: `window.GAME_VERSION`, `window.GAME_BUILD_DATE`, 14개 `<script src="...?v=X.Y.Z">` (`game_catalog.js`·`ep1_noah_hidden.js`·`ep4_mp_village.js` 포함), `verifyScriptBuildConsistency()`의 `EXPECTED`
+> 2. 전체 14개 JS 파일 상단: `window.__GAME_BUILD_VERSIONS__.<key> = 'X.Y.Z';`
 > 3. `admin.html`: `<script src="game_catalog.js?v=X.Y.Z">`, `ADMIN_GAME_VERSION` 및 버전 배지 (`#admin-version-badge`, `#admin-login-version-badge`)
 > 4. `index.html` 내 `#changelog-modal` 및 본 `CHANGELOG.md` 릴리즈 노트 추가
 
@@ -21,9 +21,11 @@
 ## 🚀 최신 업데이트 (v1.0.0)
 
 ### [v1.0.0] - 2026-12-05 (`정식 출시`)
-- **🎉 출발! 성경 탐험대! v1.0.0 정식 출시 & 관리자 서버 인증 보안 강화 (`admin.html`, `index.html`, 전체 13개 JS 모듈)**:
+- **✨ 에피소드 1 숨겨진 스테이지 「노아 — 마지막 경고」 이식 반영 (`ep1_noah_hidden.js`, `assets/music/noah_hidden_01~03.mp3`, `core.js`, `ep4_miracle_assets.js`, `index.html`, `admin.html`)**:
+  - 개발 폴더(`DEV`)의 노아 숨겨진 스테이지 오픈월드(방주 건설·가족 공동 건축·마을 전파·동물 7쌍 탑승·홍수 비 연출·엔딩 카드·전용 MP3 배경음 3종·사다리 한손 망치질·그림자/깜박임 안정화) 및 관리자 `✨ 숨겨진` 직행 버튼을 `v1.0.0` 배포 폴더에 통합했습니다.
+- **🎉 출발! 성경 탐험대! v1.0.0 정식 출시 & 관리자 서버 인증 보안 강화 (`admin.html`, `index.html`, 전체 14개 JS 모듈)**:
   - **관리자 비밀번호 은닉 및 서버 측 세션 토큰 인증 전환**: `admin.html`과 문서 내 평문 비밀번호를 완전히 제거하고 Google Apps Script(`Code.gs`) 스크립트 속성(`ADMIN_PASSWORD`) 기반 서버 검증 + 6시간 유효 임시 세션 토큰(`CacheService`) + 5회 실패 5분 잠금(브루트포스 방어) + `doGet` 무단 전체 조회 차단을 적용했습니다.
-  - **공식 버전 `v1.0.0` 일괄 동기화**: `index.html`, `admin.html`, 전체 13개 JS 모듈 및 버전 정보 팝업을 `v1.0.0` 정식 출시 버전으로 통일했습니다.
+  - **공식 버전 `v1.0.0` 일괄 동기화**: `index.html`, `admin.html`, 전체 14개 JS 모듈 및 버전 정보 팝업을 `v1.0.0` 정식 출시 버전으로 통일했습니다.
 
 ---
 

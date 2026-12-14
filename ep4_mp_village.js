@@ -6140,14 +6140,16 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
         }
         hGrp.add(roof1Grp);
 
-        // 2층 바닥 플랫폼 (passUnderY 지정 → 1층에서는 통과, 2층 테라스에서는 단단히 착지!)
+        // 2층 바닥 플랫폼 (passUnderY 지정 → 1층에서는 통과, 2층 테라스에서는 단단히 착지 · 1층 실내 천장 관통 차단!)
         pushDynPlatform({
           minX: cx - w * 0.5 - 0.2,
           maxX: cx + w * 0.5 + 0.2,
           minZ: cz - d * 0.5 - 0.2,
           maxZ: cz + d * 0.5 + 0.2,
           topY: y2,
-          passUnderY: y2 - 0.72
+          passUnderY: y2 - 0.72,
+          ceilingBottomY: y2 - 0.30,
+          ceilingBounds: { minX: cx - w * 0.5, maxX: cx + w * 0.5, minZ: cz - d * 0.5, maxZ: cz + d * 0.5 }
         });
       }
 
@@ -6208,7 +6210,8 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
           minZ: rMinZ,
           maxZ: rMaxZ,
           topY: y2 + rH + 0.26,
-          passUnderY: y2 + rH - 0.65
+          passUnderY: y2 + rH - 0.65,
+          ceilingBottomY: y2 + rH - 0.08
         });
 
         // 2층 테라스 북동쪽 → 2층 다락방 옥상 등반용 목재 사다리 (문[cz-1.4..+1.4]과 방해 없음 · 등반 모션 연동)
@@ -9751,8 +9754,8 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
           createLowPolyMesh(new THREE.BoxGeometry(3.16, 0.16, 27.0), cGoldMain, -16.8, mountH + 3.55, -4.5, false),
           createLowPolyMesh(new THREE.BoxGeometry(28.6, 0.16, 3.16), cGoldMain, 0, mountH + 3.55, 10.9, false)
         );
-        pushPlat({ minX: -18.38, maxX: -15.22, minZ: 54.0, maxZ: 81.0, topY: by + mountH + 3.63, passUnderY: by + mountH + 2.60 });
-        pushPlat({ minX: -14.30, maxX:  14.30, minZ: 81.32, maxZ: 84.48, topY: by + mountH + 3.63, passUnderY: by + mountH + 2.60 });
+        pushPlat({ minX: -18.38, maxX: -15.22, minZ: 54.0, maxZ: 81.0, topY: by + mountH + 3.63, passUnderY: by + mountH + 2.60, ceilingBottomY: by + mountH + 3.42 });
+        pushPlat({ minX: -14.30, maxX:  14.30, minZ: 81.32, maxZ: 84.48, topY: by + mountH + 3.63, passUnderY: by + mountH + 2.60, ceilingBottomY: by + mountH + 3.42 });
         for (let s = 1; s <= 3; s++) {
           const sh = mountH + s * 0.30;
           const lz = -15.6 + (s - 0.5) * 0.60;
@@ -9868,8 +9871,8 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
         });
         mkBrickBox(ashlarGrp, 3.2, 0.32, 7.2, cHerodTrim, -7.3, innerH + 2.68, -8.4);
         mkBrickBox(ashlarGrp, 3.2, 0.32, 7.2, cHerodTrim,  7.3, innerH + 2.68, -8.4);
-        pushPlat({ minX: -8.95, maxX: -5.65, minZ: 60.0, maxZ: 67.2, topY: by + innerH + 2.85, passUnderY: by + innerH + 2.20 });
-        pushPlat({ minX:  5.65, maxX:  8.95, minZ: 60.0, maxZ: 67.2, topY: by + innerH + 2.85, passUnderY: by + innerH + 2.20 });
+        pushPlat({ minX: -8.95, maxX: -5.65, minZ: 60.0, maxZ: 67.2, topY: by + innerH + 2.85, passUnderY: by + innerH + 2.20, ceilingBottomY: by + innerH + 2.52 });
+        pushPlat({ minX:  5.65, maxX:  8.95, minZ: 60.0, maxZ: 67.2, topY: by + innerH + 2.85, passUnderY: by + innerH + 2.20, ceilingBottomY: by + innerH + 2.52 });
       }
       if (stage >= 17) {
         // 니카노르 성문 반원형 돌계단 2단 (worldZ = 65.2..66.8, +4.50 -> +5.10) + 마름돌 석재 기둥/인방보 현관

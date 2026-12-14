@@ -1286,10 +1286,34 @@
     #david-aim-overlay { z-index: 138 !important; }
     #miracle-dialog-overlay { z-index: 135 !important; }
     #miracle-notebook-modal { z-index: 140 !important; }
-    #retry-modal, #episode-stage-select-modal, #ending-map-choice-modal { z-index: 142 !important; }
+    #episode-stage-select-modal, #ending-map-choice-modal { z-index: 142 !important; }
     #stage-modal, #miracle-dialog-overlay.is-quiz-overlay { z-index: 145 !important; }
+    #retry-modal { z-index: 146 !important; }
     #david-cinematic-overlay { z-index: 148 !important; }
+    #noah-hidden-ending-modal { z-index: 149 !important; }
     #ending-modal { z-index: 150 !important; }
+    #noah-hidden-ark-hud {
+      z-index: 23 !important;
+      max-width: min(295px, 66vw);
+      background: rgba(15, 23, 42, 0.86);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.38);
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
+      #noah-hidden-ark-hud {
+        top: 48px !important;
+        max-width: 245px;
+        padding: 6px 10px !important;
+      }
+      #noah-hidden-ending-modal .noah-hidden-card {
+        padding: 10px 14px !important;
+        max-width: 92vw !important;
+      }
+      #noah-hidden-ending-modal .noah-hidden-verses {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+    }
     #adventure-badges-modal { z-index: 155 !important; }
     #ui-tutorial-overlay { z-index: 165 !important; }
     #toast-box { z-index: 170 !important; }
@@ -4704,6 +4728,63 @@
     </button>
   </div>
 
+  <!-- [EP1 숨겨진 스테이지] 방주 건설 진행률 & 단계 요약 HUD -->
+  <div id="noah-hidden-ark-hud" class="hidden fixed top-14 left-3 pointer-events-none rounded-2xl bg-slate-950/85 border border-amber-300/65 backdrop-blur-sm px-3 py-2 shadow-lg text-white space-y-1">
+    <div class="flex items-center justify-between gap-2">
+      <span id="noah-hidden-phase-label" class="font-jua text-[11px] sm:text-xs text-amber-300 truncate">1단계 · 방주 건설</span>
+      <span id="noah-hidden-ark-pct" class="font-jua text-[11px] sm:text-xs text-emerald-300 shrink-0">0%</span>
+    </div>
+    <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden border border-amber-200/30">
+      <div id="noah-hidden-ark-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+    </div>
+    <p id="noah-hidden-task-summary" class="text-[10px] sm:text-[11px] text-slate-100 font-bold leading-snug">방주 건설을 준비해요</p>
+    <div id="noah-hidden-animal-badges" class="hidden flex items-center justify-between gap-1 pt-0.5 text-xs"></div>
+    <div id="noah-hidden-carry-badge" class="hidden inline-block px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-jua text-[10px]"></div>
+  </div>
+
+  <!-- [EP1 숨겨진 스테이지] 방주 배경 성구 & 어린이 메시지 엔딩 카드 -->
+  <div id="noah-hidden-ending-modal" class="hidden fixed inset-0 flex-col items-center justify-end p-2.5 sm:p-5 bg-gradient-to-t from-slate-950/88 via-slate-950/35 to-transparent pointer-events-auto">
+    <div class="noah-hidden-card mc-card modal-scroll w-full max-w-2xl rounded-3xl p-3.5 sm:p-5 bg-amber-50/95 border-4 border-amber-600/85 shadow-2xl space-y-2.5 text-left">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="px-2.5 py-0.5 rounded-full bg-violet-600 text-white font-jua text-[11px] sm:text-xs shadow-sm">✨ 에피소드 1 숨겨진 스테이지 완주!</span>
+        <span class="font-jua text-xs sm:text-sm text-amber-900">🛶 노아 — 마지막 경고</span>
+      </div>
+
+      <div class="noah-hidden-verses grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[10px] sm:text-[11px]">
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 창세기 6:13~22</div>
+          <p class="text-slate-700 leading-snug">"노아가 그와 같이 하여 하나님이 자기에게 명하신 대로 다 준행하였더라" (창 6:22)</p>
+        </div>
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 창세기 7:1~5</div>
+          <p class="text-slate-700 leading-snug">"노아가 여호와께서 자기에게 명하신 대로 다 준행하였더라" (창 7:5)</p>
+        </div>
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 베드로후서 2:5</div>
+          <p class="text-slate-700 leading-snug">"오직 의를 전파하는 노아와 그 일곱 식구를 보존하시고" (벧후 2:5)</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 border-2 border-amber-400 px-3 py-2 text-center shadow-inner">
+        <p class="font-jua text-xs sm:text-sm text-amber-950 leading-relaxed">
+          💛 "노아는 사람들이 믿지 않아도 하나님의 말씀을 전하고 순종했어요. 우리도 하나님의 말씀을 소중히 여기고 전할 수 있어요."
+        </p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-0.5">
+        <button id="noah-hidden-explore-btn" type="button" onclick="window.closeNoahHiddenEndingToExplore();" class="mc-btn py-2 px-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-jua text-[11px] sm:text-xs">
+          🗺️ 방주 둘러보기
+        </button>
+        <button type="button" onclick="window.restartNoahHiddenStage();" class="mc-btn py-2 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-[11px] sm:text-xs">
+          🔄 다시하기
+        </button>
+        <button type="button" onclick="window.exitNoahHiddenToWorldMap();" class="mc-btn py-2 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-jua text-[11px] sm:text-xs">
+          🌍 월드맵으로
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- =================================================================== -->
   <!-- 화면 1: 오프닝 화면 (실시간 3D 월드 + 대형 타이틀 로고 + 반응형 가로 2단 분할) -->
   <!-- =================================================================== -->
@@ -5326,7 +5407,7 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v1.0.0 캐시 강제 갱신 및 13개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v1.0.0 캐시 강제 갱신 및 14개 전 모듈 일관성 자동 검증 적용) -->
   <script>
     window.GAME_VERSION = '1.0.0';
     window.GAME_BUILD_DATE = '2026-12-05';
@@ -5365,13 +5446,14 @@
   <script src="ep4_miracle_stages.js?v=1.0.0"></script>
   <script src="ep4_multiplayer.js?v=1.0.0"></script>
   <script src="ep4_mp_village.js?v=1.0.0"></script>
+  <script src="ep1_noah_hidden.js?v=1.0.0"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
       const EXPECTED = window.GAME_VERSION || '1.0.0';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
-        'catalog', 'core', 'ep1_noah', 'ep2_exodus', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',
+        'catalog', 'core', 'ep1_noah', 'ep1_noah_hidden', 'ep2_exodus', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',
         'ep4_base', 'ep4_assets', 'ep4_world', 'ep4_stages', 'ep4_mp', 'ep4_mp_village'
       ];
       const mismatch = keys.some(k => vers[k] !== EXPECTED);

@@ -52,13 +52,37 @@ let miracleStageCutscene = { active: false, timer: 0, stageNum: 0 };
 // 스테이지 내부 머리 위 태그 근접 표시 기준 거리
 const MIRACLE_STAGE_TAG_DIST = 11.5;
 
+function getMiracleAscensionTerrainHeight(x, z) {
+  // 감람산 승천 언덕 원시 지형(단상 아래 지형 메쉬 및 성전·기슭 건물 배치용)
+  const dx = x;
+  const dz = z + 4;
+  const r = Math.hypot(dx / 1.05, dz / 1.0);
+  const rCore = 19.0;
+  const rFoot = 62.0;
+  let hill = 0;
+  if (r <= rCore) {
+    const innerT = r / rCore;
+    hill = 11.8 + (1.0 - innerT * innerT) * 0.85;
+  } else if (r < rFoot) {
+    const u = (r - rCore) / (rFoot - rCore);
+    const s = 1.0 - (u * u * (3.0 - 2.0 * u));
+    hill = 0.6 + s * 11.2;
+  } else {
+    hill = 0.6 + Math.sin(x * 0.055) * Math.cos(z * 0.055) * 0.45;
+  }
+  const westValleyDip = (x < -48) ? Math.max(-2.2, (x + 48) * 0.06) : 0;
+  const microBump = Math.sin(x * 0.13) * Math.cos(z * 0.13) * 0.22;
+  return Number((hill + westValleyDip + microBump).toFixed(3));
+}
+window.getMiracleAscensionTerrainHeight = getMiracleAscensionTerrainHeight;
+
 // 스테이지별 지형 고도 계산기 (오픈월드 각 시작 지점의 경사와 높이를 그대로 반영)
 window.getMiracleGroundHeight = function (x, z, st) {
   if (miracleSubMode === 'openworld') {
     return window.getMiracleOpenWorldGroundHeight(x, z);
   }
   if (miracleSubMode === 'main1_galilee') {
-    const mini = st || ((typeof miracleActiveMiniState !== 'undefined') ? miracleActiveMiniState : null);
+    const mini = (st && typeof st === 'object') ? st : ((typeof miracleActiveMiniState !== 'undefined') ? miracleActiveMiniState : null);
     if (mini && mini.beachSceneActive) {
       return getGalileeBeachCallingGroundHeight(x, z);
     }
@@ -85,26 +109,14 @@ window.getMiracleGroundHeight = function (x, z, st) {
     return Number(Math.max(0, hillProfile * 9.6 + bump).toFixed(3));
   }
   if (miracleSubMode === 'ascension') {
-    // 감람산 승천 언덕: 정상 고원(반경 19m, y≈11.8~12.6m)에서 사방 360° 아래쪽 골짜기(y≈0.4~1.4m)로 부드럽게 내려가는 입체 언덕
-    const dx = x;
-    const dz = z + 4;
-    const r = Math.hypot(dx / 1.05, dz / 1.0);
-    const rCore = 19.0;
-    const rFoot = 62.0;
-    let hill = 0;
-    if (r <= rCore) {
-      const innerT = r / rCore;
-      hill = 11.8 + (1.0 - innerT * innerT) * 0.85;
-    } else if (r < rFoot) {
-      const u = (r - rCore) / (rFoot - rCore);
-      const s = 1.0 - (u * u * (3.0 - 2.0 * u));
-      hill = 0.6 + s * 11.2;
-    } else {
-      hill = 0.6 + Math.sin(x * 0.055) * Math.cos(z * 0.055) * 0.45;
+    const rawH = getMiracleAscensionTerrainHeight(x, z);
+    const padDist = Math.hypot(x, z + 8);
+    if (padDist <= 8.2) {
+      const padTopY = getMiracleAscensionTerrainHeight(0, -8) + 0.295;
+      const edgeBlend = (padDist <= 7.5) ? 1.0 : Math.max(0, 1.0 - (padDist - 7.5) / 0.7);
+      return Number(Math.max(rawH, rawH + (padTopY - rawH) * edgeBlend).toFixed(3));
     }
-    const westValleyDip = (x < -48) ? Math.max(-2.2, (x + 48) * 0.06) : 0;
-    const microBump = Math.sin(x * 0.13) * Math.cos(z * 0.13) * 0.22;
-    return Number((hill + westValleyDip + microBump).toFixed(3));
+    return rawH;
   }
   return 0;
 };
@@ -124,7 +136,9 @@ window.startMiracleDirectSubStage = function (subId) {
   const stNum = stageMap[subId] || 1;
   currentStage = stNum;
   enteredFromMapStageSelect = true;
-  currentRunCanIssueCert = false;
+  enteredEndingDirectlyFromMap = false;
+  currentRunCanIssueCert = true;
+  certShownInCurrentRun = false;
   isPlaying = true;
   if (typeof isMenuBgmActive !== 'undefined') isMenuBgmActive = false;
   isTimeAttackActive = false;
@@ -240,6 +254,9 @@ window.isPlayerMovementLocked = function () {
   if (typeof _prevIsPlayerMovementLockedForStages === 'function') {
     locked = _prevIsPlayerMovementLockedForStages();
   }
+  if (typeof currentEpisode !== 'undefined' && currentEpisode !== 'miracle') {
+    return locked;
+  }
   if (miracleSubMode === 'main1_galilee' && miracleActiveMiniState) {
     // 주간 스테이지 1은 배 항해(window.lastRawMoveInput 직접 사용) · 그물 · 컷신 전체에서 도보 이탈 방지
     return true;
@@ -299,8 +316,8 @@ function getMiracleStage1CoopParams() {
   if (currentMode === 'senior' || currentMode === 'timeattack') {
     return {
       label: '🔥 소년반',
-      holdThreshold: 0.55, holdTapGain: 0.072, holdDrain: 0.43, holdIdleMult: 1.45, swellDur: 6.6, holdGrace: 2.0,
-      tapGain: 0.072, decayRate: 0.40, coopIdleMult: 1.45
+      holdThreshold: 0.55, holdTapGain: 0.072, holdDrain: 0.39, holdIdleMult: 1.45, swellDur: 6.6, holdGrace: 2.0,
+      tapGain: 0.072, decayRate: 0.38, coopIdleMult: 1.45
     };
   }
   return {
@@ -310,7 +327,15 @@ function getMiracleStage1CoopParams() {
   };
 }
 
+let _miracleS1TtsFallbackTimer = null;
+
 function stopMiracleStage1TTS() {
+  window.__ep4VoicePlayToken = (window.__ep4VoicePlayToken || 0) + 1;
+  window.__ttsSpeakToken = (window.__ttsSpeakToken || 0) + 1;
+  if (_miracleS1TtsFallbackTimer) {
+    clearTimeout(_miracleS1TtsFallbackTimer);
+    _miracleS1TtsFallbackTimer = null;
+  }
   if (window.__activeNpcAudio) {
     try {
       window.__activeNpcAudio.onended = null;
@@ -319,8 +344,17 @@ function stopMiracleStage1TTS() {
   }
   if (typeof window.stopAllEp4VoiceAudio === 'function') {
     window.stopAllEp4VoiceAudio();
-  } else if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
+  } else {
+    if (window.__activeUtterance) {
+      try {
+        window.__activeUtterance.onend = null;
+        window.__activeUtterance.onerror = null;
+      } catch (e) {}
+      window.__activeUtterance = null;
+    }
+    if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
   }
 }
 
@@ -335,10 +369,12 @@ function speakMiracleStage1Line(text, audioUrlOrOnEnd, maybeOnEnd) {
   }
 
   stopMiracleStage1TTS();
+  window.__ep4VoicePlayToken = (window.__ep4VoicePlayToken || 0) + 1;
+  const myToken = window.__ep4VoicePlayToken;
 
   let settled = false;
   const finish = () => {
-    if (settled) return;
+    if (settled || myToken !== window.__ep4VoicePlayToken) return;
     settled = true;
     if (onEnd) {
       try { onEnd(); } catch (e) {}
@@ -351,8 +387,9 @@ function speakMiracleStage1Line(text, audioUrlOrOnEnd, maybeOnEnd) {
     window.__activeNpcAudio = aud;
 
     let fellBack = false;
-    const fallbackToTts = () => {
-      if (settled || fellBack) return;
+    const fallbackToTts = (errOrEvent) => {
+      if (settled || fellBack || myToken !== window.__ep4VoicePlayToken) return;
+      const errName = errOrEvent && errOrEvent.name;
       fellBack = true;
       if (window.__activeNpcAudio === aud) {
         try {
@@ -362,15 +399,20 @@ function speakMiracleStage1Line(text, audioUrlOrOnEnd, maybeOnEnd) {
         } catch (e) {}
         window.__activeNpcAudio = null;
       }
+      if (errName === 'AbortError') return;
       if (typeof speakText === 'function' && text) {
         speakText(text, { onEnd: finish });
       } else {
-        setTimeout(finish, 2200);
+        _miracleS1TtsFallbackTimer = setTimeout(() => {
+          _miracleS1TtsFallbackTimer = null;
+          finish();
+        }, 2200);
       }
     };
 
     aud.onended = () => {
       if (window.__activeNpcAudio === aud) window.__activeNpcAudio = null;
+      if (myToken !== window.__ep4VoicePlayToken) return;
       finish();
     };
     aud.onerror = fallbackToTts;
@@ -381,7 +423,7 @@ function speakMiracleStage1Line(text, audioUrlOrOnEnd, maybeOnEnd) {
         playPromise.catch(fallbackToTts);
       }
     } catch (e) {
-      fallbackToTts();
+      fallbackToTts(e);
     }
     return;
   }
@@ -389,7 +431,10 @@ function speakMiracleStage1Line(text, audioUrlOrOnEnd, maybeOnEnd) {
   if (typeof speakText === 'function' && text) {
     speakText(text, { onEnd: finish });
   } else if (onEnd) {
-    setTimeout(finish, 2200);
+    _miracleS1TtsFallbackTimer = setTimeout(() => {
+      _miracleS1TtsFallbackTimer = null;
+      finish();
+    }, 2200);
   }
 }
 
@@ -573,6 +618,7 @@ function ensureMiracleStage1UI() {
     const cinemaNextBtn = root.querySelector('#ms1-cinema-next-btn');
     cinemaNextBtn.addEventListener('click', (e) => {
       if (e) e.preventDefault();
+      if (typeof window.consumeMissionGuideBubbleIfBlocking === 'function' && window.consumeMissionGuideBubbleIfBlocking(260)) return;
       if (typeof window.advanceMiracleStage1Cinema === 'function') {
         window.advanceMiracleStage1Cinema();
       }
@@ -628,6 +674,7 @@ function ensureMiracleStage1UI() {
   if (!_miracleS1KeyBound) {
     _miracleS1KeyBound = true;
     window.addEventListener('keydown', (e) => {
+      if (typeof currentEpisode !== 'undefined' && currentEpisode !== 'miracle') return;
       if (typeof window.isMissionGuideBubbleBlockingAction === 'function' && window.isMissionGuideBubbleBlockingAction()) return;
       if (!miracleActiveMiniState || typeof isPlaying === 'undefined' || !isPlaying) return;
       const st = miracleActiveMiniState;
@@ -667,6 +714,7 @@ function ensureMiracleStage1UI() {
       }
     });
     window.addEventListener('keyup', (e) => {
+      if (typeof currentEpisode !== 'undefined' && currentEpisode !== 'miracle') return;
       if (!miracleActiveMiniState) return;
       const st = miracleActiveMiniState;
       if (miracleSubMode === 'main1_galilee' && st.phase === 'cast_net' && (e.code === 'Space' || e.code === 'Enter') && st.isCharging) {
@@ -2547,6 +2595,10 @@ function buildGalileeBeachCallingScene(st) {
   st.beachJohnMesh = bJohn;
 }
 
+let _s1BeachTransTimer = null;
+let _s1BeachFadeTimer = null;
+let _s1WhiteOutFadeTimer = null;
+
 function transitionToGalileeBeachCalling(st) {
   if (!st || st._beachTransitioning) return;
   st._beachTransitioning = true;
@@ -2555,9 +2607,13 @@ function transitionToGalileeBeachCalling(st) {
   if (wf) wf.style.opacity = '0.92';
   playSfx('dove');
 
-  setTimeout(() => {
+  if (_s1BeachTransTimer) { clearTimeout(_s1BeachTransTimer); _s1BeachTransTimer = null; }
+  if (st._beachTransitionTimer) { clearTimeout(st._beachTransitionTimer); st._beachTransitionTimer = null; }
+  _s1BeachTransTimer = setTimeout(() => {
+    _s1BeachTransTimer = null;
+    if (st) st._beachTransitionTimer = null;
     try {
-      if (miracleSubMode !== 'main1_galilee' || !miracleActiveMiniState) return;
+      if ((typeof currentEpisode !== 'undefined' && currentEpisode !== 'miracle') || miracleSubMode !== 'main1_galilee' || !miracleActiveMiniState) return;
       const cur = miracleActiveMiniState;
       if (cur.boatRootGroup) cur.boatRootGroup.visible = false;
       if (cur.partnerBoatGroup) cur.partnerBoatGroup.visible = false;
@@ -2606,15 +2662,20 @@ function transitionToGalileeBeachCalling(st) {
         MIRACLE_STAGE1_VOICE_FILES.jesus02
       );
     } finally {
-      setTimeout(() => {
+      if (_s1BeachFadeTimer) { clearTimeout(_s1BeachFadeTimer); _s1BeachFadeTimer = null; }
+      _s1BeachFadeTimer = setTimeout(() => {
+        _s1BeachFadeTimer = null;
+        if (st) st._beachFadeTimer = null;
         if (wf) wf.style.opacity = '0';
       }, 220);
+      if (st) st._beachFadeTimer = _s1BeachFadeTimer;
     }
   }, 360);
+  st._beachTransitionTimer = _s1BeachTransTimer;
 }
 
 function advanceGalileeBeachNarrationLine(st, lineIdx) {
-  if (!st || miracleSubMode !== 'main1_galilee' || st.phase !== 'beach_follow_narration') return;
+  if (!st || (typeof currentEpisode !== 'undefined' && currentEpisode !== 'miracle') || miracleSubMode !== 'main1_galilee' || st.phase !== 'beach_follow_narration') return;
   if (st._narrationAutoTimer) {
     clearTimeout(st._narrationAutoTimer);
     st._narrationAutoTimer = null;
@@ -2640,10 +2701,10 @@ function advanceGalileeBeachNarrationLine(st, lineIdx) {
   const lineText = MIRACLE_STAGE1_BEACH_NARRATION_LINES[lineIdx];
   const lineAudioUrl = MIRACLE_STAGE1_VOICE_FILES.narration[lineIdx] || null;
   speakMiracleStage1Line(lineText, lineAudioUrl, () => {
-    if (miracleSubMode !== 'main1_galilee' || !miracleActiveMiniState) return;
+    if ((typeof currentEpisode !== 'undefined' && currentEpisode !== 'miracle') || miracleSubMode !== 'main1_galilee' || !miracleActiveMiniState) return;
     if (miracleActiveMiniState.phase !== 'beach_follow_narration' || miracleActiveMiniState._narrationToken !== myToken) return;
     st._narrationAutoTimer = setTimeout(() => {
-      if (miracleSubMode === 'main1_galilee' && miracleActiveMiniState && miracleActiveMiniState.phase === 'beach_follow_narration' && miracleActiveMiniState._narrationToken === myToken) {
+      if ((typeof currentEpisode === 'undefined' || currentEpisode === 'miracle') && miracleSubMode === 'main1_galilee' && miracleActiveMiniState && miracleActiveMiniState.phase === 'beach_follow_narration' && miracleActiveMiniState._narrationToken === myToken) {
         advanceGalileeBeachNarrationLine(miracleActiveMiniState, lineIdx + 1);
       }
     }, 850);
@@ -2685,6 +2746,7 @@ window.advanceMiracleStage1Cinema = function () {
     st.coopProgress = 0.06;
     st.coopTapImpulse = 0;
     st.lastCoopTapTime = performance.now();
+    st.coopIdleSec = 0;
     if (st.partnerBoatGroup && st.tearingNetGroup) {
       updateMiracleRopeBundle(st.partnerNetRopes, st.partnerBoatGroup, st.netWorldPos, 2.08, 0.78, st, performance.now());
     }
@@ -2718,6 +2780,7 @@ window.pulseGalileeHoldNet = function () {
   st.holdGauge = Math.min(1.0, (st.holdGauge || 0) + params.holdTapGain);
   st.holdTapImpulse = 0.42;
   st.lastHoldTapTime = nowMs;
+  st.holdIdleSec = 0;
   playSfx('step');
   syncMiracleStage1UI();
 };
@@ -2732,6 +2795,7 @@ window.pulseGalileeCoopHaul = function () {
   st.coopProgress = Math.min(1.0, (st.coopProgress || 0) + params.tapGain);
   st.coopTapImpulse = 0.46;
   st.lastCoopTapTime = nowMs;
+  st.coopIdleSec = 0;
   playSfx('step');
   syncMiracleStage1UI();
 };
@@ -2793,6 +2857,7 @@ function buildMiracleMainStage1Galilee() {
     holdSustainProgress: 0,
     holdTapImpulse: 0,
     lastHoldTapTime: performance.now(),
+    holdIdleSec: 0,
     boatRollTilt: 0,
     netWorldPos: new THREE.Vector3(),
     // Step 8~9 동업자 배 호출 + 협동 끌어올리기 상태
@@ -2804,6 +2869,7 @@ function buildMiracleMainStage1Galilee() {
     coopProgress: 0,
     coopTapImpulse: 0,
     lastCoopTapTime: performance.now(),
+    coopIdleSec: 0,
     // Step 11~13 갈릴리 해변 부르심 & 내레이션 & 화이트아웃
     narrationIdx: 0,
     narrationLineTimer: 0,
@@ -3233,8 +3299,12 @@ function buildMiracleMainStage1Galilee() {
   miracleActiveMiniState.splashRingMesh = splashRing;
 
   window.globalCameraViewMode = 'default';
-  const camLblEl = document.getElementById('global-camera-view-label');
-  if (camLblEl) camLblEl.textContent = '기본';
+  if (typeof window.syncGlobalCameraViewButtonUI === 'function') {
+    window.syncGlobalCameraViewButtonUI('default');
+  } else {
+    const camLblEl = document.getElementById('global-camera-view-label');
+    if (camLblEl) camLblEl.textContent = '기본';
+  }
 
   ship.updateMatrixWorld(true);
   // 플레이어를 우현 뒤쪽(2.45, 2.15)에 배치해 Step 2 예수님 / Step 3 베드로 카메라 가림 원천 방지
@@ -3760,6 +3830,7 @@ function updateMiracleMainStage1Frame(dt, now) {
       st.holdSustainProgress = 0;
       st.holdTapImpulse = 0;
       st.lastHoldTapTime = performance.now();
+      st.holdIdleSec = 0;
       playSfx('thunder');
       syncMiracleStage1HudControlsVisibility();
       syncMiracleStage1UI();
@@ -3777,8 +3848,8 @@ function updateMiracleMainStage1Frame(dt, now) {
       st.holdArmed = true;
     }
     st.holdTapImpulse = Math.max(0, (st.holdTapImpulse || 0) - dt * 2.2);
-    const idleSec = (performance.now() - (st.lastHoldTapTime || 0)) * 0.001;
-    const drainMult = idleSec > 0.28 ? (params.holdIdleMult || 1.38) : 1.0;
+    st.holdIdleSec = (st.holdIdleSec || 0) + dt;
+    const drainMult = st.holdIdleSec > 0.28 ? (params.holdIdleMult || 1.38) : 1.0;
     if (st.holdGauge > 0) {
       st.holdGauge = Math.max(0, st.holdGauge - params.holdDrain * drainMult * dt);
     }
@@ -3848,6 +3919,8 @@ function updateMiracleMainStage1Frame(dt, now) {
       st.phaseTimer = 0;
       st.partnerArrived = false;
       st.partnerProgress = 0;
+      st._partnerShoutDone = false;
+      st._partnerShoutEndedAt = -1;
       if (st.partnerBoatGroup) st.partnerBoatGroup.visible = true;
       playSfx('rescue');
       syncMiracleStage1HudControlsVisibility();
@@ -3855,7 +3928,13 @@ function updateMiracleMainStage1Frame(dt, now) {
       updateStageHUD();
       speakMiracleStage1Line(
         '야고보, 요한! 도와줘! 배가 뒤집힐 것 같아!',
-        MIRACLE_STAGE1_VOICE_FILES.peter04
+        MIRACLE_STAGE1_VOICE_FILES.peter04,
+        () => {
+          if (miracleActiveMiniState === st && st.phase === 'call_partners') {
+            st._partnerShoutDone = true;
+            st._partnerShoutEndedAt = st.phaseTimer || 0;
+          }
+        }
       );
     }
     return;
@@ -3931,10 +4010,12 @@ function updateMiracleMainStage1Frame(dt, now) {
       updateMiracleRopeBundle(st.partnerNetRopes, st.partnerBoatGroup, st.netWorldPos, netSc, 0.75, st, now);
       syncMiracleStage1UI();
     }
-    // 도착 후 0.8초 뒤 자동으로 Step 9 협동 끌어올리기 돌입! (베드로 외침 MP3 재생 중이면 완료까지 최대 8초 대기)
-    const activeShoutAud = window.__activeNpcAudio;
-    const isShoutPlaying = Boolean(activeShoutAud && !activeShoutAud.paused && !activeShoutAud.ended && activeShoutAud.readyState >= 2);
-    if (st.phaseTimer >= 4.4 && (!isShoutPlaying || st.phaseTimer >= 8.0)) {
+    // 도착 후 최소 4.4초 + 베드로 외침 MP3/TTS 완료(onEnd) 후 0.35초 여운을 기다렸다가 Step 9 돌입 (최대 9.0초 안전장치)
+    const shoutReadyByDone = Boolean(
+      st._partnerShoutDone &&
+      st.phaseTimer >= Math.max(4.4, (st._partnerShoutEndedAt >= 0 ? st._partnerShoutEndedAt + 0.35 : 4.4))
+    );
+    if (shoutReadyByDone || st.phaseTimer >= 9.0) {
       window.advanceMiracleStage1Cinema();
     }
     return;
@@ -3944,8 +4025,8 @@ function updateMiracleMainStage1Frame(dt, now) {
   if (st.phase === 'coop_haul_tap') {
     const params = getMiracleStage1CoopParams();
     st.coopTapImpulse = Math.max(0, (st.coopTapImpulse || 0) - dt * 2.2);
-    const coopIdleSec = (performance.now() - (st.lastCoopTapTime || 0)) * 0.001;
-    const coopDrainMult = coopIdleSec > 0.28 ? (params.coopIdleMult || 1.32) : 1.0;
+    st.coopIdleSec = (st.coopIdleSec || 0) + dt;
+    const coopDrainMult = st.coopIdleSec > 0.28 ? (params.coopIdleMult || 1.32) : 1.0;
     if (st.coopProgress < 0.995 && st.coopProgress > 0.02) {
       st.coopProgress = Math.max(0.02, st.coopProgress - params.decayRate * coopDrainMult * dt);
     }
@@ -4177,9 +4258,13 @@ function updateMiracleMainStage1Frame(dt, now) {
         window.recordMiracleMissionCompleted('main_1', { deferPopup: true });
       }
       openStageClearModal(1);
-      setTimeout(() => {
+      if (_s1WhiteOutFadeTimer) { clearTimeout(_s1WhiteOutFadeTimer); _s1WhiteOutFadeTimer = null; }
+      _s1WhiteOutFadeTimer = setTimeout(() => {
+        _s1WhiteOutFadeTimer = null;
+        if (st) st._whiteOutFadeTimer = null;
         if (wf) wf.style.opacity = '0';
       }, 280);
+      st._whiteOutFadeTimer = _s1WhiteOutFadeTimer;
     }
   }
 }
@@ -4619,8 +4704,12 @@ function buildMiracleMainStage2Loaves() {
 
   // 스테이지 2 시작 시 기본 시점으로 고정 + 버드뷰로 언덕을 한 번 훑고 캐릭터 시점으로 내려옴!
   window.globalCameraViewMode = 'default';
-  const camLbl2 = document.getElementById('global-camera-view-label');
-  if (camLbl2) camLbl2.textContent = '기본';
+  if (typeof window.syncGlobalCameraViewButtonUI === 'function') {
+    window.syncGlobalCameraViewButtonUI('default');
+  } else {
+    const camLbl2 = document.getElementById('global-camera-view-label');
+    if (camLbl2) camLbl2.textContent = '기본';
+  }
 
   playerPos.set(0, getMiracleGroundHeight(0, 18, 2), 18);
   lastGroundedY = playerPos.y;
@@ -4790,9 +4879,17 @@ function updateMiracleMainStage2Frame(dt, now) {
     });
   }
 
-  if (nextGuidePos && guideArrowGroup && guideArrowGroup.visible) {
-    const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
-    guideArrowGroup.rotation.y = Math.atan2(nextGuidePos.x - playerPos.x, nextGuidePos.z - playerPos.z) - baseFacing;
+  if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) {
+    const isEffSenior = (typeof isEffectiveSeniorMode === 'function')
+      ? isEffectiveSeniorMode(currentEpisode, currentMode)
+      : (currentMode === 'senior' || currentMode === 'timeattack');
+    const dialogOpen = (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active);
+    const introActive = Boolean(st.introFlyover && st.introFlyover.active);
+    guideArrowGroup.visible = Boolean(nextGuidePos && !isEffSenior && !dialogOpen && !introActive);
+    if (guideArrowGroup.visible && nextGuidePos) {
+      const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
+      guideArrowGroup.rotation.y = Math.atan2(nextGuidePos.x - playerPos.x, nextGuidePos.z - playerPos.z) - baseFacing;
+    }
   }
 }
 
@@ -5574,8 +5671,12 @@ function buildMiracleMainStage3Cross() {
 
   // 스테이지 3은 항상 기본 시점 카메라로 고정 진행!
   window.globalCameraViewMode = 'default';
-  const camLbl3 = document.getElementById('global-camera-view-label');
-  if (camLbl3) camLbl3.textContent = '기본';
+  if (typeof window.syncGlobalCameraViewButtonUI === 'function') {
+    window.syncGlobalCameraViewButtonUI('default');
+  } else {
+    const camLbl3 = document.getElementById('global-camera-view-label');
+    if (camLbl3) camLbl3.textContent = '기본';
+  }
 
   playerPos.set(0, 0, 29.5);
   lastGroundedY = 0;
@@ -5615,6 +5716,7 @@ const _ep4StagesOrigMoveLock = window.isPlayerMovementLocked;
 window.isPlayerMovementLocked = function () {
   const prev = (typeof _ep4StagesOrigMoveLock === 'function') ? _ep4StagesOrigMoveLock() : false;
   const stage3Lock = (
+    (typeof currentEpisode === 'undefined' || currentEpisode === 'miracle') &&
     miracleSubMode === 'main3_cross' &&
     miracleActiveMiniState &&
     (
@@ -5683,9 +5785,22 @@ function openMiracleStage3CrossFailModal() {
   syncMiracleStage3JumpBtnState(false);
   isPlaying = false;
   isTimeAttackActive = false;
-  if (typeof miracleDialogState !== 'undefined' && miracleDialogState.active) {
+  if (typeof setHudMenuOpen === 'function') setHudMenuOpen(false);
+  if (typeof closeUiTutorial === 'function') closeUiTutorial(false);
+  if (typeof hideMissionGuideBubbleImmediately === 'function') hideMissionGuideBubbleImmediately();
+  if (typeof window.closeMiracleDialogOverlay === 'function') {
+    window.closeMiracleDialogOverlay();
+  } else {
+    const ov = document.getElementById('miracle-dialog-overlay');
+    if (ov) {
+      ov.classList.add('hidden');
+      ov.classList.remove('is-quiz-overlay');
+    }
     const dlg = document.getElementById('miracle-dialog-modal');
     if (dlg) dlg.classList.add('hidden');
+    if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
+  }
+  if (typeof miracleDialogState !== 'undefined' && miracleDialogState) {
     miracleDialogState.active = false;
   }
   playSfx('wrong');
@@ -5702,6 +5817,7 @@ function openMiracleStage3CrossFailModal() {
     rm.classList.remove('hidden');
     rm.classList.add('flex');
   }
+  if (typeof syncOverlayModalBodyClass === 'function') syncOverlayModalBodyClass();
 }
 
 function acceptCarryJesusCross() {
@@ -6743,9 +6859,17 @@ function updateMiracleMainStage3Frame(dt, now) {
     applyStage3GroundClearance(st, dt, { allowDrop: isGrounded, includeBodyAndCross: false, dropDamp: 18 });
   }
 
-  if (nextGuidePos && guideArrowGroup && guideArrowGroup.visible) {
-    const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
-    guideArrowGroup.rotation.y = Math.atan2(nextGuidePos.x - playerPos.x, nextGuidePos.z - playerPos.z) - baseFacing;
+  if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) {
+    const isEffSenior = (typeof isEffectiveSeniorMode === 'function')
+      ? isEffectiveSeniorMode(currentEpisode, currentMode)
+      : (currentMode === 'senior' || currentMode === 'timeattack');
+    const dialogOpen = (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active);
+    const introActive = Boolean(st.introFlyover && st.introFlyover.active);
+    guideArrowGroup.visible = Boolean(nextGuidePos && !isEffSenior && !dialogOpen && !introActive);
+    if (guideArrowGroup.visible && nextGuidePos) {
+      const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
+      guideArrowGroup.rotation.y = Math.atan2(nextGuidePos.x - playerPos.x, nextGuidePos.z - playerPos.z) - baseFacing;
+    }
   }
 }
 // =========================================================================
@@ -7337,11 +7461,15 @@ function updateMiracleMainStage4Frame(dt, now) {
           df.style.opacity = '0.55';
           setTimeout(() => { df.style.opacity = '0'; }, 260);
         }
-        playerPos.set(0, 0, 38.5);
+        playerPos.set(0, 0, 40.0);
         lastGroundedY = 0;
         playerVelY = 0;
         if (playerGroup) playerGroup.position.copy(playerPos);
         if (typeof snapCameraToPlayer === 'function') snapCameraToPlayer();
+        if (st.romanHintNpc) {
+          st.romanHintNpc.warned = true;
+          st.romanHintNpc.lastWarnAt = now;
+        }
         showToast('🚨 로마 병사에게 들켰어요! 집 사이 골목길 뒤로 숨어서 병사의 시야를 피해 이동해 보세요!');
       }
     });
@@ -7414,9 +7542,17 @@ function updateMiracleMainStage4Frame(dt, now) {
     }
   }
 
-  if (nextGuidePos && guideArrowGroup && guideArrowGroup.visible) {
-    const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
-    guideArrowGroup.rotation.y = Math.atan2(nextGuidePos.x - playerPos.x, nextGuidePos.z - playerPos.z) - baseFacing;
+  if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) {
+    const isEffSenior = (typeof isEffectiveSeniorMode === 'function')
+      ? isEffectiveSeniorMode(currentEpisode, currentMode)
+      : (currentMode === 'senior' || currentMode === 'timeattack');
+    const dialogOpen = (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active);
+    const introActive = Boolean(st.introFlyover && st.introFlyover.active);
+    guideArrowGroup.visible = Boolean(nextGuidePos && !isEffSenior && !dialogOpen && !introActive);
+    if (guideArrowGroup.visible && nextGuidePos) {
+      const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
+      guideArrowGroup.rotation.y = Math.atan2(nextGuidePos.x - playerPos.x, nextGuidePos.z - playerPos.z) - baseFacing;
+    }
   }
 }
 
@@ -7454,7 +7590,7 @@ function buildMiracleEndingWorld() {
   currentMapRectBounds = { minX: -24, maxX: 24, minZ: -24, maxZ: 24 };
 
   // 감람산 3D 언덕 지형 (220x220 확장 · 정상 고원 y≈12m에서 사방 아래쪽 골짜기로 부드럽게 하강)
-  const ascHeightFn = (vx, vz) => getMiracleGroundHeight(vx, vz, 4);
+  const ascHeightFn = (vx, vz) => getMiracleAscensionTerrainHeight(vx, vz);
   const cAscTop    = new THREE.Color('#739441');
   const cAscOlive  = new THREE.Color('#8ea854');
   const cAscMeadow = new THREE.Color('#b6b968');
@@ -7486,13 +7622,14 @@ function buildMiracleEndingWorld() {
     );
   }
 
-  const summitPadY = getMiracleGroundHeight(0, -8, 4);
+  const summitPadY = getMiracleAscensionTerrainHeight(0, -8);
+  const summitPadTopY = summitPadY + 0.295;
   const summitPad = createLowPolyMesh(new THREE.CylinderGeometry(7.5, 8.5, 0.35, 16), '#f5e6c8', 0, summitPadY + 0.12, -8);
   worldGroup.add(summitPad);
 
   // 언덕 아래 기드론 골짜기 예루살렘 성전 원경
   if (typeof buildStageJerusalemTemple === 'function') {
-    const templeGroundY = getMiracleGroundHeight(-74, -10, 4);
+    const templeGroundY = getMiracleAscensionTerrainHeight(-74, -10);
     buildStageJerusalemTemple(-74, templeGroundY - 0.55, -10, 0.92, Math.PI / 2, false);
   }
 
@@ -7750,25 +7887,35 @@ function buildMiracleEndingWorld() {
   }
 
   const ringY = getMiracleGroundHeight(0, -5.0, 4);
+  const ringTopY = Math.max(ringY, summitPadTopY) + 0.06;
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(1.8, 2.5, 28),
     new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.set(0, ringY + 0.12, -5.0);
+  ring.position.set(0, ringTopY, -5.0);
+  ring.renderOrder = 2;
   worldGroup.add(ring);
 
+  const canEarnNewClassCert = Boolean(
+    isPostAscension &&
+    typeof canShowCertificateForCurrentRun === 'function' &&
+    canShowCertificateForCurrentRun() &&
+    (typeof certShownInCurrentRun === 'undefined' || !certShownInCurrentRun)
+  );
   const ascLbl = createWorldLabel(
     isPostAscension
-      ? '☁️ 예수님 승천의 자리 (다가가면 이동 메뉴가 열려요!)'
+      ? (canEarnNewClassCert
+        ? '🏅 감람산 승천의 자리 (다가가면 새 반 완주 인증서를 받아요!)'
+        : '☁️ 예수님 승천의 자리 (다가가면 이동 메뉴가 열려요!)')
       : '👑 감람산 승천 언덕 (예수님께 다가가 승천하는 모습 보기!)'
   );
   ascLbl.style.opacity = '0';
 
   const spotObj = {
     type: 'mount_olives_ascension',
-    pos: new THREE.Vector3(0, ringY + 0.8, -5.0),
-    jesusPos: new THREE.Vector3(0, jesusBaseY + 0.8, -8.5),
+    pos: new THREE.Vector3(0, ringTopY + 0.75, -5.0),
+    jesusPos: isPostAscension ? null : new THREE.Vector3(0, jesusBaseY + 0.8, -8.5),
     spotRing: ring,
     label: ascLbl,
     triggered: false
@@ -7813,9 +7960,17 @@ function buildMiracleEndingWorld() {
 function triggerMiracleAscensionSequence() {
   if (miracleAscensionState.active) return;
   const sp = miracleAscensionState.spotObj;
-  // 이미 승천을 본 뒤 다시 승천 장소로 온 경우 → [오픈월드로 돌아가기 / 월드맵으로 이동하기 / 엔딩 세상 계속 둘러보기] 메뉴 출력!
+  // 이미 승천을 본 뒤 다시 승천 장소로 온 경우 → 미발급 반 인증서 우선 발급, 이미 있으면 이동 메뉴 출력!
   if (miracleAscensionState.modalShown || (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen)) {
-    if (typeof showEndingWorldMapChoiceModal === 'function') {
+    if (
+      typeof canShowCertificateForCurrentRun === 'function' &&
+      canShowCertificateForCurrentRun() &&
+      (typeof certShownInCurrentRun === 'undefined' || !certShownInCurrentRun) &&
+      typeof showEndingCertificate === 'function'
+    ) {
+      showEndingCertificate();
+      if (sp && sp.label) sp.label.innerHTML = '☁️ 예수님 승천의 자리 (다가가면 이동 메뉴가 열려요!)';
+    } else if (typeof showEndingWorldMapChoiceModal === 'function') {
       showEndingWorldMapChoiceModal();
     } else if (typeof showEndingCertificate === 'function') {
       showEndingCertificate();
@@ -7823,6 +7978,18 @@ function triggerMiracleAscensionSequence() {
     return;
   }
 
+  if (typeof window !== 'undefined' && window.globalCameraViewMode === 'fps') {
+    if (typeof window.setGlobalCameraViewMode === 'function') {
+      window.setGlobalCameraViewMode('default');
+    } else {
+      window.globalCameraViewMode = 'default';
+      if (typeof window.setPlayerMeshVisibilityForCamera === 'function') {
+        window.setPlayerMeshVisibilityForCamera(false);
+      }
+    }
+  } else if (typeof window !== 'undefined' && typeof window.setPlayerMeshVisibilityForCamera === 'function') {
+    window.setPlayerMeshVisibilityForCamera(false);
+  }
   miracleAscensionState.active = true;
   miracleAscensionState.timer = 0;
   miracleAscensionState.angelsStarted = false;
@@ -8083,6 +8250,7 @@ function updateMiracleEndingFrame(dt, now) {
       if (bf) bf.style.opacity = '0';
       if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
       st.active = false;
+      if (st.spotObj) st.spotObj.jesusPos = null;
       if (st.jesusCloudGroup) st.jesusCloudGroup.visible = false;
       if (st.angelL) st.angelL.visible = false;
       if (st.angelR) st.angelR.visible = false;
@@ -8234,6 +8402,31 @@ function setEp4PlayerScaledPose(scaleYMult = 1.0, scaleXZMult = 1.0) {
   playerGroup.scale.set(bx * scaleXZMult, by * scaleYMult, bz * scaleXZMult);
 }
 
+function clearMiracleStageTimersAndFades() {
+  if (_s1BeachTransTimer) { clearTimeout(_s1BeachTransTimer); _s1BeachTransTimer = null; }
+  if (_s1BeachFadeTimer) { clearTimeout(_s1BeachFadeTimer); _s1BeachFadeTimer = null; }
+  if (_s1WhiteOutFadeTimer) { clearTimeout(_s1WhiteOutFadeTimer); _s1WhiteOutFadeTimer = null; }
+  if (typeof miracleActiveMiniState !== 'undefined' && miracleActiveMiniState) {
+    if (miracleActiveMiniState._beachTransitionTimer) { clearTimeout(miracleActiveMiniState._beachTransitionTimer); miracleActiveMiniState._beachTransitionTimer = null; }
+    if (miracleActiveMiniState._beachFadeTimer) { clearTimeout(miracleActiveMiniState._beachFadeTimer); miracleActiveMiniState._beachFadeTimer = null; }
+    if (miracleActiveMiniState._whiteOutFadeTimer) { clearTimeout(miracleActiveMiniState._whiteOutFadeTimer); miracleActiveMiniState._whiteOutFadeTimer = null; }
+    if (miracleActiveMiniState._narrationAutoTimer) { clearTimeout(miracleActiveMiniState._narrationAutoTimer); miracleActiveMiniState._narrationAutoTimer = null; }
+    miracleActiveMiniState._narrationToken = (miracleActiveMiniState._narrationToken || 0) + 1;
+    miracleActiveMiniState._beachTransitioning = false;
+  }
+  if (typeof miracleAscensionState !== 'undefined' && miracleAscensionState) {
+    miracleAscensionState.active = false;
+    if (miracleAscensionState._endMinTimer) { clearTimeout(miracleAscensionState._endMinTimer); miracleAscensionState._endMinTimer = null; }
+    if (miracleAscensionState._endPostTtsTimer) { clearTimeout(miracleAscensionState._endPostTtsTimer); miracleAscensionState._endPostTtsTimer = null; }
+    if (miracleAscensionState._endMaxTimer) { clearTimeout(miracleAscensionState._endMaxTimer); miracleAscensionState._endMaxTimer = null; }
+    if (miracleAscensionState._endPollTimer) { clearInterval(miracleAscensionState._endPollTimer); miracleAscensionState._endPollTimer = null; }
+  }
+  const wf = document.getElementById('white-fade');
+  const bf = document.getElementById('black-fade');
+  if (wf) wf.style.opacity = '0';
+  if (bf) bf.style.opacity = '0';
+}
+
 REGISTER_EPISODE('miracle', {
   locked: false,
   avatarIcon: '🕊️',
@@ -8270,14 +8463,30 @@ REGISTER_EPISODE('miracle', {
     stopMiracleStage1TTS();
     if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
     if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
+    clearMiracleStageTimersAndFades();
+    if (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI) MiracleGuideUI.suppressedDuringIntro = false;
     hideAllMiracleCustomUI();
+    if (typeof window.restoreCoreDirLightDefaults === 'function') window.restoreCoreDirLightDefaults();
+    miracleSubMode = 'openworld';
+    miracleActiveMiniState = {};
+    miracleActiveMinigameId = null;
+    if (typeof miracleActiveFieldEvent !== 'undefined') miracleActiveFieldEvent = null;
+    miracleStageCutscene.active = false;
+    _isEnteringMiracleStage = false;
   },
   clearState: function () {
     stopMiracleStage1TTS();
     if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
     if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
+    clearMiracleStageTimersAndFades();
+    if (typeof currentEpisode !== 'undefined' && currentEpisode !== 'miracle' && typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI) {
+      MiracleGuideUI.suppressedDuringIntro = false;
+    }
     hideAllMiracleCustomUI();
     clearMiracleFieldEventObjects();
+    miracleSubMode = 'openworld';
+    miracleActiveMiniState = {};
+    miracleActiveMinigameId = null;
     miracleStageSpots = [];
     miracleEventSpots = [];
     miracleRumorNpcs = [];
@@ -8291,15 +8500,6 @@ REGISTER_EPISODE('miracle', {
     window.miracleWorldTreePositions = [];
     window.miracleZacchaeusGroveTrees = [];
     miracleStageCutscene.active = false;
-    if (typeof miracleAscensionState !== 'undefined' && miracleAscensionState) {
-      miracleAscensionState.active = false;
-      if (miracleAscensionState._endMinTimer) { clearTimeout(miracleAscensionState._endMinTimer); miracleAscensionState._endMinTimer = null; }
-      if (miracleAscensionState._endPostTtsTimer) { clearTimeout(miracleAscensionState._endPostTtsTimer); miracleAscensionState._endPostTtsTimer = null; }
-      if (miracleAscensionState._endMaxTimer) { clearTimeout(miracleAscensionState._endMaxTimer); miracleAscensionState._endMaxTimer = null; }
-      if (miracleAscensionState._endPollTimer) { clearInterval(miracleAscensionState._endPollTimer); miracleAscensionState._endPollTimer = null; }
-    }
-    const bf = document.getElementById('black-fade');
-    if (bf) bf.style.opacity = '0';
     _isEnteringMiracleStage = false;
     window.__ep4SkipArmAnimThisFrame = false;
     window.__ep4SkipLegAnimThisFrame = false;

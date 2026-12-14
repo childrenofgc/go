@@ -2078,12 +2078,20 @@ function doPost(e) {
       grid.innerHTML = EPISODES.map(ep => {
         const stageItems = (ep.key === 'miracle')
           ? EP4_MIRACLE_STAGES
-          : [
-              { stage: 1, sub: '', label: '스테이지 1' },
-              { stage: 2, sub: '', label: '스테이지 2' },
-              { stage: 3, sub: '', label: '스테이지 3' },
-              { stage: 4, sub: '', label: '🏆엔딩', isEnding: true }
-            ];
+          : (ep.key === 'noah'
+            ? [
+                { stage: 1, sub: '', label: '스테이지 1' },
+                { stage: 2, sub: '', label: '스테이지 2' },
+                { stage: 3, sub: '', label: '스테이지 3' },
+                { stage: 4, sub: '', label: '🏆엔딩', isEnding: true },
+                { stage: 5, sub: 'hidden', label: '✨ 숨겨진', isHidden: true }
+              ]
+            : [
+                { stage: 1, sub: '', label: '스테이지 1' },
+                { stage: 2, sub: '', label: '스테이지 2' },
+                { stage: 3, sub: '', label: '스테이지 3' },
+                { stage: 4, sub: '', label: '🏆엔딩', isEnding: true }
+              ]);
         return `
         <div class="bg-slate-900/90 border-2 ${ep.color} rounded-xl p-4 space-y-3">
           <h3 class="font-jua text-base text-white">${ep.title}</h3>
@@ -2094,7 +2102,7 @@ function doPost(e) {
                 <div class="flex flex-wrap gap-1 flex-1 justify-end">
                   ${stageItems.map(item => `
                     <button type="button" onclick="jumpToStage('${ep.key}', '${m.key}', ${item.stage}, '${item.sub || ''}')"
-                      class="mc-btn px-2 py-1 rounded-lg ${item.isEnding ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : (item.sub === 'openworld' ? 'bg-sky-400 hover:bg-sky-300 text-slate-950' : ep.btnBg)} font-jua text-xs">
+                      class="mc-btn px-2 py-1 rounded-lg ${item.isHidden ? 'bg-violet-500 hover:bg-violet-400 text-white' : (item.isEnding ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : (item.sub === 'openworld' ? 'bg-sky-400 hover:bg-sky-300 text-slate-950' : ep.btnBg))} font-jua text-xs">
                       ${item.label}
                     </button>
                   `).join('')}

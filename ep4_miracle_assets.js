@@ -125,9 +125,25 @@ function buildMiracleShadowCullCache() {
     });
 
     if (shadowMeshes.length > 0) {
+      let bounds = null;
+      if (typeof THREE !== 'undefined' && typeof THREE.Box3 === 'function') {
+        try {
+          if (typeof rootObj.updateWorldMatrix === 'function') rootObj.updateWorldMatrix(true, true);
+          const box = new THREE.Box3().setFromObject(rootObj);
+          if (
+            box && box.min && box.max &&
+            Number.isFinite(box.min.x) && Number.isFinite(box.max.x) &&
+            Number.isFinite(box.min.z) && Number.isFinite(box.max.z) &&
+            box.min.x <= box.max.x && box.min.z <= box.max.z
+          ) {
+            bounds = { minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z };
+          }
+        } catch (e) {}
+      }
       miracleSunSystem.cullEntries.push({
         root: rootObj,
         meshes: shadowMeshes,
+        bounds,
         active: true
       });
     }
@@ -146,9 +162,16 @@ function updateMiracleShadowDistanceCulling(focusX, focusZ) {
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
     if (!entry.root || !entry.root.parent) continue;
-    const rx = entry.root.position.x;
-    const rz = entry.root.position.z;
-    const shouldCast = Math.hypot(rx - focusX, rz - focusZ) <= maxShadowDist;
+    let dist;
+    if (entry.bounds) {
+      const b = entry.bounds;
+      const cx = Math.max(b.minX, Math.min(b.maxX, focusX));
+      const cz = Math.max(b.minZ, Math.min(b.maxZ, focusZ));
+      dist = Math.hypot(cx - focusX, cz - focusZ);
+    } else {
+      dist = Math.hypot(entry.root.position.x - focusX, entry.root.position.z - focusZ);
+    }
+    const shouldCast = dist <= maxShadowDist;
 
     if (entry.active !== shouldCast) {
       entry.active = shouldCast;
@@ -194,6 +217,9 @@ function setupMiracleDynamicSunAndShadows() {
     dirLight = new THREE.DirectionalLight(0xfff8dc, 0.88);
     scene.add(dirLight);
   }
+  if (!window.coreDirLight) {
+    window.coreDirLight = dirLight;
+  }
 
   dirLight.color.setHex(0xfff8dc);
   dirLight.intensity = 0.88;
@@ -216,9 +242,12 @@ function setupMiracleDynamicSunAndShadows() {
   dirLight.shadow.camera.right = d;
   dirLight.shadow.camera.top = d;
   dirLight.shadow.camera.bottom = -d;
-  dirLight.shadow.bias = -0.00025;
+  dirLight.shadow.bias = -0.00035;
   if (dirLight.shadow.normalBias !== undefined) {
-    dirLight.shadow.normalBias = 0.020;
+    dirLight.shadow.normalBias = 0.025;
+  }
+  if (typeof window !== 'undefined' && window.GamePerfManager && typeof window.GamePerfManager.syncShadowBias === 'function') {
+    window.GamePerfManager.syncShadowBias(dirLight);
   }
   dirLight.shadow.camera.updateProjectionMatrix();
 
@@ -311,17 +340,12 @@ function setupMiracleDynamicSunAndShadows() {
     miracleSunSystem.sunRaysGroup = null;
     miracleSunSystem.flareGroup = flareGrp;
   }
+
+  // 생성 직후 0프레임·오프닝 조망 화면에서도 태양이 원점(0,0,0)이 아닌 원거리 하늘에 배치되도록 즉시 갱신
+  positionMiracleSunVisualAndLight(0, 0, 0);
 }
 
-function updateMiracleDynamicSun(dt, now) {
-  if (!miracleSunSystem.light) {
-    setupMiracleDynamicSunAndShadows();
-  }
-  const light = miracleSunSystem.light;
-  if (!light) return;
-
-  // 1) 태양이 3분 주기로 부드럽게 궤도 이동 (그림자 고도는 36°~46°로 선명하게 유지, 하늘 태양은 시야에 잘 잡히는 황금빛 지평선 고도 16°~23°에 배치!)
-  miracleSunSystem.angle += dt * miracleSunSystem.angularSpeed;
+function positionMiracleSunVisualAndLight(focusX = 0, focusY = 0, focusZ = 0) {
   const azim = Math.sin(miracleSunSystem.angle) * 1.18;
   const elevShadow = 0.64 + Math.cos(miracleSunSystem.angle * 2.0) * 0.12;
   const elevVisual = 0.28 + Math.cos(miracleSunSystem.angle * 2.0) * 0.06;
@@ -336,17 +360,15 @@ function updateMiracleDynamicSun(dt, now) {
   const visY = Math.sin(elevVisual) * visDist;
   const visZ = Math.cos(azim) * Math.cos(elevVisual) * visDist * 0.78 + 24.0;
 
-  // 2) 플레이어 주변으로 그림자 타깃 추적
-  const focusX = playerPos ? playerPos.x : 0;
-  const focusY = playerPos ? playerPos.y : 0;
-  const focusZ = playerPos ? playerPos.z : 0;
-
-  light.position.set(focusX + offsetX, focusY + offsetY, focusZ + offsetZ);
+  if (miracleSunSystem.light) {
+    miracleSunSystem.light.position.set(focusX + offsetX, focusY + offsetY, focusZ + offsetZ);
+  }
   if (miracleSunSystem.lightTarget) {
     miracleSunSystem.lightTarget.position.set(focusX, focusY, focusZ);
-    miracleSunSystem.lightTarget.updateMatrixWorld();
+    if (typeof miracleSunSystem.lightTarget.updateMatrixWorld === 'function') {
+      miracleSunSystem.lightTarget.updateMatrixWorld();
+    }
   }
-
   if (miracleSunSystem.sunVisualGroup) {
     miracleSunSystem.sunVisualGroup.position.set(
       focusX + visX,
@@ -354,9 +376,30 @@ function updateMiracleDynamicSun(dt, now) {
       focusZ + visZ
     );
     // 태양 본체(중앙 밝음·외곽 진함)와 2단계 다각형 빛무리가 항상 카메라를 정면 주시!
-    if (camera) {
+    if (typeof camera !== 'undefined' && camera && typeof miracleSunSystem.sunVisualGroup.lookAt === 'function') {
       miracleSunSystem.sunVisualGroup.lookAt(camera.position);
     }
+  }
+}
+window.positionMiracleSunVisualAndLight = positionMiracleSunVisualAndLight;
+
+function updateMiracleDynamicSun(dt, now) {
+  if (!miracleSunSystem.light) {
+    setupMiracleDynamicSunAndShadows();
+  }
+  const light = miracleSunSystem.light;
+  if (!light) return;
+
+  // 1) 태양이 3분 주기로 부드럽게 궤도 이동 (그림자 고도는 36°~46°로 선명하게 유지, 하늘 태양은 시야에 잘 잡히는 황금빛 지평선 고도 16°~23°에 배치!)
+  miracleSunSystem.angle += dt * miracleSunSystem.angularSpeed;
+
+  // 2) 플레이어 주변으로 그림자 타깃 및 태양 위치 추적
+  const focusX = playerPos ? playerPos.x : 0;
+  const focusY = playerPos ? playerPos.y : 0;
+  const focusZ = playerPos ? playerPos.z : 0;
+
+  positionMiracleSunVisualAndLight(focusX, focusY, focusZ);
+  if (miracleSunSystem.sunVisualGroup) {
     updateMiracleSunScreenFlare(now);
   }
 
@@ -8483,6 +8526,7 @@ function getWovenStrawMatMaterial() {
   if ('colorSpace' in tex && THREE.SRGBColorSpace) {
     tex.colorSpace = THREE.SRGBColorSpace;
   }
+  tex.userData = Object.assign({}, tex.userData, { _cached: true });
   _wovenStrawMatMaterial = new THREE.MeshStandardMaterial({
     map: tex,
     roughness: 0.92,
@@ -8490,6 +8534,7 @@ function getWovenStrawMatMaterial() {
     emissive: '#c8a66e',
     emissiveIntensity: 0.14
   });
+  _wovenStrawMatMaterial.userData = Object.assign({}, _wovenStrawMatMaterial.userData, { _cached: true });
   return _wovenStrawMatMaterial;
 }
 
@@ -8667,7 +8712,7 @@ class CharacterAnimator {
   }
 
   reset() {
-    this.weights = { idle: 1, walk: 0, jump: 0, land: 0, chop: 0, climb: 0 };
+    this.weights = { idle: 1, walk: 0, jump: 0, land: 0, chop: 0, climb: 0, ladderHammer: 0 };
     this.idlePhase = 0;
     this.walkPhase = 0;
     this.climbPhase = 0;
@@ -8718,6 +8763,7 @@ class CharacterAnimator {
     const isClimbing = Boolean(state.isClimbing);
     const climbVel = Number(state.climbVel) || 0;
     const isChopping = Boolean(state.isChopping && !isClimbing);
+    const isLadderHammering = Boolean(state.isLadderHammering && isClimbing);
     const hasLongSash = Boolean(limbs.hasLongSash);
 
     // 1) 착지 반동, 감정표현 타이머 & 선회 각속도 추적
@@ -8764,6 +8810,7 @@ class CharacterAnimator {
     this.weights.walk = THREE.MathUtils.damp(this.weights.walk, targetWalk, targetWalk > this.weights.walk ? 13 : 11, dt);
     this.weights.idle = THREE.MathUtils.damp(this.weights.idle, targetIdle, 10, dt);
     this.weights.chop = THREE.MathUtils.damp(this.weights.chop, targetChop, isChopping ? 22 : 12, dt);
+    this.weights.ladderHammer = THREE.MathUtils.damp(this.weights.ladderHammer || 0, isLadderHammering ? 1 : 0, isLadderHammering ? 24 : 14, dt);
 
     const wSum = (this.weights.idle + this.weights.walk + this.weights.jump + this.weights.land + this.weights.climb) || 1;
     const wIdle = this.weights.idle / wSum;
@@ -8772,6 +8819,7 @@ class CharacterAnimator {
     const wLand = this.weights.land / wSum;
     const wClimb = this.weights.climb / wSum;
     const wChop = this.weights.chop;
+    const wLadderHammer = this.weights.ladderHammer || 0;
 
     // 4) 위상 진행 (Idle 호흡 & 속도 연동 보폭 & 사다리 수직 이동 위상)
     this.idlePhase += dt * 2.3;
@@ -8968,6 +9016,37 @@ class CharacterAnimator {
       target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, chTorsoPitch, wChop);
       target.lKneeX = THREE.MathUtils.lerp(target.lKneeX, 0.24, wChop * 0.7);
       target.rKneeX = THREE.MathUtils.lerp(target.rKneeX, 0.24, wChop * 0.7);
+    } else if (wLadderHammer > 0.02) {
+      // [Ladder Hammer] 사다리에서 오른손과 양발을 고정한 채 왼손으로 방주 벽면을 두드리는 한손 망치질
+      const chopDur = Math.max(0.1, Number(state.chopDuration) || 0.35);
+      const chopProg = (typeof state.chopTimer === 'number')
+        ? THREE.MathUtils.clamp(1 - (state.chopTimer / chopDur), 0, 1)
+        : (Math.sin(tSec * 16.0) * 0.5 + 0.5);
+      let lhArmX, lhElbowX, lhWristX, lhTorsoYaw;
+      if (chopProg < 0.28) {
+        const u = chopProg / 0.28;
+        lhArmX = THREE.MathUtils.lerp(-1.15, -2.35, u);
+        lhElbowX = THREE.MathUtils.lerp(-0.45, -1.05, u);
+        lhWristX = THREE.MathUtils.lerp(0.0, -0.35, u);
+        lhTorsoYaw = THREE.MathUtils.lerp(0.0, 0.14, u);
+      } else if (chopProg < 0.64) {
+        const u = (chopProg - 0.28) / 0.36;
+        lhArmX = THREE.MathUtils.lerp(-2.35, -0.78, u);
+        lhElbowX = THREE.MathUtils.lerp(-1.05, -0.22, u);
+        lhWristX = THREE.MathUtils.lerp(-0.35, 0.42, u);
+        lhTorsoYaw = THREE.MathUtils.lerp(0.14, -0.14, u);
+      } else {
+        const u = (chopProg - 0.64) / 0.36;
+        lhArmX = THREE.MathUtils.lerp(-0.78, -1.35, u);
+        lhElbowX = THREE.MathUtils.lerp(-0.22, -0.55, u);
+        lhWristX = THREE.MathUtils.lerp(0.42, 0.0, u);
+        lhTorsoYaw = THREE.MathUtils.lerp(-0.14, 0.0, u);
+      }
+      target.lArmX = THREE.MathUtils.lerp(target.lArmX, lhArmX, wLadderHammer);
+      target.lArmZ = THREE.MathUtils.lerp(target.lArmZ, -0.22, wLadderHammer);
+      target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, lhElbowX, wLadderHammer);
+      target.lWristX = THREE.MathUtils.lerp(target.lWristX, lhWristX, wLadderHammer);
+      target.torsoYaw = THREE.MathUtils.lerp(target.torsoYaw, lhTorsoYaw, wLadderHammer);
     } else if (this.emoteTimer > 0 && this.emoteKind && !state.skipArms) {
       // [Emote] 멀티플레이 5종 감정표현 전신 제스처 블렌딩
       const fade = Math.min(1, this.emoteTimer * 2.5, (this.emoteDuration - this.emoteTimer) * 4.0);
@@ -9869,6 +9948,18 @@ function getRomanCaligaSandalGeo() {
   return finalGeo;
 }
 
+let _romanPterugesStripGeo = null;
+function getRomanPterugesStripGeo() {
+  if (_romanPterugesStripGeo) return _romanPterugesStripGeo;
+  const stripGeo = new THREE.CylinderGeometry(0.032, 0.024, 0.25, 5);
+  stripGeo.scale(1.1, 1.0, 0.42);
+  const nonIdx = stripGeo.toNonIndexed();
+  if (nonIdx !== stripGeo && typeof stripGeo.dispose === 'function') stripGeo.dispose();
+  if (typeof nonIdx.computeVertexNormals === 'function') nonIdx.computeVertexNormals();
+  _romanPterugesStripGeo = markCachedGeo(nonIdx);
+  return _romanPterugesStripGeo;
+}
+
 const ROMAN_SOLDIER_VARIANTS = [
   {
     skin: '#efcaa6', hair: '#2e1d12', brow: '#2e1d12',
@@ -9941,10 +10032,7 @@ window.createRomanSoldierMesh = function (variantIdx = 0) {
   buckle.scale.set(1.15, 0.88, 0.45);
 
   const pterugesGrp = new THREE.Group();
-  const stripGeo = new THREE.CylinderGeometry(0.032, 0.024, 0.25, 5);
-  stripGeo.scale(1.1, 1.0, 0.42);
-  const stripNonIdx = markCachedGeo(stripGeo.toNonIndexed());
-  stripNonIdx.computeVertexNormals();
+  const stripNonIdx = getRomanPterugesStripGeo();
   for (let i = 0; i < 8; i++) {
     const phi = -Math.PI * 0.82 + (i / 7) * Math.PI * 1.64;
     const sx = Math.sin(phi) * 0.265;
@@ -11451,11 +11539,14 @@ window.addLowPolyCactusAndScrub = function (x, z, scale = 1.0) {
         ctx.stroke(); bctx.stroke();
       }
       const tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true;
+      tex.userData = Object.assign({}, tex.userData, { _cached: true });
       const bumpTex = new THREE.CanvasTexture(bcv); bumpTex.wrapS = THREE.RepeatWrapping; bumpTex.wrapT = THREE.RepeatWrapping; bumpTex.needsUpdate = true;
+      bumpTex.userData = Object.assign({}, bumpTex.userData, { _cached: true });
       _rawLimestoneStoneMat = new THREE.MeshPhongMaterial({ map: tex, bumpMap: bumpTex, bumpScale: 0.14, vertexColors: true, flatShading: true, shininess: 2, specular: 0x111111 });
     } else {
       _rawLimestoneStoneMat = new THREE.MeshPhongMaterial({ color: '#e6d8be', vertexColors: true, flatShading: true, shininess: 0, specular: 0x000000 });
     }
+    _rawLimestoneStoneMat.userData = Object.assign({}, _rawLimestoneStoneMat.userData, { _cached: true });
     return _rawLimestoneStoneMat;
   }
 
@@ -11667,10 +11758,12 @@ window.addLowPolyCactusAndScrub = function (x, z, scale = 1.0) {
       for (let i = 0; i < 256; i += 8) { ctx.fillStyle = (i % 16 === 0) ? t.warp : t.weft; ctx.globalAlpha = 0.34; ctx.fillRect(i, 0, 3, 256); ctx.fillRect(0, i, 256, 3); }
       ctx.globalAlpha = 1.0;
       const tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); tex.needsUpdate = true;
+      tex.userData = Object.assign({}, tex.userData, { _cached: true });
       mat = new THREE.MeshPhongMaterial({ map: tex, side: THREE.DoubleSide, flatShading: true, shininess: 0, specular: 0x000000 });
     } else {
       mat = new THREE.MeshPhongMaterial({ color: t.base, side: THREE.DoubleSide, flatShading: true, shininess: 0 });
     }
+    mat.userData = Object.assign({}, mat.userData, { _cached: true });
     _burlapMatCache[key] = mat;
     return mat;
   }
@@ -11727,7 +11820,9 @@ window.addLowPolyCactusAndScrub = function (x, z, scale = 1.0) {
         ctx.fillStyle = '#38bdf8'; ctx.fillRect(-10, -56, 20, 12);
       }
       ctx.restore();
-      const tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true; _emblemTexCache[key] = tex;
+      const tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true;
+      tex.userData = Object.assign({}, tex.userData, { _cached: true });
+      _emblemTexCache[key] = tex;
       return tex;
     } catch (e) { return null; }
   }
@@ -11937,6 +12032,10 @@ window.addLowPolyCactusAndScrub = function (x, z, scale = 1.0) {
     _mergeTexturedStoneGroup(stoneShopGrp, _getRawLimestoneStoneMaterial(), { registerWall: true, castShadow: true, receiveShadow: true, uvScale: 1.65 });
     root.add(stoneShopGrp);
     root.add(staticShop);
+    if (typeof window !== 'undefined' && Array.isArray(window.miracleBuildingBounds)) {
+      const shopBounds = localBoxToWorldPlat(-w * 0.5 - 0.6, w * 0.5 + 0.6, -d * 0.5 - 0.6, d * 0.5 + 0.6, { cx: sx, cz: sz });
+      window.miracleBuildingBounds.push(shopBounds);
+    }
     return { root, npc: keeper, shopId, pos: { x: sx, y: sy, z: sz }, yaw };
   };
 })();
