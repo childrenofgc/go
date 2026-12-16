@@ -21,8 +21,14 @@
 ## 🚀 최신 업데이트 (v1.0.0)
 
 ### [v1.0.0] - 2026-12-05 (`정식 출시`)
-- **✨ 에피소드 1 숨겨진 스테이지 「노아 — 마지막 경고」 이식 반영 (`ep1_noah_hidden.js`, `assets/music/noah_hidden_01~03.mp3`, `core.js`, `ep4_miracle_assets.js`, `index.html`, `admin.html`)**:
+- **🎺 월드맵 신규 오케스트라 모험 BGM · 기적(`miracle01`) MP3 변환 · 노아 히든 스테이지 OGG 변환 & 디바이스별 OGG/MP3 자동 분기 이식 (`core.js`, `ep4_miracle_base.js`, `ep4_miracle_stages.js`, `ep4_multiplayer.js`, `ep1_noah_hidden.js`, `assets/music/`)**:
+  - 반 선택·월드맵 화면에 4/4박자 128 BPM 오케스트라 행진곡 **「출발! 약속의 대륙으로!」**(`worldmap_bgm.ogg` / `worldmap_bgm.mp3`, 127.5초 무이음새 루프 · 0.9초 페이드인 · 제스처 언락 · 음소거/탭 전환 정지·재개 · Web Audio 자동 폴백)를 적용했습니다.
+  - 노아 히든 스테이지 배경음 3종(`noah_hidden_01_sunny`, `noah_hidden_02_solemn`, `noah_hidden_03_rain_peace`)의 `.ogg`(44.1kHz Stereo, libvorbis `-q:a 5`)를 탑재하고, `ep1_noah_hidden.js`에 2단계 포맷 폴백(`.ogg ↔ .mp3` → Web Audio) 및 월드맵 BGM 중복 정지 훅을 연동했습니다.
+  - 공용 `window.pickOptimalBgmSources()` 분기 유틸리티를 이식해 안드로이드(`window.Android` WebView 포함)·PC에서는 저용량·무이음새 `.ogg`를, iPhone/iPad·Safari에서는 `.mp3`를 우선 로드하도록 월드맵·기적 오픈월드(`miracle01.ogg` / `.mp3`)·노아 히든 스테이지(`noah_hidden_01~03`) 모두에 적용했습니다.
+- **✨ 에피소드 1 숨겨진 스테이지 「노아 — 마지막 경고」 이식 반영 (`ep1_noah_hidden.js`, `assets/music/noah_hidden_01~03.mp3`, `core.js`, `ep4_miracle_base.js`, `ep4_miracle_assets.js`, `index.html`, `admin.html`)**:
   - 개발 폴더(`DEV`)의 노아 숨겨진 스테이지 오픈월드(방주 건설·가족 공동 건축·마을 전파·동물 7쌍 탑승·홍수 비 연출·엔딩 카드·전용 MP3 배경음 3종·사다리 한손 망치질·그림자/깜박임 안정화) 및 관리자 `✨ 숨겨진` 직행 버튼을 `v1.0.0` 배포 폴더에 통합했습니다.
+  - **화자별 소프트 애니멀리즈 + 1:1 동기화 타이핑 적용**: 공용 `MiracleAnimaleseTyper`와 `NOAH_HIDDEN_ANIMALESE_PROFILES`(9종)를 이식해 숨겨진 스테이지 전 대사와 엔딩 모달(`#noah-hidden-ending-msg`)을 화자별 포먼트 애니멀리즈 + 글자 타이핑(터치 즉시 완성)으로 통일했습니다(EP4 성우/TTS 대화창 비간섭).
+  - **4단계 문구 정비 & 전 구간 HUD 게이지 바 1:1 연동**: `4단계 · 방주로 돌아가기` / `4단계 · 노아와 이야기 나누기` 문구 정비 및 1단계 재료 수집(`0/6→6/6`)·매 망치질(18타)·4단계 방주 복귀(`0%→100%`·`방주 도착`)·5단계 가족 탑승(`탑승 선택`)까지 왼쪽 게이지 바와 카운터를 실시간 연동했습니다.
 - **🎉 출발! 성경 탐험대! v1.0.0 정식 출시 & 관리자 서버 인증 보안 강화 (`admin.html`, `index.html`, 전체 14개 JS 모듈)**:
   - **관리자 비밀번호 은닉 및 서버 측 세션 토큰 인증 전환**: `admin.html`과 문서 내 평문 비밀번호를 완전히 제거하고 Google Apps Script(`Code.gs`) 스크립트 속성(`ADMIN_PASSWORD`) 기반 서버 검증 + 6시간 유효 임시 세션 토큰(`CacheService`) + 5회 실패 5분 잠금(브루트포스 방어) + `doGet` 무단 전체 조회 차단을 적용했습니다.
   - **공식 버전 `v1.0.0` 일괄 동기화**: `index.html`, `admin.html`, 전체 14개 JS 모듈 및 버전 정보 팝업을 `v1.0.0` 정식 출시 버전으로 통일했습니다.

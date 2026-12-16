@@ -3085,6 +3085,7 @@ window.noahHiddenCutsceneActive = false;
       noahArriveTimer: 0,
       noahReturningToArk: false,
       noahReturnWpIdx: 0,
+      noahReturnStartPos: null,
       cleanedSpotIds: new Set(),
       boardedAnimalKinds: new Set(),
       boardingSpawnStarted: false,
@@ -3158,7 +3159,9 @@ window.noahHiddenCutsceneActive = false;
       return '노아 어르신 곁을 가까이 따라 걸으며 마을 주민 6명에게 함께 소식을 전하고 반응을 들어 보세요!';
     }
     if (hs.phase === 'report_noah') {
-      return '마을 주민 6명에게 모두 소식을 전했어요! 노아 어르신과 함께 북쪽 언덕 방주로 돌아가세요.';
+      return hs.noahReturningToArk
+        ? '마을 주민 6명에게 모두 소식을 전했어요! 노아 어르신과 함께 북쪽 언덕 방주로 돌아가세요.'
+        : '노아 어르신이 방주 앞에 도착했어요! 노아 어르신과 이야기를 나누세요.';
     }
     if (hs.phase === 'final_prep') {
       return '곧 큰 비가 내릴 것 같아요! 방주 주변의 물건 3곳을 깔끔하게 정리해 주세요.';
@@ -3170,6 +3173,28 @@ window.noahHiddenCutsceneActive = false;
       return '비가 내리기 시작했어요! 노아 어르신에게 다가가 방주 갑판 위로 올라갈지 선택하세요.';
     }
     return '비가 내리는 방주 언덕과 갑판 위에서 말씀을 따라 끝까지 순종한 노아의 이야기를 감상해 보세요!';
+  }
+
+  function computeNoahReturnProgressPct() {
+    if (!hs || hs.phase !== 'report_noah') return 100;
+    if (!hs.noahReturningToArk) return 100;
+    const wps = NOAH_RETURN_ARK_WAYPOINTS;
+    if (!wps || !wps.length) return 100;
+    const startX = (hs.noahReturnStartPos && Number.isFinite(hs.noahReturnStartPos.x)) ? hs.noahReturnStartPos.x : 11.6;
+    const startZ = (hs.noahReturnStartPos && Number.isFinite(hs.noahReturnStartPos.z)) ? hs.noahReturnStartPos.z : 42.2;
+    let totalDist = Math.hypot(wps[0][0] - startX, wps[0][1] - startZ);
+    for (let i = 0; i < wps.length - 1; i++) {
+      totalDist += Math.hypot(wps[i + 1][0] - wps[i][0], wps[i + 1][1] - wps[i][1]);
+    }
+    const wpIdx = Math.max(0, Math.min(hs.noahReturnWpIdx || 0, wps.length - 1));
+    const curX = noahNpcObj ? noahNpcObj.x : startX;
+    const curZ = noahNpcObj ? noahNpcObj.z : startZ;
+    let remDist = Math.hypot(wps[wpIdx][0] - curX, wps[wpIdx][1] - curZ);
+    for (let i = wpIdx; i < wps.length - 1; i++) {
+      remDist += Math.hypot(wps[i + 1][0] - wps[i][0], wps[i + 1][1] - wps[i][1]);
+    }
+    if (totalDist <= 0.1) return 100;
+    return Math.max(0, Math.min(99, Math.round(((totalDist - remDist) / totalDist) * 100)));
   }
 
   function updateNoahHiddenHudUI() {
@@ -3185,15 +3210,21 @@ window.noahHiddenCutsceneActive = false;
     const carryEl = document.getElementById('noah-hidden-carry-badge');
 
     const totalDeliv = getTotalDelivered();
-    const arkPct = Math.min(100, Math.round((totalDeliv / 6) * 100));
+    const totalBag = getTotalBagResources();
+    const needHits = Math.max(1, hs.arkHammerHitsPerStep || 3);
+    const totalHitsDone = Math.min(6 * needHits, totalDeliv * needHits + (hs.arkHammerHits || 0));
+    const arkBuildPct = Math.min(100, Math.round((totalHitsDone / (6 * needHits)) * 100));
+    const arkGatherPct = Math.min(100, Math.round((totalBag / 6) * 100));
     const boardedCnt = hs.boardedAnimalKinds ? hs.boardedAnimalKinds.size : 0;
-    let displayPct = arkPct;
+    let displayPct = arkBuildPct;
     if (hs.phase === 'meet_noah') {
       displayPct = 0;
     } else if (hs.phase === 'build_ark') {
-      displayPct = arkPct;
+      displayPct = isArkMaterialsReady() ? arkBuildPct : arkGatherPct;
     } else if (hs.phase === 'warn_village') {
       displayPct = Math.min(100, Math.round((hs.talkedVillagerIds.size / 6) * 100));
+    } else if (hs.phase === 'report_noah') {
+      displayPct = computeNoahReturnProgressPct();
     } else if (hs.phase === 'final_prep') {
       displayPct = Math.min(100, Math.round((hs.cleanedSpotIds.size / 3) * 100));
     } else if (hs.phase === 'animals_boarding') {
@@ -3204,12 +3235,18 @@ window.noahHiddenCutsceneActive = false;
     if (pctEl) pctEl.textContent = `${displayPct}%`;
     if (barEl) barEl.style.width = `${displayPct}%`;
 
+    const buildPhaseLabel = (hs.phase === 'build_ark' && !isArkMaterialsReady())
+      ? '1단계 · 방주 재료 모으기'
+      : '1단계 · 방주 건설';
+    const reportPhaseLabel = (hs.phase === 'report_noah' && !hs.noahReturningToArk)
+      ? '4단계 · 노아와 이야기 나누기'
+      : '4단계 · 방주로 돌아가기';
     const phaseMap = {
       meet_noah: '1단계 · 노아 만나기',
-      build_ark: '1단계 · 방주 건설',
+      build_ark: buildPhaseLabel,
       check_ark_progress: '1단계 · 완공 보고',
       warn_village: '2~3단계 · 마을 전파',
-      report_noah: '4단계 · 노아에게 보고',
+      report_noah: reportPhaseLabel,
       final_prep: '5단계 · 마지막 준비',
       animals_boarding: '5단계 · 동물 한 쌍씩 탑승',
       family_ready: '5단계 · 가족 탑승',
@@ -3235,7 +3272,7 @@ window.noahHiddenCutsceneActive = false;
       } else if (hs.phase === 'report_noah') {
         summaryEl.textContent = hs.noahReturningToArk
           ? '🏔️ 노아 어르신을 따라 북쪽 언덕 방주로 돌아가세요!'
-          : '🏔️ 북쪽 언덕 방주의 노아에게 돌아가 보고하세요.';
+          : '🏔️ 방주 앞에 도착했어요! 노아 어르신에게 다가가 이야기를 나누세요.';
       } else if (hs.phase === 'final_prep') {
         summaryEl.textContent = `🧹 방주 주변 정리: ${hs.cleanedSpotIds.size}/3곳`;
       } else if (hs.phase === 'animals_boarding') {
@@ -3300,9 +3337,12 @@ window.noahHiddenCutsceneActive = false;
       countIcon.textContent = hs.phase === 'warn_village' ? '📢' : (hs.phase === 'final_prep' ? '🧹' : (hs.phase === 'animals_boarding' ? '🐾' : '🛶'));
     }
     if (countText) {
-      if (hs.phase === 'warn_village') countText.textContent = `${hs.talkedVillagerIds.size}/6명`;
+      if (hs.phase === 'build_ark' && !isArkMaterialsReady()) countText.textContent = `${totalBag}/6`;
+      else if (hs.phase === 'warn_village') countText.textContent = `${hs.talkedVillagerIds.size}/6명`;
+      else if (hs.phase === 'report_noah' && !hs.noahReturningToArk) countText.textContent = '방주 도착';
       else if (hs.phase === 'final_prep') countText.textContent = `${hs.cleanedSpotIds.size}/3곳`;
       else if (hs.phase === 'animals_boarding') countText.textContent = `${boardedCnt}/7쌍`;
+      else if (hs.phase === 'family_ready') countText.textContent = '탑승 선택';
       else if (hs.phase === 'free_explore') countText.textContent = '완주 ✨';
       else countText.textContent = `${displayPct}%`;
     }
@@ -4444,15 +4484,36 @@ window.noahHiddenCutsceneActive = false;
   // -----------------------------------------------------------------------
   // 9. 단계별 대화 & 인터랙션 처리
   // -----------------------------------------------------------------------
+  const NOAH_HIDDEN_ANIMALESE_PROFILES = {
+    noah:               { pitch: 0.78, charMs: 36, wave: 'triangle', bright: 2.6, vol: 0.052 },
+    v_curious_boy:      { pitch: 1.34, charMs: 30, wave: 'triangle', bright: 3.6, vol: 0.055 },
+    v_farmer:           { pitch: 0.86, charMs: 35, wave: 'triangle', bright: 2.8, vol: 0.052 },
+    v_well_woman:       { pitch: 1.16, charMs: 33, wave: 'sine',     bright: 3.3, vol: 0.054 },
+    v_mocker_loud:      { pitch: 1.04, charMs: 28, wave: 'triangle', bright: 3.5, vol: 0.056 },
+    v_mocker_smithy:    { pitch: 1.10, charMs: 29, wave: 'triangle', bright: 3.4, vol: 0.054 },
+    v_thoughtful_elder: { pitch: 0.72, charMs: 40, wave: 'sine',     bright: 2.4, vol: 0.050 },
+    ark_info:           { pitch: 1.02, charMs: 32, wave: 'sine',     bright: 3.2, vol: 0.048 },
+    ending:             { pitch: 0.96, charMs: 38, wave: 'sine',     bright: 3.0, vol: 0.050 }
+  };
+
+  function resolveNoahHiddenAnimaleseProfile(opts) {
+    if (opts && opts.animaleseProfile) return opts.animaleseProfile;
+    const srcId = opts && opts.sourceRef && opts.sourceRef.id;
+    if (srcId && NOAH_HIDDEN_ANIMALESE_PROFILES[srcId]) {
+      return NOAH_HIDDEN_ANIMALESE_PROFILES[srcId];
+    }
+    const sp = String((opts && opts.speaker) || '');
+    if (sp.indexOf('방주') !== -1) return NOAH_HIDDEN_ANIMALESE_PROFILES.ark_info;
+    return NOAH_HIDDEN_ANIMALESE_PROFILES.noah;
+  }
+
   function openNoahDialogWithVoice(opts) {
     const safeOpts = Object.assign({}, opts);
-    if (safeOpts.voiceKey) {
-      const ready = window.EP4_VOICE_CONFIG && window.EP4_VOICE_CONFIG.readyKeys && window.EP4_VOICE_CONFIG.readyKeys.has(safeOpts.voiceKey);
-      if (!ready) {
-        safeOpts._plannedVoiceKey = safeOpts.voiceKey;
-        safeOpts.voiceKey = null;
-      }
-    }
+    safeOpts.useAnimalese = true;
+    safeOpts.animaleseProfile = resolveNoahHiddenAnimaleseProfile(safeOpts);
+    safeOpts._plannedVoiceKey = safeOpts.voiceKey || null;
+    safeOpts.voiceKey = null;
+    safeOpts.audioUrl = null;
     if (typeof openMiracleDialog === 'function') {
       openMiracleDialog(safeOpts);
     } else {
@@ -4749,6 +4810,7 @@ window.noahHiddenCutsceneActive = false;
             hs.noahTourState = 'idle';
             hs.noahReturningToArk = true;
             hs.noahReturnWpIdx = 0;
+            hs.noahReturnStartPos = noahNpcObj ? { x: noahNpcObj.x, z: noahNpcObj.z } : { x: 11.6, z: 42.2 };
             if (noahFollowRingMesh) noahFollowRingMesh.visible = false;
             showToast('🌅 마을 사람 모두에게 소식을 전했어요! 노아 어르신과 함께 북쪽 언덕 방주로 돌아가세요!');
             if (typeof updateStageHUD === 'function') updateStageHUD();
@@ -5032,6 +5094,7 @@ window.noahHiddenCutsceneActive = false;
         : (rangeInfo.onLadder
             ? `🪜🔨 사다리 위 방주 망치질 (${hs.arkHammerHits}/${needHits})`
             : `🔨 방주 망치질 (${hs.arkHammerHits}/${needHits})`));
+      updateNoahHiddenHudUI();
     }
   }
 
@@ -5711,18 +5774,18 @@ window.noahHiddenCutsceneActive = false;
     if (typeof window.syncOverlayModalBodyClass === 'function') {
       window.syncOverlayModalBodyClass();
     }
-    if (typeof window.playEp4Voice === 'function') {
-      const endReady = window.EP4_VOICE_CONFIG && window.EP4_VOICE_CONFIG.readyKeys && window.EP4_VOICE_CONFIG.readyKeys.has('ep1h_ending_msg');
-      window.playEp4Voice(
-        endReady ? 'ep1h_ending_msg' : null,
-        '노아는 사람들이 믿지 않아도 하나님의 말씀을 전하고 순종했어요. 우리도 하나님의 말씀을 소중히 여기고 전할 수 있어요.',
-        { slot: '__activeNpcAudio' }
-      );
+    const endMsgEl = document.getElementById('noah-hidden-ending-msg');
+    const endMsgText = '💛 "노아는 사람들이 믿지 않아도 하나님의 말씀을 전하고 순종했어요. 우리도 하나님의 말씀을 소중히 여기고 전할 수 있어요."';
+    if (endMsgEl && window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.start === 'function') {
+      window.MiracleAnimaleseTyper.start(endMsgEl, endMsgText, NOAH_HIDDEN_ANIMALESE_PROFILES.ending);
+    } else if (endMsgEl) {
+      endMsgEl.textContent = endMsgText;
     }
     playSfx('win');
   }
 
   window.closeNoahHiddenEndingToExplore = function () {
+    if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') window.MiracleAnimaleseTyper.stop();
     const modal = document.getElementById('noah-hidden-ending-modal');
     if (modal) {
       modal.classList.add('hidden');
@@ -5758,6 +5821,7 @@ window.noahHiddenCutsceneActive = false;
   };
 
   window.restartNoahHiddenStage = function () {
+    if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') window.MiracleAnimaleseTyper.stop();
     const modal = document.getElementById('noah-hidden-ending-modal');
     if (modal) {
       modal.classList.add('hidden');
@@ -5769,6 +5833,7 @@ window.noahHiddenCutsceneActive = false;
   };
 
   window.exitNoahHiddenToWorldMap = function () {
+    if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') window.MiracleAnimaleseTyper.stop();
     const modal = document.getElementById('noah-hidden-ending-modal');
     if (modal) {
       modal.classList.add('hidden');
@@ -6176,12 +6241,20 @@ window.noahHiddenCutsceneActive = false;
             noahNpcObj.z = nz;
             noahNpcObj.mesh.rotation.y = lerpAngle(noahNpcObj.mesh.rotation.y, Math.atan2(dxR, dzR), dt * 8);
             noahMoving = true;
+            const curRetPct = computeNoahReturnProgressPct();
+            if (curRetPct !== hs._lastReturnHudPct) {
+              hs._lastReturnHudPct = curRetPct;
+              updateNoahHiddenHudUI();
+            }
           } else {
             hs.noahReturnWpIdx = (hs.noahReturnWpIdx || 0) + 1;
             if (hs.noahReturnWpIdx >= wps.length) {
               hs.noahReturningToArk = false;
+              hs._lastReturnHudPct = 100;
               noahNpcObj.mesh.rotation.y = 0.35;
-              if (typeof showToast === 'function') showToast('🏔️ 노아 어르신이 방주 앞에 도착했어요! 노아 어르신께 인사하세요.');
+              updateNoahHiddenHudUI();
+              if (typeof updateStageHUD === 'function') updateStageHUD();
+              if (typeof showToast === 'function') showToast('🏔️ 노아 어르신이 방주 앞에 도착했어요! 노아 어르신과 이야기를 나누세요.');
             }
           }
         }
@@ -6728,16 +6801,18 @@ window.noahHiddenCutsceneActive = false;
   }
 
   // -----------------------------------------------------------------------
-  // 12. 단계별 MP3 배경음(2초 크로스페이드 · 음성 덕킹) + 절차적 Web Audio 자동 폴백
+  // 12. 단계별 OGG/MP3 배경음(기기별 자동 분기 · 2초 크로스페이드 · 음성 덕킹) + 절차적 Web Audio 자동 폴백
   // -----------------------------------------------------------------------
   const NOAH_HIDDEN_BGM_TRACKS = {
-    sunny: { url: 'assets/music/noah_hidden_01_sunny.mp3', maxVol: 0.48 },
-    solemn: { url: 'assets/music/noah_hidden_02_solemn.mp3', maxVol: 0.50 },
-    rain_peace: { url: 'assets/music/noah_hidden_03_rain_peace.mp3', maxVol: 0.52 }
+    sunny: { basePath: 'assets/music/noah_hidden_01_sunny', maxVol: 0.48 },
+    solemn: { basePath: 'assets/music/noah_hidden_02_solemn', maxVol: 0.50 },
+    rain_peace: { basePath: 'assets/music/noah_hidden_03_rain_peace', maxVol: 0.52 }
   };
 
   const _nhBgm = {
     audios: {},
+    candidates: {},
+    candidateIdx: {},
     failedKeys: new Set(),
     activeKey: null,
     fadeTimer: null,
@@ -6794,11 +6869,29 @@ window.noahHiddenCutsceneActive = false;
     if (_nhBgm.audios[key]) return _nhBgm.audios[key];
     const spec = NOAH_HIDDEN_BGM_TRACKS[key];
     if (!spec) return null;
-    const aud = new Audio(spec.url);
+    const candidates = typeof window.pickOptimalBgmSources === 'function'
+      ? window.pickOptimalBgmSources(spec.basePath)
+      : [spec.basePath + '.ogg', spec.basePath + '.mp3'];
+    _nhBgm.candidates[key] = candidates;
+    _nhBgm.candidateIdx[key] = 0;
+    const aud = new Audio(candidates[0]);
     aud.loop = true;
     aud.preload = 'auto';
     aud.volume = 0;
     aud.addEventListener('error', () => {
+      const list = _nhBgm.candidates[key] || [];
+      const nextIdx = (_nhBgm.candidateIdx[key] || 0) + 1;
+      if (nextIdx < list.length) {
+        _nhBgm.candidateIdx[key] = nextIdx;
+        aud.src = list[nextIdx];
+        if (_nhBgm.activeKey === key && canPlayNoahHiddenMp3Bgm() && !_nhBgm.bgPaused) {
+          try {
+            const p = aud.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (_) {}
+        }
+        return;
+      }
       _nhBgm.failedKeys.add(key);
       if (_nhBgm.activeKey === key) _nhBgm.activeKey = null;
       if (typeof scheduleNextBgmBeat === 'function' && canPlayNoahHiddenMp3Bgm() && !bgmTimeout) {
@@ -6878,6 +6971,9 @@ window.noahHiddenCutsceneActive = false;
         window.stopNoahHiddenBgmAudio(false);
       }
       return false;
+    }
+    if (typeof window.stopMenuAdventureBgmAudio === 'function') {
+      window.stopMenuAdventureBgmAudio(true);
     }
 
     const targetKey = getDesiredNoahHiddenBgmKey();
@@ -7015,6 +7111,7 @@ window.noahHiddenCutsceneActive = false;
   // -----------------------------------------------------------------------
   function cleanupHiddenUiAndState() {
     window.noahHiddenCutsceneActive = false;
+    if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') window.MiracleAnimaleseTyper.stop();
     if (typeof window.stopNoahHiddenBgmAudio === 'function') window.stopNoahHiddenBgmAudio(true);
     if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
     const hudEl = document.getElementById('noah-hidden-ark-hud');

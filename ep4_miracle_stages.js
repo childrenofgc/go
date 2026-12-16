@@ -141,6 +141,7 @@ window.startMiracleDirectSubStage = function (subId) {
   certShownInCurrentRun = false;
   isPlaying = true;
   if (typeof isMenuBgmActive !== 'undefined') isMenuBgmActive = false;
+  if (typeof window.stopMenuAdventureBgmAudio === 'function') window.stopMenuAdventureBgmAudio(true);
   isTimeAttackActive = false;
   const timerBox = document.getElementById('hud-timer-box');
   if (timerBox) { timerBox.classList.add('hidden'); timerBox.classList.remove('flex'); }
@@ -8378,7 +8379,10 @@ if (typeof window.playMiracleOpenWorldOgg !== 'function') {
   window.playMiracleOpenWorldOgg = function () {
     if (miracleSubMode !== 'openworld') return;
     if (!_fallbackOgg) {
-      _fallbackOgg = new Audio('assets/music/miracle01.ogg');
+      const fallbackSrc = (typeof window.pickOptimalBgmSources === 'function')
+        ? window.pickOptimalBgmSources('assets/music/miracle01')[0]
+        : 'assets/music/miracle01.ogg';
+      _fallbackOgg = new Audio(fallbackSrc);
       _fallbackOgg.loop = true;
       _fallbackOgg.volume = 0.6;
     }

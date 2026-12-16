@@ -466,14 +466,20 @@ let _miracleOpenWorldOgg = null;
 let _miracleOggUnlockBound = false;
 let _miracleOggCandidateIdx = 0;
 
-// 숨겨진 이중 확장자나 대소문자, 대체 포맷까지 자동으로 순서대로 시도
-const MIRACLE_BGM_CANDIDATES = [
-  'assets/music/miracle01.ogg',
-  'assets/music/miracle01.ogg.mp3',
-  'assets/music/miracle01.mp3',
-  'assets/music/miracle01.wav',
-  'assets/music/Miracle01.ogg'
-];
+// 숨겨진 이중 확장자나 대소문자, 대체 포맷까지 디바이스별 최적 순서로 자동 시도 (Android/PC → OGG 우선, iOS/Safari → MP3 우선)
+const MIRACLE_BGM_CANDIDATES = (typeof window.pickOptimalBgmSources === 'function')
+  ? window.pickOptimalBgmSources('assets/music/miracle01', [
+      'assets/music/miracle01.ogg.mp3',
+      'assets/music/miracle01.wav',
+      'assets/music/Miracle01.ogg'
+    ])
+  : [
+      'assets/music/miracle01.ogg',
+      'assets/music/miracle01.mp3',
+      'assets/music/miracle01.ogg.mp3',
+      'assets/music/miracle01.wav',
+      'assets/music/Miracle01.ogg'
+    ];
 
 let _miracleOggBackgroundPaused = false;
 let _miracleOggVisibilityBound = false;
@@ -523,7 +529,7 @@ function getMiracleOpenWorldOgg() {
           ? '파일이 없거나(404) 정식 Ogg 코덱이 아닙니다(확장자만 바꾼 파일인지 확인)'
           : `오디오 에러코드 ${errCode}`;
         if (typeof showToast === 'function' && canPlayMiracleOpenWorldOgg()) {
-          showToast(`⚠️ BGM 재생 실패: ${reason} [assets/music/miracle01.ogg]`);
+          showToast(`⚠️ BGM 재생 실패: ${reason} [${failedPath}]`);
         }
       }
     });
@@ -595,6 +601,10 @@ function playMiracleOpenWorldOgg() {
   if (!canPlayMiracleOpenWorldOgg()) {
     stopMiracleOpenWorldOgg(false);
     return;
+  }
+
+  if (typeof window.stopMenuAdventureBgmAudio === 'function') {
+    window.stopMenuAdventureBgmAudio(true);
   }
 
   const audio = getMiracleOpenWorldOgg();
@@ -6798,7 +6808,174 @@ window.playEp4Voice = function (voiceKeyOrUrl, fallbackText, opts = {}) {
   return { token: myToken, stopGen: myStopGen, slotToken: mySlotToken, audio: null, url: null };
 };
 
+window.MiracleAnimaleseTyper = {
+  _timerId: null,
+  _active: false,
+  _targetEl: null,
+  _fullText: '',
+
+  stop() {
+    if (this._timerId) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+    this._active = false;
+  },
+
+  finishNow() {
+    if (!this._active) return;
+    const el = this._targetEl;
+    const txt = this._fullText;
+    this.stop();
+    if (el) el.textContent = txt;
+  },
+
+  playSyllable(ch, profile, isQuestionEnd, isExclaim) {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const ctx = (typeof getAudioCtx === 'function') ? getAudioCtx() : null;
+    if (!ctx || ctx.state === 'suspended') return;
+
+    const code = ch ? ch.charCodeAt(0) : 44032;
+    let stepOffset = 0;
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      const sIdx = code - 0xAC00;
+      const cho = Math.floor(sIdx / 588);
+      const jung = Math.floor((sIdx % 588) / 28);
+      stepOffset = (jung % 10) * 19 + (cho % 5) * 9;
+    } else {
+      stepOffset = (code % 11) * 18;
+    }
+
+    const pitch = Number(profile && profile.pitch) || 1.0;
+    const bright = Number(profile && profile.bright) || 3.0;
+    const vol = Number(profile && profile.vol) || 0.052;
+    const wave = (profile && profile.wave) ? profile.wave : 'triangle';
+
+    const baseFreq = Math.max(140, Math.min(720, (255 + stepOffset) * pitch));
+    const now = ctx.currentTime;
+    const dur = 0.056;
+
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const g1 = ctx.createGain();
+    const g2 = ctx.createGain();
+
+    osc1.type = wave;
+    osc2.type = 'sine';
+
+    osc1.frequency.setValueAtTime(baseFreq, now);
+    osc2.frequency.setValueAtTime(baseFreq * 2.0, now);
+
+    if (isQuestionEnd) {
+      osc1.frequency.exponentialRampToValueAtTime(baseFreq * 1.16, now + dur);
+      osc2.frequency.exponentialRampToValueAtTime(baseFreq * 2.32, now + dur);
+    } else if (isExclaim) {
+      osc1.frequency.exponentialRampToValueAtTime(baseFreq * 1.10, now + dur * 0.65);
+      osc2.frequency.exponentialRampToValueAtTime(baseFreq * 2.20, now + dur * 0.65);
+    } else {
+      osc1.frequency.linearRampToValueAtTime(baseFreq * 1.05, now + dur * 0.35);
+      osc1.frequency.linearRampToValueAtTime(baseFreq * 0.97, now + dur);
+    }
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(baseFreq * bright, now);
+    filter.Q.setValueAtTime(1.6, now);
+
+    g1.gain.setValueAtTime(0.0008, now);
+    g1.gain.linearRampToValueAtTime(vol, now + 0.009);
+    g1.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    g2.gain.setValueAtTime(0.0005, now);
+    g2.gain.linearRampToValueAtTime(vol * 0.24, now + 0.009);
+    g2.gain.exponentialRampToValueAtTime(0.0005, now + dur * 0.85);
+
+    osc1.connect(filter);
+    osc2.connect(g2);
+    g2.connect(filter);
+    filter.connect(g1);
+    g1.connect(ctx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + dur + 0.015);
+    osc2.stop(now + dur + 0.015);
+  },
+
+  start(targetEl, fullText, profile = {}) {
+    this.stop();
+    const txt = String(fullText || '');
+    if (!targetEl) return;
+    targetEl.textContent = '';
+    if (!txt) return;
+
+    this._active = true;
+    this._targetEl = targetEl;
+    this._fullText = txt;
+
+    if (!targetEl.dataset.animaleseTapBound) {
+      targetEl.dataset.animaleseTapBound = '1';
+      targetEl.addEventListener('click', (e) => {
+        if (window.MiracleAnimaleseTyper && window.MiracleAnimaleseTyper._active && window.MiracleAnimaleseTyper._targetEl === targetEl) {
+          e.stopPropagation();
+          window.MiracleAnimaleseTyper.finishNow();
+        }
+      });
+    }
+
+    const baseCharMs = Number(profile.charMs) || 34;
+    let idx = 0;
+    let spokenCount = 0;
+
+    const step = () => {
+      if (!this._active || this._targetEl !== targetEl) return;
+      if (idx >= txt.length) {
+        this._active = false;
+        this._timerId = null;
+        return;
+      }
+
+      const ch = txt[idx];
+      const nextCh = (idx + 1 < txt.length) ? txt[idx + 1] : '';
+      idx += 1;
+      targetEl.textContent = txt.slice(0, idx);
+
+      const isSpoken = /[가-힣a-zA-Z0-9]/.test(ch);
+      const nextIsPunct = (nextCh === '.' || nextCh === '!' || nextCh === '?' || nextCh === '…' || nextCh === ',' || nextCh === '·');
+      if (isSpoken) {
+        spokenCount += 1;
+        if (spokenCount % 2 === 1 || nextIsPunct || idx >= txt.length) {
+          let lookPunct = nextCh;
+          if (!nextIsPunct && idx + 1 < txt.length && (txt[idx + 1] === '?' || txt[idx + 1] === '!')) {
+            lookPunct = txt[idx + 1];
+          }
+          const isQ = (lookPunct === '?');
+          const isExc = (lookPunct === '!');
+          this.playSyllable(ch, profile, isQ, isExc);
+        }
+      }
+
+      let delay = baseCharMs;
+      if (ch === '.' || ch === '!' || ch === '?' || ch === '…') delay = 150;
+      else if (ch === ',' || ch === '·' || ch === ':' || ch === '—') delay = 85;
+      else if (ch === ' ') delay = Math.max(18, baseCharMs - 10);
+
+      if (idx >= txt.length) {
+        this._active = false;
+        this._timerId = null;
+        return;
+      }
+      this._timerId = setTimeout(step, delay);
+    };
+
+    this._timerId = setTimeout(step, 18);
+  }
+};
+
 function _hideMiracleDialogOverlay() {
+  if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') {
+    window.MiracleAnimaleseTyper.stop();
+  }
   const ov = document.getElementById('miracle-dialog-overlay');
   const modal = document.getElementById('miracle-dialog-modal');
   if (ov) {
@@ -6889,13 +7066,25 @@ function openMiracleDialog(options) {
   speakerEl.textContent = options.speaker || '갈릴리 주민';
   badgeEl.textContent = options.badgeLabel || catMeta.label;
   badgeEl.className = `px-2.5 py-0.5 rounded-full font-jua text-[11px] ${options.badgeCls || catMeta.cls}`;
-  textEl.textContent = options.text || '';
-  // 기존 NPC 음성 정리 후 MP3 오디오 URL/voiceKey가 있으면 통합 엔진으로 재생, 없으면 TTS 폴백
-  const voiceTarget = options.audioUrl || options.voiceKey || null;
-  if (typeof window.playEp4Voice === 'function') {
-    window.playEp4Voice(voiceTarget, options.text || '', { slot: '__activeNpcAudio' });
+  if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') {
+    window.MiracleAnimaleseTyper.stop();
+  }
+  if (options && options.useAnimalese && window.MiracleAnimaleseTyper) {
+    if (typeof window.stopAllEp4VoiceAudio === 'function') {
+      window.stopAllEp4VoiceAudio();
+    }
+    textEl.classList.add('cursor-pointer');
+    window.MiracleAnimaleseTyper.start(textEl, options.text || '', options.animaleseProfile || {});
   } else {
-    speakText(options.text || '');
+    textEl.classList.remove('cursor-pointer');
+    textEl.textContent = options.text || '';
+    // 기존 NPC 음성 정리 후 MP3 오디오 URL/voiceKey가 있으면 통합 엔진으로 재생, 없으면 TTS 폴백
+    const voiceTarget = options.audioUrl || options.voiceKey || null;
+    if (typeof window.playEp4Voice === 'function') {
+      window.playEp4Voice(voiceTarget, options.text || '', { slot: '__activeNpcAudio' });
+    } else {
+      speakText(options.text || '');
+    }
   }
 
   // 완료된 미션의 인사 대화창일 때 [🔄 미션 다시하기] 버튼 표시

@@ -1464,6 +1464,7 @@ const MiracleMultiplayer = {
       if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
     });
     if (typeof isMenuBgmActive !== 'undefined') isMenuBgmActive = false;
+    if (typeof window.stopMenuAdventureBgmAudio === 'function') window.stopMenuAdventureBgmAudio(true);
     if (typeof currentEpisode !== 'undefined') currentEpisode = 'miracle';
     if (typeof currentStage !== 'undefined') currentStage = 1;
     if (typeof currentMode !== 'undefined') currentMode = 'junior';

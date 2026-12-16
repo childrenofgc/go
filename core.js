@@ -331,6 +331,10 @@ function scheduleNextBgmBeat() {
   const ctx = getAudioCtx();
 
   if (isMenuBgmActive && !isPlaying) {
+    // worldmap_bgm (.ogg / .mp3) 재생 가능 시 Web Audio 절차적 BGM은 비활성화 (전곡 로드 실패 시에만 폴백 재생)
+    if (typeof _menuBgmAudioState !== 'undefined' && !_menuBgmAudioState.failedAll) {
+      return;
+    }
     const totalLen = MENU_ADVENTURE_SUITE.melody.length;
     const idx = bgmStep % totalLen;
     const rhythmMult = MENU_ADVENTURE_SUITE.rhythm[idx] || 1.0;
@@ -507,8 +511,187 @@ function scheduleNextBgmBeat() {
   bgmTimeout = setTimeout(scheduleNextBgmBeat, stepMs);
 }
 
+// =========================================================================
+// [디바이스별 OGG / MP3 자동 분기 유틸리티]
+// - Android (앱 WebView 포함) · PC Chrome/Edge/Firefox -> OGG 우선 (저용량 + 무이음새 루프)
+// - iPhone · iPad · macOS Safari -> MP3 우선 (Apple WebKit 호환성 보장)
+// =========================================================================
+function canBrowserPlayOggVorbis() {
+  try {
+    const probe = typeof document !== 'undefined' ? document.createElement('audio') : null;
+    if (!probe || typeof probe.canPlayType !== 'function') return false;
+    const res = probe.canPlayType('audio/ogg; codecs="vorbis"');
+    return res === 'probably' || res === 'maybe';
+  } catch (e) {
+    return false;
+  }
+}
+
+function pickOptimalBgmSources(basePathNoExt, extraFallbacks = []) {
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+    (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafariOnly = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua);
+  const preferOgg = canBrowserPlayOggVorbis() && !isIOS && !isSafariOnly;
+  const primary = preferOgg
+    ? [basePathNoExt + '.ogg', basePathNoExt + '.mp3']
+    : [basePathNoExt + '.mp3', basePathNoExt + '.ogg'];
+  const seen = new Set(primary);
+  const out = primary.slice();
+  if (Array.isArray(extraFallbacks)) {
+    for (let i = 0; i < extraFallbacks.length; i++) {
+      if (extraFallbacks[i] && !seen.has(extraFallbacks[i])) {
+        seen.add(extraFallbacks[i]);
+        out.push(extraFallbacks[i]);
+      }
+    }
+  }
+  return out;
+}
+window.canBrowserPlayOggVorbis = canBrowserPlayOggVorbis;
+window.pickOptimalBgmSources = pickOptimalBgmSources;
+
+// =========================================================================
+// [반선택 & 월드맵 오케스트라 BGM 플레이어] worldmap_bgm.(ogg|mp3) + Web Audio 자동 폴백
+// =========================================================================
+const _menuBgmAudioState = {
+  candidates: pickOptimalBgmSources('assets/music/worldmap_bgm'),
+  candidateIdx: 0,
+  audio: null,
+  failedAll: false,
+  fadeTimer: null,
+  unlockBound: false,
+  pausedByBg: false,
+  maxVol: 0.46
+};
+
+function clearMenuBgmFade() {
+  if (_menuBgmAudioState.fadeTimer) {
+    clearInterval(_menuBgmAudioState.fadeTimer);
+    _menuBgmAudioState.fadeTimer = null;
+  }
+}
+
+function bindMenuBgmGestureUnlock() {
+  if (_menuBgmAudioState.unlockBound || typeof window === 'undefined') return;
+  _menuBgmAudioState.unlockBound = true;
+  const retryUnlock = () => {
+    if (
+      isMenuBgmActive &&
+      !isPlaying &&
+      bgmEnabled &&
+      !bgmPausedByBackground &&
+      !_menuBgmAudioState.failedAll &&
+      _menuBgmAudioState.audio &&
+      _menuBgmAudioState.audio.paused
+    ) {
+      playMenuAdventureBgmAudio(false);
+    }
+  };
+  window.addEventListener('pointerdown', retryUnlock, { passive: true });
+  window.addEventListener('touchstart', retryUnlock, { passive: true });
+  window.addEventListener('keydown', retryUnlock, { passive: true });
+  window.addEventListener('click', retryUnlock, { passive: true });
+}
+
+function getOrCreateMenuBgmAudio() {
+  if (_menuBgmAudioState.audio) return _menuBgmAudioState.audio;
+  const aud = new Audio(_menuBgmAudioState.candidates[0]);
+  aud.loop = true;
+  aud.preload = 'auto';
+  aud.volume = 0;
+  aud.addEventListener('error', () => {
+    if (_menuBgmAudioState.candidateIdx + 1 < _menuBgmAudioState.candidates.length) {
+      _menuBgmAudioState.candidateIdx++;
+      aud.src = _menuBgmAudioState.candidates[_menuBgmAudioState.candidateIdx];
+      aud.load();
+      if (isMenuBgmActive && !isPlaying && bgmEnabled && !bgmPausedByBackground) {
+        playMenuAdventureBgmAudio(false);
+      }
+    } else {
+      _menuBgmAudioState.failedAll = true;
+      clearMenuBgmFade();
+      if (isMenuBgmActive && !isPlaying && bgmEnabled && !bgmPausedByBackground && !bgmTimeout) {
+        bgmStep = 0;
+        scheduleNextBgmBeat();
+      }
+    }
+  });
+  _menuBgmAudioState.audio = aud;
+  return aud;
+}
+
+function playMenuAdventureBgmAudio(resetTime = false) {
+  bindMenuBgmGestureUnlock();
+  if (_menuBgmAudioState.failedAll) {
+    if (isMenuBgmActive && !isPlaying && bgmEnabled && !bgmPausedByBackground && !bgmTimeout) {
+      bgmStep = 0;
+      scheduleNextBgmBeat();
+    }
+    return;
+  }
+  if (!isMenuBgmActive || isPlaying || !bgmEnabled || bgmPausedByBackground) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+
+  const aud = getOrCreateMenuBgmAudio();
+  if (!resetTime && !aud.paused && !_menuBgmAudioState.fadeTimer && aud.volume >= _menuBgmAudioState.maxVol * 0.95) {
+    return;
+  }
+  if (resetTime) {
+    try { aud.currentTime = 0; } catch (e) {}
+  }
+
+  clearMenuBgmFade();
+  if (aud.paused) {
+    try {
+      const p = aud.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {}
+  }
+
+  const totalSteps = 18; // 900ms 부드러운 페이드인
+  const stepInc = _menuBgmAudioState.maxVol / totalSteps;
+  let step = 0;
+  _menuBgmAudioState.fadeTimer = setInterval(() => {
+    step++;
+    if (!isMenuBgmActive || isPlaying || !bgmEnabled || bgmPausedByBackground) {
+      clearMenuBgmFade();
+      try {
+        if (!aud.paused) aud.pause();
+        aud.volume = 0;
+      } catch (e) {}
+      return;
+    }
+    const nextVol = Math.min(_menuBgmAudioState.maxVol, aud.volume + stepInc);
+    aud.volume = nextVol;
+    if (step >= totalSteps || nextVol >= _menuBgmAudioState.maxVol) {
+      aud.volume = _menuBgmAudioState.maxVol;
+      clearMenuBgmFade();
+    }
+  }, 50);
+}
+
+function stopMenuAdventureBgmAudio(resetTime = false) {
+  clearMenuBgmFade();
+  if (resetTime) _menuBgmAudioState.pausedByBg = false;
+  const aud = _menuBgmAudioState.audio;
+  if (aud) {
+    try {
+      if (!aud.paused) aud.pause();
+      aud.volume = 0;
+      if (resetTime) aud.currentTime = 0;
+    } catch (e) {}
+  }
+}
+window.stopMenuAdventureBgmAudio = stopMenuAdventureBgmAudio;
+
 function startMenuAdventureBgm() {
-  if (isMenuBgmActive && bgmTimeout) return;
+  const menuAudioPlaying = Boolean(_menuBgmAudioState.audio && !_menuBgmAudioState.audio.paused);
+  if (isMenuBgmActive && (menuAudioPlaying || bgmTimeout)) {
+    if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
+    if (typeof window.stopNoahHiddenBgmAudio === 'function') window.stopNoahHiddenBgmAudio(true);
+    return;
+  }
   stopStageBgm();
   isMenuBgmActive = true;
   if (typeof window.stopMiracleOpenWorldOgg === 'function') {
@@ -518,12 +701,17 @@ function startMenuAdventureBgm() {
     window.stopNoahHiddenBgmAudio(true);
   }
   if (!bgmEnabled) return;
-  bgmStep = 0;
-  scheduleNextBgmBeat();
+  if (_menuBgmAudioState.failedAll) {
+    bgmStep = 0;
+    scheduleNextBgmBeat();
+  } else {
+    playMenuAdventureBgmAudio(false);
+  }
 }
 
 function startStageBgm(st) {
   isMenuBgmActive = false;
+  stopMenuAdventureBgmAudio(true);
   stopStageBgm();
   if (!bgmEnabled) return;
   bgmStep = 0;
@@ -532,6 +720,9 @@ function startStageBgm(st) {
 
 function stopStageBgm() {
   if (bgmTimeout) { clearTimeout(bgmTimeout); bgmTimeout = null; }
+  if (!isMenuBgmActive || isPlaying || !bgmEnabled) {
+    stopMenuAdventureBgmAudio(!isMenuBgmActive || isPlaying);
+  }
   // 영상 재생 중(__ep4OpeningVideoActive / __ep4EndingVideoActive)일 때도 오픈월드 BGM을 확실히 정지하도록 조건 추가
   const isVideoPlaying = Boolean(window.__ep4OpeningVideoActive || window.__ep4EndingVideoActive);
   if (typeof window.stopMiracleOpenWorldOgg === 'function' && (!isPlaying || isMenuBgmActive || !bgmEnabled || isVideoPlaying)) {
@@ -553,6 +744,10 @@ function bindCoreBgmVisibilityHandlers() {
       clearTimeout(bgmTimeout);
       bgmTimeout = null;
     }
+    if (_menuBgmAudioState.audio && !_menuBgmAudioState.audio.paused) {
+      _menuBgmAudioState.pausedByBg = true;
+    }
+    stopMenuAdventureBgmAudio(false);
     if (shouldResumeLater) {
       bgmPausedByBackground = true;
     }
@@ -561,6 +756,9 @@ function bindCoreBgmVisibilityHandlers() {
     }
     if (typeof window.pauseNoahHiddenBgmForBackground === 'function') {
       window.pauseNoahHiddenBgmForBackground();
+    }
+    if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') {
+      window.MiracleAnimaleseTyper.stop();
     }
     if (typeof window.stopAllEp4VoiceAudio === 'function') {
       window.stopAllEp4VoiceAudio();
@@ -585,7 +783,10 @@ function bindCoreBgmVisibilityHandlers() {
     if (audioCtx && audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
       try { audioCtx.resume().catch(() => {}); } catch (e) {}
     }
-    if ((isPlaying || isMenuBgmActive) && !bgmTimeout && !window.__ep4OpeningVideoActive && !window.__ep4EndingVideoActive) {
+    if (isMenuBgmActive && !isPlaying && !_menuBgmAudioState.failedAll) {
+      _menuBgmAudioState.pausedByBg = false;
+      playMenuAdventureBgmAudio(false);
+    } else if ((isPlaying || (isMenuBgmActive && _menuBgmAudioState.failedAll)) && !bgmTimeout && !window.__ep4OpeningVideoActive && !window.__ep4EndingVideoActive) {
       scheduleNextBgmBeat();
     }
     if (typeof window.resumeNoahHiddenBgmFromBackground === 'function') {
@@ -4652,6 +4853,7 @@ function resumeGameFromWorldMap() {
 
   // 플레이어 위치·시점 및 게임 루프 재개
   isMenuBgmActive = false;
+  stopMenuAdventureBgmAudio(true);
   joyX = 0; joyY = 0; keys = {}; currentMoveSpeed = 0;
   if (snap.playerPos) playerPos.copy(snap.playerPos);
   playerFacing = snap.playerFacing;
@@ -7025,6 +7227,7 @@ function startVoxelGame(mode, targetStage = 1, fromMapSelect = false) {
   if (noahHiddenEndEl) { noahHiddenEndEl.classList.add('hidden'); noahHiddenEndEl.classList.remove('flex'); }
 
   isMenuBgmActive = false;
+  stopMenuAdventureBgmAudio(true);
   currentMode = mode; currentStage = targetStage; isPlaying = true;
   lastSpokenStageKey = '';
   certShownInCurrentRun = false;
@@ -10934,6 +11137,7 @@ function applyAdminDirectJump(jump) {
     }
     if (typeof window.startMiracleDirectSubStage === 'function') {
       isMenuBgmActive = false;
+      stopMenuAdventureBgmAudio(true);
       currentMode = jump.mode;
       isTimeAttackActive = false;
       const timerBox = document.getElementById('hud-timer-box');
