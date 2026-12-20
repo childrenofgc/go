@@ -310,21 +310,21 @@ function getMiracleStage1CoopParams() {
   if (currentMode === 'kinder') {
     return {
       label: '🐣 유치반',
-      holdThreshold: 0.40, holdTapGain: 0.145, holdDrain: 0.19, holdIdleMult: 1.20, swellDur: 4.5, holdGrace: 3.0,
-      tapGain: 0.095, decayRate: 0.14, coopIdleMult: 1.20
+      holdThreshold: 0.38, holdTapGain: 0.16, holdDrain: 0.17, holdIdleMult: 1.15, swellDur: 4.0, holdGrace: 3.2,
+      tapGain: 0.11, decayRate: 0.12, coopIdleMult: 1.15
     };
   }
   if (currentMode === 'senior' || currentMode === 'timeattack') {
     return {
       label: '🔥 소년반',
-      holdThreshold: 0.55, holdTapGain: 0.072, holdDrain: 0.39, holdIdleMult: 1.45, swellDur: 6.6, holdGrace: 2.0,
-      tapGain: 0.072, decayRate: 0.38, coopIdleMult: 1.45
+      holdThreshold: 0.50, holdTapGain: 0.095, holdDrain: 0.29, holdIdleMult: 1.30, swellDur: 5.5, holdGrace: 2.3,
+      tapGain: 0.090, decayRate: 0.27, coopIdleMult: 1.30
     };
   }
   return {
     label: '🌱 유년반',
-    holdThreshold: 0.50, holdTapGain: 0.100, holdDrain: 0.31, holdIdleMult: 1.32, swellDur: 5.5, holdGrace: 2.3,
-    tapGain: 0.082, decayRate: 0.25, coopIdleMult: 1.32
+    holdThreshold: 0.45, holdTapGain: 0.12, holdDrain: 0.25, holdIdleMult: 1.24, swellDur: 4.8, holdGrace: 2.6,
+    tapGain: 0.095, decayRate: 0.20, coopIdleMult: 1.24
   };
 }
 
@@ -462,6 +462,10 @@ function syncMiracleStage1HudControlsVisibility() {
 function openMiracleStage1NetLostRetryModal() {
   isPlaying = false;
   isTimeAttackActive = false;
+  if (miracleActiveMiniState) {
+    miracleActiveMiniState._holdNetRetryCheckpoint = true;
+    miracleActiveMiniState.isHoldingNetBtn = false;
+  }
   stopMiracleStage1TTS();
   playSfx('wrong');
   const s1Ui = document.getElementById('miracle-s1-ui');
@@ -475,7 +479,7 @@ function openMiracleStage1NetLostRetryModal() {
   if (iconEl) iconEl.textContent = '🕸️';
   if (titleEl) titleEl.textContent = '앗! 그물을 놓쳐버렸어요!';
   if (descEl) {
-    descEl.innerHTML = '터치를 쉬면 무거운 그물을 놓쳐 게임오버가 돼요.<br/>연타로 그물을 꽉 붙잡고 다시 한 번 도전해 볼까요?';
+    descEl.innerHTML = '무거운 그물을 놓쳐버렸어요!<br/>바로 <b>[그물 붙잡기]</b> 순간부터 다시 도전해 볼까요?';
   }
   const rm = document.getElementById('retry-modal');
   if (rm) {
@@ -484,6 +488,31 @@ function openMiracleStage1NetLostRetryModal() {
   }
   if (typeof syncOverlayModalBodyClass === 'function') syncOverlayModalBodyClass();
 }
+
+window.retryMiracleStage1HoldNetCheckpoint = function () {
+  const st = miracleActiveMiniState;
+  if (miracleSubMode !== 'main1_galilee' || !st || !st._holdNetRetryCheckpoint) return false;
+  const params = getMiracleStage1CoopParams();
+  st._holdNetRetryCheckpoint = false;
+  st.phase = 'hold_net_tap';
+  st.phaseTimer = 0;
+  st.holdGauge = 0.22;
+  st.holdArmed = false;
+  st.holdGraceTimer = params.holdGrace;
+  st.holdSustainProgress = 0;
+  st.holdTapImpulse = 0;
+  st.holdIdleSec = 0;
+  st.isHoldingNetBtn = false;
+  st.boatRollTilt = -0.10;
+  if (st.tearingNetGroup) st.tearingNetGroup.visible = true;
+  if (st.partnerBoatGroup) st.partnerBoatGroup.visible = false;
+  const s1Ui = document.getElementById('miracle-s1-ui');
+  if (s1Ui) s1Ui.classList.remove('hidden');
+  syncMiracleStage1HudControlsVisibility();
+  syncMiracleStage1UI();
+  if (typeof updateStageHUD === 'function') updateStageHUD();
+  return true;
+};
 
 function ensureMiracleStage1UI() {
   let root = document.getElementById('miracle-s1-ui');
@@ -552,7 +581,7 @@ function ensureMiracleStage1UI() {
         </div>
         <button id="ms1-hold-btn" type="button" style="touch-action:none;"
           class="mc-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 active:scale-95 text-white font-jua text-base sm:text-lg shadow-lg border-2 border-yellow-200">
-          ✊ 빠르게 연타해서 그물 붙잡기! (터치 / Space)
+          ✊ 빠르게 연타해서 그물 붙잡기!
         </button>
       </div>
 
@@ -571,7 +600,7 @@ function ensureMiracleStage1UI() {
         </div>
         <button id="ms1-coop-btn" type="button" style="touch-action:none;"
           class="mc-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 active:scale-95 text-slate-950 font-jua text-base sm:text-lg shadow-lg border-2 border-emerald-100">
-          🕸️ 다 함께 연타로 그물 끌어올리기! (터치 / Space)
+          🕸️ 다 함께 연타로 그물 끌어올리기!
         </button>
       </div>
 
@@ -656,9 +685,16 @@ function ensureMiracleStage1UI() {
       if (e) e.preventDefault();
       if (typeof window.isMissionGuideBubbleBlockingAction === 'function' && window.isMissionGuideBubbleBlockingAction()) return;
       if (miracleSubMode === 'main1_galilee' && miracleActiveMiniState && miracleActiveMiniState.phase === 'hold_net_tap') {
+        miracleActiveMiniState.isHoldingNetBtn = true;
         if (typeof window.pulseGalileeHoldNet === 'function') window.pulseGalileeHoldNet();
       }
     });
+    const endHoldNetBtn = () => {
+      if (miracleActiveMiniState) miracleActiveMiniState.isHoldingNetBtn = false;
+    };
+    holdBtn.addEventListener('pointerup', endHoldNetBtn);
+    holdBtn.addEventListener('pointercancel', endHoldNetBtn);
+    holdBtn.addEventListener('pointerleave', endHoldNetBtn);
 
     // Step 9 두 배 협동 끌어올리기 연타 버튼
     const coopBtn = root.querySelector('#ms1-coop-btn');
@@ -702,6 +738,7 @@ function ensureMiracleStage1UI() {
           }
           if (st.phase === 'hold_net_tap') {
             e.preventDefault();
+            st.isHoldingNetBtn = true;
             if (typeof window.pulseGalileeHoldNet === 'function') window.pulseGalileeHoldNet();
             return;
           }
@@ -721,6 +758,9 @@ function ensureMiracleStage1UI() {
       if (miracleSubMode === 'main1_galilee' && st.phase === 'cast_net' && (e.code === 'Space' || e.code === 'Enter') && st.isCharging) {
         st.isCharging = false;
         launchGalileeFishingNet(st.chargeVal);
+      }
+      if (miracleSubMode === 'main1_galilee' && st.phase === 'hold_net_tap' && (e.code === 'Space' || e.code === 'Enter')) {
+        st.isHoldingNetBtn = false;
       }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') st.holdLeft = false;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') st.holdRight = false;
@@ -2291,13 +2331,24 @@ function buildSharedGalileeSeaAndCoast(isNightStorm) {
 
   const skyClouds = [];
   [
-    [-160, 28, -95, 1.5], [-95, 26, -65, 1.4], [-40, 24, -45, 1.3], [32, 26, -40, 1.4],
-    [-190, 25,  15, 1.4], [-115, 24, 30, 1.3], [-45, 22,  15, 1.2], [40, 25,  22, 1.3],
-    [-150, 28,  95, 1.5], [-70, 26,  85, 1.4], [0, 28, -55, 1.5], [0, 26, 48, 1.25],
-    [-125, 30, -130, 1.5], [-185, 27, -35, 1.4]
-  ].forEach(([cx, cy, cz, sc]) => {
-    const cl = createLowPolyCloudGroup(sc, false);
-    cl.position.set(cx, cy, cz);
+    { x: -175, y: 30, z: -138, sc: 1.25, v: 'wide_bank',     ry:  0.18 },
+    { x:  -85, y: 34, z: -148, sc: 1.30, v: 'long_ribbon',   ry: -0.16 },
+    { x:   10, y: 31, z: -128, sc: 1.20, v: 'tower_cumulus', ry:  0.55 },
+    { x: -210, y: 28, z:  -62, sc: 1.22, v: 'tower_cumulus', ry: -0.42 },
+    { x: -128, y: 27, z:  -68, sc: 1.20, v: 'classic',       ry:  0.85 },
+    { x:  -35, y: 33, z:  -58, sc: 1.35, v: 'wide_bank',     ry:  0.24 },
+    { x:   48, y: 29, z:  -48, sc: 1.18, v: 'soft_puff',     ry: -1.20 },
+    { x: -190, y: 32, z:   22, sc: 1.32, v: 'long_ribbon',   ry:  0.14 },
+    { x: -100, y: 26, z:   18, sc: 1.15, v: 'soft_puff',     ry:  1.90 },
+    { x:  -18, y: 28, z:   24, sc: 1.22, v: 'classic',       ry: -0.78 },
+    { x:   62, y: 34, z:   32, sc: 1.26, v: 'wide_bank',     ry: -0.22 },
+    { x: -155, y: 29, z:  104, sc: 1.25, v: 'wide_bank',     ry: -0.18 },
+    { x:  -62, y: 31, z:   96, sc: 1.24, v: 'tower_cumulus', ry:  1.15 },
+    { x:   25, y: 33, z:  108, sc: 1.30, v: 'long_ribbon',   ry:  0.28 }
+  ].forEach(cfg => {
+    const cl = createLowPolyCloudGroup(cfg.sc, false, cfg.v);
+    cl.position.set(cfg.x, cfg.y, cfg.z);
+    cl.rotation.y = cfg.ry;
     if (isNightStorm) {
       cl.traverse(ch => {
         if (ch.isMesh && !ch.userData._isCloudDepthPrepass) ch.material = matLowPoly('#1e293b');
@@ -3850,7 +3901,8 @@ function updateMiracleMainStage1Frame(dt, now) {
     }
     st.holdTapImpulse = Math.max(0, (st.holdTapImpulse || 0) - dt * 2.2);
     st.holdIdleSec = (st.holdIdleSec || 0) + dt;
-    const drainMult = st.holdIdleSec > 0.28 ? (params.holdIdleMult || 1.38) : 1.0;
+    const rawDrainMult = st.holdIdleSec > 0.28 ? (params.holdIdleMult || 1.30) : 1.0;
+    const drainMult = st.isHoldingNetBtn ? (rawDrainMult * 0.58) : rawDrainMult;
     if (st.holdGauge > 0) {
       st.holdGauge = Math.max(0, st.holdGauge - params.holdDrain * drainMult * dt);
     }
@@ -4570,9 +4622,16 @@ function buildMiracleMainStage2Loaves() {
   addLowPolyRock(-12, 6, 1.5, 0.75, '#94a3b8', true);
   addLowPolyRock( 14, -4, 1.7, 0.80, '#8c8275', true);
 
-  [[-24, 28, -20, 1.25], [22, 30, -15, 1.35], [0, 32, -38, 1.4], [-18, 26, 18, 1.15]].forEach(([cx, cy, cz, sc]) => {
-    const cl = createLowPolyCloudGroup(sc, false);
-    cl.position.set(cx, cy, cz);
+  [
+    { x: -42, y: 30, z: -28, sc: 1.15, v: 'classic',       ry:  0.40 },
+    { x:  38, y: 33, z: -24, sc: 1.25, v: 'wide_bank',     ry: -0.25 },
+    { x:  -8, y: 38, z: -68, sc: 1.30, v: 'long_ribbon',   ry:  0.16 },
+    { x: -34, y: 27, z:  30, sc: 1.08, v: 'soft_puff',     ry:  1.45 },
+    { x:  32, y: 31, z:  36, sc: 1.18, v: 'tower_cumulus', ry: -0.90 }
+  ].forEach(cfg => {
+    const cl = createLowPolyCloudGroup(cfg.sc, false, cfg.v);
+    cl.position.set(cfg.x, cfg.y, cfg.z);
+    cl.rotation.y = cfg.ry;
     worldGroup.add(cl);
   });
 
@@ -5523,9 +5582,15 @@ function buildMiracleMainStage3Cross() {
     else addLowPolyOliveTree(tx, tz, 1.15, true);
   });
 
-  [[-18, 22, -25, 1.2], [18, 24, -30, 1.3], [0, 26, -55, 1.4]].forEach(([cx, cy, cz, sc]) => {
-    const cl = createLowPolyCloudGroup(sc, false);
-    cl.position.set(cx, cy, cz);
+  [
+    { x: -36, y: 24, z: -26, sc: 1.15, v: 'classic',       ry:  0.35 },
+    { x:  34, y: 27, z: -34, sc: 1.22, v: 'tower_cumulus', ry: -0.55 },
+    { x:  -4, y: 34, z: -84, sc: 1.28, v: 'long_ribbon',   ry:  0.18 },
+    { x:  18, y: 30, z:  28, sc: 1.20, v: 'wide_bank',     ry: -0.22 }
+  ].forEach(cfg => {
+    const cl = createLowPolyCloudGroup(cfg.sc, false, cfg.v);
+    cl.position.set(cfg.x, cfg.y, cfg.z);
+    cl.rotation.y = cfg.ry;
     worldGroup.add(cl);
     miracleActiveMiniState.skyClouds.push(cl);
   });
@@ -6643,6 +6708,13 @@ function updateMiracleMainStage3Frame(dt, now) {
         st.stumbleHoldTime = (st.stumbleHoldTime || 0) + dt;
         const hasDirInput = Boolean(
           (window.lastRawMoveInput && window.lastRawMoveInput.mag > 0.20) ||
+          (window.__rawHeldKeys && (
+            window.__rawHeldKeys['Space'] ||
+            window.__rawHeldKeys['ArrowUp'] || window.__rawHeldKeys['KeyW'] ||
+            window.__rawHeldKeys['ArrowDown'] || window.__rawHeldKeys['KeyS'] ||
+            window.__rawHeldKeys['ArrowLeft'] || window.__rawHeldKeys['KeyA'] ||
+            window.__rawHeldKeys['ArrowRight'] || window.__rawHeldKeys['KeyD']
+          )) ||
           (typeof keys !== 'undefined' && keys && (
             keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'] ||
             keys['KeyW'] || keys['KeyS'] || keys['KeyA'] || keys['KeyD']
@@ -7333,9 +7405,15 @@ function buildMiracleMainStage4Tomb() {
     });
   }
 
-  [[-18, 24, -35, 1.2], [18, 26, -32, 1.3], [0, 28, 10, 1.25]].forEach(([cx, cy, cz, sc]) => {
-    const cl = createLowPolyCloudGroup(sc, false);
-    cl.position.set(cx, cy, cz);
+  [
+    { x: -36, y: 26, z: -42, sc: 1.15, v: 'classic',     ry:  0.48 },
+    { x:  36, y: 30, z: -38, sc: 1.22, v: 'wide_bank',   ry: -0.20 },
+    { x:  -6, y: 35, z:  14, sc: 1.25, v: 'long_ribbon', ry:  0.15 },
+    { x:  32, y: 27, z:  24, sc: 1.05, v: 'soft_puff',   ry:  1.80 }
+  ].forEach(cfg => {
+    const cl = createLowPolyCloudGroup(cfg.sc, false, cfg.v);
+    cl.position.set(cfg.x, cfg.y, cfg.z);
+    cl.rotation.y = cfg.ry;
     worldGroup.add(cl);
   });
 
@@ -7709,9 +7787,15 @@ function buildMiracleEndingWorld() {
     });
   }
 
-  [[-18, summitPadY + 19, -22, 1.2], [18, summitPadY + 21, -20, 1.3], [-24, summitPadY + 18, 8, 1.15], [24, summitPadY + 19, 10, 1.2]].forEach(([cx, cy, cz, sc]) => {
-    const cl = createLowPolyCloudGroup(sc, false);
-    cl.position.set(cx, cy, cz);
+  [
+    { x: -38, y: summitPadY + 21, z: -30, sc: 1.24, v: 'wide_bank',     ry:  0.25 },
+    { x:  38, y: summitPadY + 23, z: -28, sc: 1.18, v: 'tower_cumulus', ry: -0.50 },
+    { x: -36, y: summitPadY + 19, z:  20, sc: 1.22, v: 'long_ribbon',   ry:  0.18 },
+    { x:  34, y: summitPadY + 21, z:  22, sc: 1.12, v: 'classic',       ry: -1.15 }
+  ].forEach(cfg => {
+    const cl = createLowPolyCloudGroup(cfg.sc, false, cfg.v);
+    cl.position.set(cfg.x, cfg.y, cfg.z);
+    cl.rotation.y = cfg.ry;
     worldGroup.add(cl);
   });
 
@@ -7840,8 +7924,8 @@ function buildMiracleEndingWorld() {
       new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
     );
     skyBeam.position.set(0, summitPadY + 17.2, -8.5);
-    const highCloud = createLowPolyCloudGroup(1.85, false);
-    highCloud.scale.set(1.55, 0.85, 1.0);
+    const highCloud = createLowPolyCloudGroup(1.28, false, 'wide_bank');
+    highCloud.scale.set(1.18, 0.90, 1.0);
     highCloud.position.set(0, summitPadY + 21.0, -8.5);
     worldGroup.add(skyBeam, highCloud);
   }
@@ -7963,6 +8047,9 @@ function triggerMiracleAscensionSequence() {
   const sp = miracleAscensionState.spotObj;
   // 이미 승천을 본 뒤 다시 승천 장소로 온 경우 → 미발급 반 인증서 우선 발급, 이미 있으면 이동 메뉴 출력!
   if (miracleAscensionState.modalShown || (typeof miracleAscensionSeen !== 'undefined' && miracleAscensionSeen)) {
+    if (typeof miracleCollectedIds !== 'undefined' && !miracleCollectedIds.has('wd_matt2820') && typeof unlockMiracleNotebookEntry === 'function') {
+      unlockMiracleNotebookEntry('wd_matt2820', false);
+    }
     if (
       typeof canShowCertificateForCurrentRun === 'function' &&
       canShowCertificateForCurrentRun() &&
@@ -8521,6 +8608,15 @@ REGISTER_EPISODE('miracle', {
     }
   },
   getPlayerMoveSpeed: function (st, baseSpeed) {
+    // [선한 사마리아인] 다친 이웃 부축 보행 시 조이스틱/키 밀고 놓는 페이스에 따른 동적 보행 속도
+    if (typeof miracleActiveFieldEvent !== 'undefined' && miracleActiveFieldEvent &&
+        miracleActiveFieldEvent.type === 'samaritan_care' && miracleActiveFieldEvent.samaritanState) {
+      const ss = miracleActiveFieldEvent.samaritanState;
+      if (ss.phase === 'escort_to_inn') {
+        if ((ss.escortRestTimer || 0) > 0) return 0;
+        return Number.isFinite(ss.escortCurrentSpeed) ? ss.escortCurrentSpeed : 2.9;
+      }
+    }
     // 스테이지 3: 십자가를 대신 짊어진 상태에서는 무거운 십자가 보행 속도(MIRACLE_STAGE3_CROSS_WALK_SPEED)로 제한!
     if (miracleSubMode === 'main3_cross' && miracleActiveMiniState && miracleActiveMiniState.phase === 'carry') {
       return MIRACLE_STAGE3_CROSS_WALK_SPEED;

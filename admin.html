@@ -129,7 +129,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
         <div>
           <h2 class="font-jua text-lg sm:text-xl text-amber-300">📖 플레이어 탐험수첩 · 에피소드 · 예수님의 발자취 관리</h2>
-          <p class="text-xs text-slate-400">어린이별 에피소드 인증서, 탐험수첩 수집 내역, 완료 미션, 예수님의 발자취(1~5단계)를 조회하고 직접 수정·지급·회수할 수 있습니다.</p>
+          <p class="text-xs text-slate-400">어린이별 에피소드 인증서, 탐험수첩 수집 내역, 완료 미션, 예수님의 발자취(1~7단계)를 조회하고 직접 수정·지급·회수할 수 있습니다.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="openNewProfileEditor()" class="mc-btn px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold">➕ 신규 플레이어 추가</button>
@@ -472,8 +472,8 @@
           <div class="bg-slate-900/80 border border-amber-500/40 rounded-xl p-3 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 class="font-jua text-sm text-amber-300">👣 예수님의 발자취 카드 (1~5단계)</h4>
-                <p class="text-[11px] text-slate-400">누적 완료 미션(3·5·7·10·전체)마다 발급되는 카드를 직접 부여·수정·회수할 수 있습니다.</p>
+                <h4 class="font-jua text-sm text-amber-300">👣 예수님의 발자취 카드 (1~7단계)</h4>
+                <p class="text-[11px] text-slate-400">누적 완료 미션(3·5·7·10·14·18·전체)마다 발급되는 카드를 직접 부여·수정·회수할 수 있습니다.</p>
               </div>
               <button type="button" onclick="peSyncFootstepsFromMissions()" class="mc-btn px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-jua text-xs">
                 🔄 완료 미션 수로 발자취 자동 맞추기
@@ -1025,7 +1025,7 @@ function buildSummaries_(profile) {
   var nbLen = Array.isArray(nb.collected) ? nb.collected.length : 0;
   var msLen = Array.isArray(nb.completedMissions) ? nb.completedMissions.length : 0;
   var fp = profile.footsteps || {};
-  var fpOrder = collectOrderedKeys_(['fp_1', 'fp_2', 'fp_3', 'fp_4', 'fp_5'], [fp]);
+  var fpOrder = collectOrderedKeys_(['fp_1', 'fp_2', 'fp_3', 'fp_4', 'fp_6', 'fp_7', 'fp_5'], [fp]);
   var fpCodes = [];
   for (var j = 0; j &lt; fpOrder.length; j++) {
     var fk = fpOrder[j];
@@ -1109,7 +1109,7 @@ function mergeProfilesUnion_(existing, incoming) {
 
   var eFp = (existing &amp;&amp; existing.footsteps) || {};
   var iFp = (incoming &amp;&amp; incoming.footsteps) || {};
-  var fpOrder = collectOrderedKeys_(['fp_1', 'fp_2', 'fp_3', 'fp_4', 'fp_5'], [eFp, iFp]);
+  var fpOrder = collectOrderedKeys_(['fp_1', 'fp_2', 'fp_3', 'fp_4', 'fp_6', 'fp_7', 'fp_5'], [eFp, iFp]);
   var mergedFp = {};
   for (var f = 0; f &lt; fpOrder.length; f++) {
     var fk = fpOrder[f];
@@ -1475,7 +1475,9 @@ function doPost(e) {
       { id: 'fp_2', stageNum: 2, stageLabel: '2단계', requiredCount: 5,  isAllClear: false, title: '기적의 목격자',    icon: '🌊', prefix: 'MRW-' },
       { id: 'fp_3', stageNum: 3, stageLabel: '3단계', requiredCount: 7,  isAllClear: false, title: '말씀을 품은 제자', icon: '🌾', prefix: 'WRD-' },
       { id: 'fp_4', stageNum: 4, stageLabel: '4단계', requiredCount: 10, isAllClear: false, title: '신실한 동행자',    icon: '🌿', prefix: 'FTH-' },
-      { id: 'fp_5', stageNum: 5, stageLabel: '5단계', requiredCount: 21, isAllClear: true,  title: '부활의 기쁜 증인', icon: '👑', prefix: 'RES-' }
+      { id: 'fp_6', stageNum: 5, stageLabel: '5단계', requiredCount: 14, isAllClear: false, title: '사랑의 섬김이',    icon: '🧺', prefix: 'SRV-' },
+      { id: 'fp_7', stageNum: 6, stageLabel: '6단계', requiredCount: 18, isAllClear: false, title: '소망의 등불지기',  icon: '🕯️', prefix: 'LMP-' },
+      { id: 'fp_5', stageNum: 7, stageLabel: '7단계', requiredCount: 21, isAllClear: true,  title: '부활의 기쁜 증인', icon: '👑', prefix: 'RES-' }
     ];
 
     const FALLBACK_ADMIN_MISSION_CATALOG = [

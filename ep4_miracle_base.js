@@ -162,16 +162,16 @@ const MIRACLE_NOTEBOOK_DB = (typeof window !== 'undefined' && window.BIBLE_GAME_
     { id: 'par_mustard', title: '[비유] 가장 작은 겨자씨 한 알의 성장', verse: '마태복음 13:31~32', desc: '씨앗 중 가장 작지만 자라나면 큰 나무가 되어 새들이 깃드는 천국의 비밀을 알려주신 비유.' }
   ],
   words: [
-    { id: 'wd_john316',  title: '세상을 이처럼 사랑하사',           verse: '"하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 그를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심이라" (요 3:16)' },
-    { id: 'wd_john146',  title: '길이요 진리요 생명',               verse: '"내가 곧 길이요 진리요 생명이니 나로 말미암지 않고는 아버지께로 올 자가 없느니라" (요 14:6)' },
-    { id: 'wd_mark1014', title: '어린아이들이 내게 오는 것',         verse: '"어린아이들이 내게 오는 것을 용납하고 금하지 말라 하나님의 나라가 이런 자의 것이니라" (막 10:14)' },
-    { id: 'wd_john414',  title: '영원히 목마르지 아니하는 샘물',     verse: '"내가 주는 물을 마시는 자는 영원히 목마르지 아니하리니 내가 주는 물은 그 속에서 영생하도록 솟아나는 샘물이 되리라" (요 4:14)' },
-    { id: 'wd_luke1910', title: '잃어버린 자를 찾아 구원하려 함',    verse: '"인자가 온 것은 잃어버린 자를 찾아 구원하려 함이니라" (눅 19:10)' },
-    { id: 'wd_luke1037', title: '가서 너도 이와 같이 하라',         verse: '"자비를 베푼 자니이다 예수께서 이르시되 가서 너도 이와 같이 하라 하시니라" (눅 10:37)' },
-    { id: 'wd_john1314', title: '서로 발을 씻어 주는 섬김',         verse: '"내가 주와 또는 선생이 되어 너희 발을 씻었으니 너희도 서로 발을 씻어 주는 것이 옳으니라" (요 13:14)' },
-    { id: 'wd_mark1243', title: '마음을 다해 드린 두 렙돈',         verse: '"이 가난한 과부는 헌금함에 넣는 모든 사람보다 많이 넣었도다" (막 12:43)' },
-    { id: 'wd_matt1128', title: '수고하고 무거운 짐 진 자들아',      verse: '"수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라" (마 11:28)' },
-    { id: 'wd_matt2820', title: '세상 끝날까지 너희와 항상 함께',    verse: '"볼지어다 내가 세상 끝날까지 너희와 항상 함께 있으리라 하시니라" (마 28:20)' }
+    { id: 'wd_john316',  region: '갈릴리',      title: '세상을 이처럼 사랑하사',           verse: '"하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 그를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심이라" (요 3:16)', hint: '갈릴리 중앙 길목의 🟣말씀 NPC(갈릴리 서기관)와 대화해 보세요.' },
+    { id: 'wd_john146',  region: '예루살렘',    title: '길이요 진리요 생명',               verse: '"내가 곧 길이요 진리요 생명이니 나로 말미암지 않고는 아버지께로 올 자가 없느니라" (요 14:6)', hint: '예루살렘 성문 안 다락방 근처의 🟣말씀 NPC(다락방 제자)와 대화해 보세요.' },
+    { id: 'wd_mark1014', region: '갈릴리',      title: '어린아이들이 내게 오는 것',         verse: '"어린아이들이 내게 오는 것을 용납하고 금하지 말라 하나님의 나라가 이런 자의 것이니라" (막 10:14)', hint: '갈릴리 동쪽 올리브 숲 근처의 [어린이들을 축복하시는 예수님] 미션을 완료해 보세요.' },
+    { id: 'wd_john414',  region: '사마리아',    title: '영원히 목마르지 아니하는 샘물',     verse: '"내가 주는 물을 마시는 자는 영원히 목마르지 아니하리니 내가 주는 물은 그 속에서 영생하도록 솟아나는 샘물이 되리라" (요 4:14)', hint: '중서부 야곱의 우물가에서 [수가성 우물가의 여인] 미션을 완료해 보세요.' },
+    { id: 'wd_luke1910', region: '여리고',      title: '잃어버린 자를 찾아 구원하려 함',    verse: '"인자가 온 것은 잃어버린 자를 찾아 구원하려 함이니라" (눅 19:10)', hint: '여리고 동쪽 돌무화과나무 숲 근처의 [삭개오를 찾아라] 미션을 완료해 보세요.' },
+    { id: 'wd_luke1037', region: '유대광야',    title: '가서 너도 이와 같이 하라',         verse: '"자비를 베푼 자니이다 예수께서 이르시되 가서 너도 이와 같이 하라 하시니라" (눅 10:37)', hint: '여리고 주막(여관) 앞의 [선한 사마리아인] 비유 체험 미션을 완료해 보세요.' },
+    { id: 'wd_john1314', region: '예루살렘',    title: '서로 발을 씻어 주는 섬김',         verse: '"내가 주와 또는 선생이 되어 너희 발을 씻었으니 너희도 서로 발을 씻어 주는 것이 옳으니라" (요 13:14)', hint: '예루살렘 서쪽 다락방 앞의 [섬김의 다락방] 미션을 완료해 보세요.' },
+    { id: 'wd_mark1243', region: '예루살렘',    title: '마음을 다해 드린 두 렙돈',         verse: '"이 가난한 과부는 헌금함에 넣는 모든 사람보다 많이 넣었도다" (막 12:43)', hint: '예루살렘 성전 앞마당 동쪽의 [두 렙돈을 드린 과부] 미션을 완료해 보세요.' },
+    { id: 'wd_matt1128', region: '중부 순례길', title: '수고하고 무거운 짐 진 자들아',      verse: '"수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라" (마 11:28)', hint: '중부 순례길 서쪽 상점가 근처의 🟣말씀 NPC(쉼을 얻은 여행자)와 대화해 보세요.' },
+    { id: 'wd_matt2820', region: '감람산',      title: '세상 끝날까지 너희와 항상 함께',    verse: '"볼지어다 내가 세상 끝날까지 너희와 항상 함께 있으리라 하시니라" (마 28:20)', hint: '메인 스테이지 1~4를 모두 완료한 뒤 동남쪽 감람산 언덕에서 승천 엔딩을 경험해 보세요.' }
   ],
   testimonies: [
     { id: 'test_emmaus',    title: '엠마오로 가는 두 제자의 뜨거워진 가슴', verse: '누가복음 24:13~35', desc: '부활하신 예수님과 동행하며 성경 말씀을 듣고, 떡을 떼실 때 눈이 밝아져 예수님을 알아본 증언.' },
@@ -243,6 +243,9 @@ function backfillMiracleLegacyNotebookMissions() {
   });
   if (miracleCollectedIds.has('rumor_storm') && !miracleCollectedIds.has('mir_storm')) {
     miracleCollectedIds.add('mir_storm');
+  }
+  if (miracleAscensionSeen && !miracleCollectedIds.has('wd_matt2820')) {
+    miracleCollectedIds.add('wd_matt2820');
   }
 }
 
@@ -927,6 +930,18 @@ function getMiracleOpenWorldGroundHeight(x, z) {
   const gentleWave = (Math.sin(x * 0.045) * Math.cos(z * 0.045) * 0.40) * centerRoadClearance * inlandHillBlend;
   h += gentleWave;
 
+  // 8) [싱글 전용] 반석 위의 집(par_builder) 해안 암반 언덕 평탄 테라스 (x = -84, z = -3, 정상 평탄부 3.20m)
+  // - 기존 wildDist 사면 및 잔물결을 덮어 반경 ~7.6m 정상부가 기울기 0으로 평평하게 유지됨
+  // - 온라인 멀티플레이(window.isMiracleMultiplayerMode) 지형은 100% 보존!
+  if (!window.isMiracleMultiplayerMode) {
+    const coastalRockDist = Math.hypot((x - (-84)) / 16.5, (z - (-3)) / 15.5);
+    if (coastalRockDist < 1.0) {
+      const flatT = (1.0 - smooth01(0.46, 1.0, coastalRockDist)) * inlandHillBlend;
+      const targetTerraceH = 3.20;
+      h = h * (1.0 - flatT) + targetTerraceH * flatT;
+    }
+  }
+
   return Number(h.toFixed(3));
 }
 
@@ -966,30 +981,177 @@ function createLowPolyMesh(geo, hexColor, x = 0, y = 0, z = 0, castShadow = true
   return m;
 }
 
-function createLowPolyCloudGroup(scale = 1.0, isDarkStorm = false) {
-  const grp = new THREE.Group();
-  const mainHex = isDarkStorm ? '#475569' : '#ffffff';
-  const subHex  = isDarkStorm ? '#334155' : '#f1f5f9';
-  const warmHex = isDarkStorm ? '#1e293b' : '#fef3c7';
+const MIRACLE_CLOUD_VARIANTS = {
+  classic: [
+    { x:  0.0, y:  0.45, z:  0.0, r: 2.35, sx: 1.35, sy: 0.92, sz: 1.05, tone: 'main', rx: 0.20, ry: 0.40 },
+    { x: -2.4, y:  0.10, z:  0.2, r: 1.85, sx: 1.25, sy: 0.85, sz: 0.95, tone: 'sub',  rx: 0.50, ry: 1.10 },
+    { x:  2.5, y:  0.15, z: -0.2, r: 1.95, sx: 1.25, sy: 0.88, sz: 1.00, tone: 'main', rx: 0.30, ry: 2.00 },
+    { x: -1.1, y:  1.05, z: -0.3, r: 1.65, sx: 1.15, sy: 0.95, sz: 0.95, tone: 'main', rx: 0.70, ry: 0.80 },
+    { x:  1.2, y:  0.95, z:  0.3, r: 1.55, sx: 1.10, sy: 0.90, sz: 0.92, tone: 'warm', rx: 0.40, ry: 1.50 },
+    { x: -4.2, y: -0.15, z:  0.1, r: 1.15, sx: 1.20, sy: 0.78, sz: 0.88, tone: 'sub',  rx: 0.10, ry: 0.60 },
+    { x:  4.3, y: -0.10, z: -0.1, r: 1.20, sx: 1.18, sy: 0.80, sz: 0.90, tone: 'sub',  rx: 0.60, ry: 1.20 }
+  ],
+  wide_bank: [
+    { x:  0.0, y:  0.40, z:  0.0, r: 3.05, sx: 1.55, sy: 0.72, sz: 1.28, tone: 'main', rx: 0.15, ry: 0.35 },
+    { x: -3.6, y:  0.15, z:  0.5, r: 2.55, sx: 1.48, sy: 0.68, sz: 1.18, tone: 'sub',  rx: 0.32, ry: 1.05 },
+    { x:  3.8, y:  0.22, z: -0.4, r: 2.65, sx: 1.48, sy: 0.70, sz: 1.22, tone: 'main', rx: 0.24, ry: 1.85 },
+    { x: -6.8, y: -0.15, z:  0.2, r: 2.00, sx: 1.42, sy: 0.58, sz: 1.08, tone: 'sub',  rx: 0.45, ry: 0.65 },
+    { x:  7.0, y: -0.10, z: -0.2, r: 2.05, sx: 1.40, sy: 0.60, sz: 1.05, tone: 'sub',  rx: 0.18, ry: 2.35 },
+    { x: -1.4, y: -0.05, z:  2.3, r: 2.10, sx: 1.45, sy: 0.62, sz: 1.12, tone: 'sub',  rx: 0.38, ry: 1.40 },
+    { x:  1.9, y:  0.00, z: -2.2, r: 2.05, sx: 1.42, sy: 0.62, sz: 1.10, tone: 'sub',  rx: 0.28, ry: 2.70 },
+    { x: -0.6, y:  1.45, z: -0.2, r: 2.25, sx: 1.38, sy: 0.80, sz: 1.12, tone: 'main', rx: 0.52, ry: 0.90 },
+    { x:  2.4, y:  1.30, z:  0.4, r: 2.00, sx: 1.32, sy: 0.78, sz: 1.08, tone: 'warm', rx: 0.22, ry: 1.65 },
+    { x: -3.2, y:  1.05, z: -0.3, r: 1.75, sx: 1.28, sy: 0.75, sz: 1.02, tone: 'warm', rx: 0.60, ry: 2.10 },
+    { x:  9.1, y: -0.32, z:  0.1, r: 1.25, sx: 1.35, sy: 0.52, sz: 0.95, tone: 'sub',  rx: 0.12, ry: 0.45 }
+  ],
+  tower_cumulus: [
+    { x:  0.0, y:  0.00, z:  0.0, r: 2.75, sx: 1.38, sy: 0.76, sz: 1.24, tone: 'sub',  rx: 0.20, ry: 0.50 },
+    { x: -3.1, y: -0.25, z:  0.4, r: 2.20, sx: 1.32, sy: 0.70, sz: 1.12, tone: 'sub',  rx: 0.42, ry: 1.25 },
+    { x:  3.2, y: -0.20, z: -0.4, r: 2.25, sx: 1.34, sy: 0.72, sz: 1.15, tone: 'sub',  rx: 0.28, ry: 2.15 },
+    { x:  0.6, y: -0.20, z:  2.0, r: 1.90, sx: 1.28, sy: 0.68, sz: 1.08, tone: 'sub',  rx: 0.55, ry: 0.85 },
+    { x: -0.9, y: -0.15, z: -1.9, r: 1.85, sx: 1.26, sy: 0.68, sz: 1.06, tone: 'sub',  rx: 0.35, ry: 2.60 },
+    { x: -1.9, y:  1.45, z:  0.2, r: 2.15, sx: 1.18, sy: 0.96, sz: 1.12, tone: 'main', rx: 0.62, ry: 1.45 },
+    { x:  1.8, y:  1.60, z: -0.2, r: 2.25, sx: 1.16, sy: 0.98, sz: 1.10, tone: 'main', rx: 0.25, ry: 0.75 },
+    { x:  0.2, y:  2.75, z:  0.1, r: 2.30, sx: 1.12, sy: 1.05, sz: 1.08, tone: 'main', rx: 0.48, ry: 1.95 },
+    { x:  0.8, y:  3.85, z:  0.2, r: 1.65, sx: 1.08, sy: 0.95, sz: 1.02, tone: 'warm', rx: 0.18, ry: 2.40 },
+    { x: -1.4, y:  2.80, z: -0.4, r: 1.45, sx: 1.10, sy: 0.92, sz: 1.00, tone: 'warm', rx: 0.72, ry: 0.30 }
+  ],
+  long_ribbon: [
+    { x: -7.4, y: -0.10, z:  0.65, r: 1.45, sx: 1.75, sy: 0.44, sz: 0.92, tone: 'sub',  rx: 0.15, ry: 0.30 },
+    { x: -4.8, y:  0.05, z:  0.35, r: 1.75, sx: 1.72, sy: 0.48, sz: 1.02, tone: 'main', rx: 0.30, ry: 1.10 },
+    { x: -2.0, y:  0.22, z: -0.10, r: 1.95, sx: 1.78, sy: 0.52, sz: 1.08, tone: 'main', rx: 0.22, ry: 1.80 },
+    { x:  0.9, y:  0.28, z: -0.30, r: 2.05, sx: 1.80, sy: 0.54, sz: 1.10, tone: 'main', rx: 0.40, ry: 0.65 },
+    { x:  3.8, y:  0.14, z: -0.15, r: 1.80, sx: 1.75, sy: 0.48, sz: 1.04, tone: 'warm', rx: 0.18, ry: 2.25 },
+    { x:  6.4, y: -0.02, z:  0.25, r: 1.50, sx: 1.70, sy: 0.44, sz: 0.94, tone: 'sub',  rx: 0.35, ry: 1.45 },
+    { x:  8.5, y: -0.14, z:  0.50, r: 1.15, sx: 1.60, sy: 0.38, sz: 0.85, tone: 'sub',  rx: 0.10, ry: 0.85 },
+    { x: -0.4, y:  0.72, z:  0.15, r: 1.55, sx: 1.70, sy: 0.46, sz: 0.95, tone: 'warm', rx: 0.50, ry: 2.60 }
+  ],
+  soft_puff: [
+    { x:  0.0, y:  0.25, z:  0.0, r: 2.05, sx: 1.25, sy: 0.86, sz: 1.08, tone: 'main', rx: 0.25, ry: 0.55 },
+    { x: -1.9, y: -0.05, z:  0.2, r: 1.50, sx: 1.18, sy: 0.80, sz: 0.96, tone: 'sub',  rx: 0.45, ry: 1.35 },
+    { x:  1.9, y:  0.00, z: -0.2, r: 1.55, sx: 1.20, sy: 0.82, sz: 0.98, tone: 'main', rx: 0.30, ry: 2.10 },
+    { x:  0.5, y:  0.95, z:  0.2, r: 1.35, sx: 1.10, sy: 0.88, sz: 0.95, tone: 'warm', rx: 0.60, ry: 0.95 },
+    { x: -0.8, y:  0.80, z: -0.3, r: 1.25, sx: 1.08, sy: 0.85, sz: 0.92, tone: 'main', rx: 0.20, ry: 1.75 }
+  ]
+};
 
-  const puffSpecs = [
-    { x:  0.0, y: 0.45, z:  0.0, r: 2.35, sx: 1.35, sy: 0.92, sz: 1.05, col: mainHex, rx: 0.2, ry: 0.4 },
-    { x: -2.4, y: 0.10, z:  0.2, r: 1.85, sx: 1.25, sy: 0.85, sz: 0.95, col: subHex,  rx: 0.5, ry: 1.1 },
-    { x:  2.5, y: 0.15, z: -0.2, r: 1.95, sx: 1.25, sy: 0.88, sz: 1.00, col: mainHex, rx: 0.3, ry: 2.0 },
-    { x: -1.1, y: 1.05, z: -0.3, r: 1.65, sx: 1.15, sy: 0.95, sz: 0.95, col: mainHex, rx: 0.7, ry: 0.8 },
-    { x:  1.2, y: 0.95, z:  0.3, r: 1.55, sx: 1.10, sy: 0.90, sz: 0.92, col: warmHex, rx: 0.4, ry: 1.5 },
-    { x: -4.2, y: -0.15, z: 0.1, r: 1.15, sx: 1.20, sy: 0.78, sz: 0.88, col: subHex,  rx: 0.1, ry: 0.6 },
-    { x:  4.3, y: -0.10, z:-0.1, r: 1.20, sx: 1.18, sy: 0.80, sz: 0.90, col: subHex,  rx: 0.6, ry: 1.2 }
-  ];
+const MIRACLE_CLOUD_RADIUS = {
+  classic: 5.8,
+  wide_bank: 10.8,
+  tower_cumulus: 6.6,
+  long_ribbon: 10.4,
+  soft_puff: 4.0
+};
+
+const _miracleCloudGeoCache = Object.create(null);
+let _miracleCloudBaseMat = null;
+
+function _getLowPolyCloudBaseMat() {
+  if (!_miracleCloudBaseMat) {
+    _miracleCloudBaseMat = new THREE.MeshPhongMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      flatShading: true,
+      shininess: 0,
+      specular: 0x000000
+    });
+    _miracleCloudBaseMat.userData = { _cached: true };
+  }
+  return _miracleCloudBaseMat;
+}
+
+function getCachedLowPolyCloudGeo(variant = 'classic', isDarkStorm = false) {
+  const variantKey = MIRACLE_CLOUD_VARIANTS[variant] ? variant : 'classic';
+  const cacheKey = `${variantKey}_${isDarkStorm ? 'dark' : 'light'}`;
+  if (_miracleCloudGeoCache[cacheKey]) {
+    return _miracleCloudGeoCache[cacheKey];
+  }
+
+  const palette = isDarkStorm
+    ? { main: new THREE.Color('#475569'), sub: new THREE.Color('#334155'), warm: new THREE.Color('#1e293b') }
+    : { main: new THREE.Color('#ffffff'), sub: new THREE.Color('#f1f5f9'), warm: new THREE.Color('#fef3c7') };
+
+  const puffSpecs = MIRACLE_CLOUD_VARIANTS[variantKey];
+  const prepared = [];
+  let totalVerts = 0;
+
+  const mat4 = new THREE.Matrix4();
+  const posV = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+  const sclV = new THREE.Vector3();
 
   puffSpecs.forEach(p => {
-    const geo = new THREE.IcosahedronGeometry(p.r * scale, 0);
-    const mesh = createLowPolyMesh(geo, p.col, p.x * scale, p.y * scale, p.z * scale, false);
-    mesh.scale.set(p.sx, p.sy, p.sz);
-    mesh.rotation.set(p.rx, p.ry, 0);
-    grp.add(mesh);
+    const rawGeo = new THREE.IcosahedronGeometry(p.r, 0);
+    const nonIdx = rawGeo.index && typeof rawGeo.toNonIndexed === 'function' ? rawGeo.toNonIndexed() : rawGeo;
+    if (nonIdx !== rawGeo && typeof rawGeo.dispose === 'function') rawGeo.dispose();
+
+    const posAttr = nonIdx.attributes && nonIdx.attributes.position;
+    if (!posAttr || posAttr.count < 3) {
+      if (typeof nonIdx.dispose === 'function') nonIdx.dispose();
+      return;
+    }
+
+    posV.set(p.x, p.y, p.z);
+    euler.set(p.rx || 0, p.ry || 0, 0);
+    quat.setFromEuler(euler);
+    sclV.set(p.sx, p.sy, p.sz);
+    mat4.compose(posV, quat, sclV);
+
+    prepared.push({
+      geo: nonIdx,
+      mat4: mat4.clone(),
+      col: palette[p.tone] || palette.main
+    });
+    totalVerts += posAttr.count;
   });
 
+  const positions = new Float32Array(totalVerts * 3);
+  const colors = new Float32Array(totalVerts * 3);
+  const tmpV = new THREE.Vector3();
+  let offset = 0;
+
+  prepared.forEach(item => {
+    const posAttr = item.geo.attributes.position;
+    const cnt = posAttr.count;
+    const cr = item.col.r;
+    const cg = item.col.g;
+    const cb = item.col.b;
+    for (let i = 0; i < cnt; i++) {
+      tmpV.set(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i)).applyMatrix4(item.mat4);
+      positions[offset] = tmpV.x;
+      positions[offset + 1] = tmpV.y;
+      positions[offset + 2] = tmpV.z;
+      colors[offset] = cr;
+      colors[offset + 1] = cg;
+      colors[offset + 2] = cb;
+      offset += 3;
+    }
+    if (typeof item.geo.dispose === 'function') item.geo.dispose();
+  });
+
+  const mergedGeo = new THREE.BufferGeometry();
+  mergedGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions.subarray(0, offset), 3));
+  mergedGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors.subarray(0, offset), 3));
+  if (typeof mergedGeo.computeVertexNormals === 'function') mergedGeo.computeVertexNormals();
+  if (typeof mergedGeo.computeBoundingSphere === 'function') mergedGeo.computeBoundingSphere();
+  mergedGeo.userData = { _cached: true };
+
+  _miracleCloudGeoCache[cacheKey] = mergedGeo;
+  return mergedGeo;
+}
+
+function createLowPolyCloudGroup(scale = 1.0, isDarkStorm = false, variant = 'classic') {
+  const variantKey = MIRACLE_CLOUD_VARIANTS[variant] ? variant : 'classic';
+  const grp = new THREE.Group();
+  const cloudGeo = getCachedLowPolyCloudGeo(variantKey, isDarkStorm);
+  const mesh = new THREE.Mesh(cloudGeo, _getLowPolyCloudBaseMat());
+  mesh.scale.setScalar(scale);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  grp.add(mesh);
+  grp.userData.cloudVariant = variantKey;
+  grp.userData.cloudRadius = (MIRACLE_CLOUD_RADIUS[variantKey] || 5.8) * scale;
   return grp;
 }
 
@@ -3217,14 +3379,31 @@ function addLowPolyVillageHouse(
     topY: by + h + 0.05
   });
 
-  // 건물 영역(외부 계단 포함)을 기록하여 랜덤 스폰 아이템이 건물 안/위에 겹치지 않도록 보장
+  // 건물 영역(실제 외벽 + 계단 방향만 방향성 확장)을 기록하여 건물 사이 골목 통행을 막지 않도록 보장
   if (Array.isArray(window.miracleBuildingBounds)) {
-    const stairMargin = showExteriorStairs ? 2.4 : 0.9;
+    const baseMargin = 0.35;
+    let lxMin = -w * 0.5 - baseMargin;
+    let lxMax =  w * 0.5 + baseMargin;
+    let lzMin = -d * 0.5 - baseMargin;
+    let lzMax =  d * 0.5 + baseMargin;
+    if (showExteriorStairs) {
+      if (stairSide > 0) lxMax += 1.65;
+      else lxMin -= 1.65;
+    }
+    if (variant === 2) {
+      lzMax += 1.65;
+    }
+    const bPts = [
+      toWorldXZ(lxMin, lzMin),
+      toWorldXZ(lxMax, lzMin),
+      toWorldXZ(lxMin, lzMax),
+      toWorldXZ(lxMax, lzMax)
+    ];
     window.miracleBuildingBounds.push({
-      minX: cx - effHalfW - stairMargin,
-      maxX: cx + effHalfW + stairMargin,
-      minZ: cz - effHalfD - stairMargin,
-      maxZ: cz + effHalfD + stairMargin,
+      minX: Math.min(bPts[0].wx, bPts[1].wx, bPts[2].wx, bPts[3].wx),
+      maxX: Math.max(bPts[0].wx, bPts[1].wx, bPts[2].wx, bPts[3].wx),
+      minZ: Math.min(bPts[0].wz, bPts[1].wz, bPts[2].wz, bPts[3].wz),
+      maxZ: Math.max(bPts[0].wz, bPts[1].wz, bPts[2].wz, bPts[3].wz),
       cx, cz
     });
   }
@@ -3274,6 +3453,390 @@ function addJudeanRoadsideBuilding(cx, cz, variant = 0, facingYaw = 0, scale = 1
     masonryStyle
   );
 }
+
+window.createProgressiveRockHouseStages = function (cx, cz, facingYaw = 0) {
+  const by = getBaseGroundHeight(cx, cz);
+  const scale = 0.92;
+  const variant = 1;
+  const w = 8.4 * scale;
+  const h = 4.1 * scale;
+  const d = 6.8 * scale;
+  const wallCol = '#e5b56d';
+  const trimCol = '#c9954c';
+  const brickCol1 = '#c99860';
+  const brickCol2 = '#b8844c';
+  const woodCol = '#6b4226';
+  const darkVoid = '#23170f';
+  const stairSide = 1;
+  const doorX = -w * 0.12;
+  const seed = Math.abs(Math.round(cx * 13 + cz * 29)) + variant * 17 + 1;
+  const linenIdx = Math.abs(Math.round(cx * 3 + cz * 7) + variant * 2) % MIRACLE_LINEN_SHADES.length;
+  const linenSpec = MIRACLE_LINEN_SHADES[linenIdx];
+
+  const rootGroup = new THREE.Group();
+  const s0 = new THREE.Group(); // Stage 1: 기초 기단 & 초석 & 디딤돌 & 바닥 들보
+  const s1 = new THREE.Group(); // Stage 2: 1층 본채·아치 문·창문·옥상 슬래브·난간
+  const s2 = new THREE.Group(); // Stage 3: 외벽 돌계단·2층 다락방·서까래
+  const s3 = new THREE.Group(); // Stage 4: 퍼걸러·러그·측면 아마포 차양·굴뚝·토기 항아리
+
+  // [Stage 0] 기초석 · 디딤돌 · 모서리 주춧돌 · 1층 바닥 목재 들보 (평탄화된 거대 반석 상단 +0.04 위로 깔끔히 안착)
+  const foundationPlinth = createLowPolyMesh(new THREE.BoxGeometry(w + 0.14, 1.4, d + 0.14), trimCol, 0, -0.68, 0, false);
+  const stepStone = createLowPolyMesh(createOrganicBoxGeo(2.20, 0.22, 0.74, seed + 41, 0.08, 0.96, 1), '#b89a70', doorX, 0.11, d * 0.5 + 0.42, true);
+  s0.add(foundationPlinth, stepStone);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], idx) => {
+    const cStone = createLowPolyMesh(createOrganicBoxGeo(0.92, 0.48, 0.92, seed + 500 + idx, 0.07, 0.92, 1), '#94a3b8', sx * (w * 0.40), 0.28, sz * (d * 0.40), true);
+    s0.add(cStone);
+  });
+  for (let j = -1; j <= 1; j++) {
+    const joist = createLowPolyMesh(new THREE.BoxGeometry(w * 0.86, 0.16, 0.20), woodCol, 0, 0.20, j * (d * 0.28), false);
+    s0.add(joist);
+  }
+  [-1, 1].forEach(sx => {
+    const sill = createLowPolyMesh(new THREE.BoxGeometry(0.20, 0.16, d * 0.84), woodCol, sx * (w * 0.40), 0.20, 0, false);
+    s0.add(sill);
+  });
+
+  // [Stage 1] 1층 본채 · 돌출 벽돌 · 아치 문 · 정면/측면 창문 · 옥상 슬래브 & 난간
+  const mainBody = createLowPolyMesh(createOrganicBoxGeo(w, h, d, seed, 0.036, 0.96, 2), wallCol, 0, h * 0.5, 0, true);
+  const roofSlab = createLowPolyMesh(createOrganicBoxGeo(w - 0.24, 0.20, d - 0.24, seed + 1, 0.03, 1.0, 2), trimCol, 0, h + 0.04, 0, true);
+  const beltCourse = createLowPolyMesh(createOrganicBoxGeo(w + 0.34, 0.24, d + 0.34, seed + 2, 0.04, 1.0, 2), trimCol, 0, h - 0.06, 0, true);
+  const pH = 0.72, pT = 0.38;
+  const paraBack = createLowPolyMesh(createOrganicBoxGeo(w + 0.10, pH, pT, seed + 3, 0.06, 0.94, 2), wallCol, 0, h + pH * 0.5, -d * 0.5 + pT * 0.5, true);
+  const paraFront = createLowPolyMesh(createOrganicBoxGeo(w + 0.10, pH, pT, seed + 4, 0.06, 0.94, 2), wallCol, 0, h + pH * 0.5, d * 0.5 - pT * 0.5, true);
+  s1.add(mainBody, roofSlab, beltCourse, paraBack, paraFront);
+
+  [-1, 1].forEach(sideDir => {
+    const sideX = sideDir * (w * 0.5 - pT * 0.5);
+    if (sideDir === stairSide) {
+      const closedLen = d * 0.52;
+      const closedCenterZ = d * 0.5 - closedLen * 0.5;
+      const sideParaPart = createLowPolyMesh(createOrganicBoxGeo(pT, pH, closedLen, seed + 5 + sideDir, 0.06, 0.94, 2), wallCol, sideX, h + pH * 0.5, closedCenterZ, true);
+      s1.add(sideParaPart);
+    } else {
+      const sideParaFull = createLowPolyMesh(createOrganicBoxGeo(pT, pH, d, seed + 7 + sideDir, 0.06, 0.94, 2), wallCol, sideX, h + pH * 0.5, 0, true);
+      s1.add(sideParaFull);
+    }
+  });
+  addScatteredIrregularBricksToWall(s1, w * 0.96, h, d * 0.96, 0, brickCol1, brickCol2, seed + 20, 0, 0);
+
+  const archedEntrance = createOrganicArchedEntranceGroup(1.85, 2.55, trimCol, darkVoid, woodCol, seed + 40);
+  archedEntrance.position.set(doorX, 0, d * 0.5 + 0.08);
+  s1.add(archedEntrance);
+
+  const winW = 0.92;
+  const winX = w * 0.26;
+  const winY = h * 0.56;
+  const warmPane = createLowPolyMesh(new THREE.BoxGeometry(winW, 1.00, 0.22), '#f59e0b', winX, winY, d * 0.5 + 0.06, false);
+  warmPane.userData._emissiveGlow = true;
+  const shutW = 0.27;
+  const shutOff = winW * 0.5 + shutW * 0.52;
+  const shutL = createLowPolyMesh(createOrganicBoxGeo(shutW, 1.02, 0.12, seed + 42, 0.06, 0.98, 1), '#7c4318', winX - shutOff, winY, d * 0.5 + 0.14, false);
+  const shutR = createLowPolyMesh(createOrganicBoxGeo(shutW, 1.02, 0.12, seed + 43, 0.06, 0.98, 1), '#7c4318', winX + shutOff, winY, d * 0.5 + 0.14, false);
+  const winTop = createLowPolyMesh(createOrganicBoxGeo(winW + shutW * 1.8, 0.19, 0.30, seed + 44, 0.09, 0.94, 1), '#b8844c', winX, winY + 0.58, d * 0.5 + 0.10, false);
+  const planter = createLowPolyMesh(createOrganicBoxGeo(winW + 0.16, 0.23, 0.34, seed + 45, 0.08, 0.90, 1), '#b86232', winX, winY - 0.62, d * 0.5 + 0.20, false);
+  const herb1 = createLowPolyMesh(new THREE.DodecahedronGeometry(0.17, 0), '#65a30d', winX - winW * 0.24, winY - 0.43, d * 0.5 + 0.22, false);
+  const herb2 = createLowPolyMesh(new THREE.DodecahedronGeometry(0.15, 0), '#84cc16', winX + winW * 0.22, winY - 0.45, d * 0.5 + 0.24, false);
+  const sideWin1 = createOrganicWindowGroup(0.95, 1.10, brickCol1, trimCol, darkVoid, seed + 50);
+  sideWin1.rotation.y = -stairSide * (Math.PI / 2);
+  sideWin1.position.set(-stairSide * (w * 0.5 + 0.06), h * 0.58, 0.4);
+  s1.add(warmPane, shutL, shutR, winTop, planter, herb1, herb2, sideWin1);
+
+  // [Stage 2] 외벽 돌계단 & 난간 + 2층 다락방(Upper Chamber) & 창문 & 목재 서까래
+  const stairW = 1.68;
+  const stairLocalX = stairSide * (w * 0.5 + stairW * 0.5 - 0.06);
+  const railLocalX = stairSide * (w * 0.5 + stairW - 0.16);
+  const stepCount = 9;
+  const stairSpanD = d * 0.88;
+  const stepDepth = stairSpanD / stepCount;
+  for (let st = 1; st <= stepCount; st++) {
+    const sh = (h / stepCount) * st;
+    const sz = (d * 0.5) - (st - 0.5) * stepDepth;
+    const stepMesh = createLowPolyMesh(createOrganicBoxGeo(stairW, sh, stepDepth + 0.06, seed + 200 + st, 0.035, 0.98, 1), trimCol, stairLocalX, sh * 0.5, sz, true);
+    const railTop = sh + 0.46;
+    const railMesh = createLowPolyMesh(createOrganicBoxGeo(0.24, railTop, stepDepth + 0.08, seed + 220 + st, 0.03, 0.98, 1), trimCol, railLocalX, railTop * 0.5, sz, false);
+    s2.add(stepMesh, railMesh);
+  }
+
+  const uW = w * 0.58, uH = 3.10, uD = d * 0.62;
+  const uX = -stairSide * (w * 0.16);
+  const uZ = -d * 0.12;
+  const upperBody = createLowPolyMesh(createOrganicBoxGeo(uW, uH, uD, seed + 70, 0.036, 0.96, 2), wallCol, uX, h + uH * 0.5, uZ, true);
+  const upperRoofSlab = createLowPolyMesh(createOrganicBoxGeo(uW - 0.22, 0.16, uD - 0.22, seed + 71, 0.03, 1.0, 1), trimCol, uX, h + uH - 0.08, uZ, true);
+  const upH = 0.38, upT = 0.28;
+  const upParaF = createLowPolyMesh(createOrganicBoxGeo(uW + 0.06, upH, upT, seed + 72, 0.06, 0.95, 1), trimCol, uX, h + uH + upH * 0.4, uZ + uD * 0.5 - upT * 0.5, true);
+  const upParaB = createLowPolyMesh(createOrganicBoxGeo(uW + 0.06, upH, upT, seed + 73, 0.06, 0.95, 1), trimCol, uX, h + uH + upH * 0.4, uZ - uD * 0.5 + upT * 0.5, true);
+  const upParaL = createLowPolyMesh(createOrganicBoxGeo(upT, upH, uD, seed + 74, 0.06, 0.95, 1), trimCol, uX - uW * 0.5 + upT * 0.5, h + uH + upH * 0.4, uZ, true);
+  const upParaR = createLowPolyMesh(createOrganicBoxGeo(upT, upH, uD, seed + 75, 0.06, 0.95, 1), trimCol, uX + uW * 0.5 - upT * 0.5, h + uH + upH * 0.4, uZ, true);
+  s2.add(upperBody, upperRoofSlab, upParaF, upParaB, upParaL, upParaR);
+  addScatteredIrregularBricksToWall(s2, uW * 0.95, uH, uD * 0.95, h, brickCol1, brickCol2, seed + 80, uX, uZ);
+
+  const upperDoor = createOrganicUpperDoorGroup(1.12, 2.10, trimCol, woodCol, seed + 90);
+  upperDoor.position.set(uX - uW * 0.20, h, uZ + uD * 0.5 + 0.06);
+  const upperFrontWin = createOrganicWindowGroup(0.80, 0.96, brickCol1, trimCol, darkVoid, seed + 95);
+  upperFrontWin.position.set(uX + uW * 0.22, h + 1.35, uZ + uD * 0.5 + 0.06);
+  const upperSideWin = createOrganicWindowGroup(0.80, 0.96, brickCol1, trimCol, darkVoid, seed + 98);
+  upperSideWin.rotation.y = stairSide * (Math.PI / 2);
+  upperSideWin.position.set(uX + stairSide * (uW * 0.5 + 0.06), h + 1.35, uZ + 0.12);
+  const upperBackWin = createOrganicWindowGroup(0.76, 0.90, brickCol1, trimCol, darkVoid, seed + 99);
+  upperBackWin.rotation.y = Math.PI;
+  upperBackWin.position.set(uX + 0.35, h + 1.35, uZ - uD * 0.5 - 0.06);
+  s2.add(upperDoor, upperFrontWin, upperSideWin, upperBackWin);
+  for (let b = 0; b < 4; b++) {
+    const bx = uX - uW * 0.34 + (b / 3) * (uW * 0.68);
+    const backBeam = createOrganicRoofBeamMesh(0.68, woodCol, seed + 110 + b);
+    backBeam.rotation.x = Math.PI / 2 - 0.05;
+    backBeam.position.set(bx, h + uH - 0.40, uZ - uD * 0.5 - 0.12);
+    s2.add(backBeam);
+  }
+  for (let b = 0; b < 3; b++) {
+    const bz = uZ - uD * 0.28 + (b / 2) * (uD * 0.56);
+    const sideBeam = createOrganicRoofBeamMesh(0.66, woodCol, seed + 120 + b);
+    sideBeam.rotation.z = Math.PI / 2;
+    sideBeam.position.set(uX - stairSide * (uW * 0.5 + 0.12), h + uH - 0.40, bz);
+    s2.add(sideBeam);
+  }
+
+  // [Stage 3] 퍼걸러 · 덩굴 · 테라스 벤치 · 붉은 러그 · 측면 차양 · 굴뚝 · 토기 항아리
+  const terraceBench = createOrganicTerraceBench(woodCol, seed + 130);
+  terraceBench.position.set(uX + uW * 0.18, h, uZ + uD * 0.5 + 0.58);
+  const terracePot = createJudeanClayPotMesh(0.85, '#b86232');
+  terracePot.position.set(stairSide * (w * 0.32), h, -d * 0.32);
+  const rugX = stairSide * (w * 0.20);
+  const rugMain = createLowPolyMesh(createOrganicBoxGeo(1.52, 0.88, 0.14, seed + 131, 0.08, 0.96, 2), '#b91c1c', rugX, h + 0.40, d * 0.5 + 0.04, false);
+  const rugBand1 = createLowPolyMesh(new THREE.BoxGeometry(1.55, 0.16, 0.17), '#eab308', rugX, h + 0.18, d * 0.5 + 0.05, false);
+  const rugBand2 = createLowPolyMesh(new THREE.BoxGeometry(1.55, 0.14, 0.17), linenSpec.main, rugX, h + 0.55, d * 0.5 + 0.05, false);
+
+  const pBaseX = stairSide * (w * 0.295), pBaseZ = d * 0.14;
+  const pHalfW = Math.min(0.84, w * 0.10), pHalfD = Math.min(0.86, d * 0.13);
+  const pp1 = createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.095, 2.35, 5), woodCol, pBaseX - pHalfW, h + 1.18, pBaseZ + pHalfD, false);
+  const pp2 = createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.095, 2.35, 5), woodCol, pBaseX + pHalfW, h + 1.18, pBaseZ + pHalfD, false);
+  const pp3 = createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.095, 2.35, 5), woodCol, pBaseX + stairSide * pHalfW, h + 1.18, pBaseZ - pHalfD, false);
+  const pBeamF = createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.085, pHalfW * 2.25, 5), '#5c2d0c', pBaseX, h + 2.35, pBaseZ + pHalfD, false);
+  pBeamF.rotation.z = Math.PI / 2;
+  const pBeamB = createLowPolyMesh(new THREE.CylinderGeometry(0.075, 0.085, pHalfW * 2.25, 5), '#5c2d0c', pBaseX, h + 2.35, pBaseZ - pHalfD, false);
+  pBeamB.rotation.z = Math.PI / 2;
+  s3.add(terraceBench, terracePot, rugMain, rugBand1, rugBand2, pp1, pp2, pp3, pBeamF, pBeamB);
+  for (let r = 0; r < 4; r++) {
+    const rx = pBaseX - pHalfW * 0.85 + (r / 3) * (pHalfW * 1.70);
+    const slat = createLowPolyMesh(new THREE.CylinderGeometry(0.050, 0.055, pHalfD * 2.30, 5), '#78350f', rx, h + 2.44, pBaseZ, false);
+    slat.rotation.x = Math.PI / 2;
+    s3.add(slat);
+  }
+  [[-0.45, 0.55], [0.22, 0.42], [0.58, -0.05], [-0.15, -0.35]].forEach(([vx, vz], idx) => {
+    const vine = createLowPolyMesh(new THREE.IcosahedronGeometry(0.38 + (idx % 2) * 0.09, 0), idx % 2 === 0 ? '#65a30d' : '#4d7c0f', pBaseX + vx * pHalfW, h + 2.57, pBaseZ + vz * pHalfD, false);
+    vine.scale.set(1.25, 0.50, 1.10);
+    s3.add(vine);
+  });
+  const chimney = createLowPolyMesh(new THREE.CylinderGeometry(0.26, 0.36, 0.82, 7), trimCol, uX - stairSide * (uW * 0.22), h + uH + 0.36, uZ - uD * 0.18, false);
+  const sideLinenAwning = createOrganicLinenAwningGroup(3.1, 1.85, linenSpec, woodCol, seed + 140, 0.18, true, h * 0.65, { striped: (seed % 3) === 0 });
+  sideLinenAwning.rotation.y = -stairSide * (Math.PI / 2);
+  sideLinenAwning.position.set(-stairSide * (w * 0.5 + 1.85 * 0.44), h * 0.72, -0.4);
+  const doorAmphora = createBuildingAmphoraProp(0.92, '#c26533', '#8f471e');
+  doorAmphora.position.set(doorX - 1.38, 0, d * 0.5 + 0.54);
+  const pot1 = createJudeanClayPotMesh(1.05, '#b86232');
+  pot1.position.set(-w * 0.42, 0, d * 0.5 + 0.52);
+  const pot2 = createJudeanClayPotMesh(0.82, '#9e4f24');
+  pot2.position.set(-w * 0.32, 0, d * 0.5 + 0.66);
+  const pot3 = createJudeanClayPotMesh(0.90, '#b86232');
+  pot3.position.set(doorX + 1.25, 0, d * 0.5 + 0.56);
+  s3.add(chimney, sideLinenAwning, doorAmphora, pot1, pot2, pot3);
+
+  const stages = [s0, s1, s2, s3];
+  stages.forEach(sg => {
+    mergeStaticLowPolyGroupToVertexColor(sg, { registerWall: false, castShadow: true });
+    sg.visible = false;
+    sg.userData._snapScale = 1.0;
+    rootGroup.add(sg);
+  });
+
+  rootGroup.position.set(cx, by, cz);
+  rootGroup.rotation.y = facingYaw;
+  return { rootGroup, stages, baseY: by };
+};
+
+window.createProgressiveSandHouseStages = function (cx, cz, facingYaw = 0) {
+  const by = getBaseGroundHeight(cx, cz);
+  const w = 6.9, h = 3.55, d = 5.6;
+  const wallCol = '#f0e2c8';   // 밝은 크림 석회벽 (튼튼해 보이지만 모래 위에 세워진 가옥)
+  const trimCol = '#c88452';   // 따뜻한 사암·테라코타 마감
+  const brickCol1 = '#d8a472';
+  const brickCol2 = '#c18a57';
+  const woodCol = '#6b4226';
+  const darkVoid = '#23170f';
+  const stairSide = -1;        // 반석 집과 반대로 좌측 계단 + 단층 평지붕 차양형 실루엣!
+  const doorX = -w * 0.14;
+  const seed = Math.abs(Math.round(cx * 11 + cz * 23)) + 51;
+  const linenSpec = MIRACLE_LINEN_SHADES[0];
+
+  const rootGroup = new THREE.Group();
+  const s0 = new THREE.Group(); // Stage 1: 모래 위 석재 기단 & 디딤돌 & 목재 문틀 기초
+  const s1 = new THREE.Group(); // Stage 2: 1층 크림 석회 본채·아치 문·덧문 창문
+  const s2 = new THREE.Group(); // Stage 3: 평지붕·서까래·좌측 외벽 돌계단·난간
+  const s3 = new THREE.Group(); // Stage 4: 전면 줄무늬 천막 차양·옥상 돗자리/목재 차광틀·항아리
+
+  // [Stage 0] 모래 위 돌기단 & 디딤돌 & 모서리 초석 · 바닥 들보 (모래 둔덕 +0.19 위로 선명히 노출)
+  const foundationPlinth = createLowPolyMesh(new THREE.BoxGeometry(w + 0.14, 0.95, d + 0.14), trimCol, 0, -0.14, 0, false);
+  const stepStone = createLowPolyMesh(createOrganicBoxGeo(2.05, 0.22, 0.72, seed + 11, 0.08, 0.96, 1), '#b89a70', doorX, 0.14, d * 0.5 + 0.40, true);
+  s0.add(foundationPlinth, stepStone);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], idx) => {
+    const cStone = createLowPolyMesh(createOrganicBoxGeo(0.84, 0.56, 0.84, seed + 20 + idx, 0.07, 0.92, 1), '#d6c3a4', sx * (w * 0.41), 0.44, sz * (d * 0.41), true);
+    s0.add(cStone);
+  });
+  for (let j = -1; j <= 1; j++) {
+    const joist = createLowPolyMesh(new THREE.BoxGeometry(w * 0.86, 0.14, 0.18), woodCol, 0, 0.38, j * (d * 0.26), false);
+    s0.add(joist);
+  }
+
+  // [Stage 1] 크림 석회 1층 본채 · 아치 문 · 덧문 창문 · 측면 창문
+  const mainBody = createLowPolyMesh(createOrganicBoxGeo(w, h, d, seed + 30, 0.036, 0.96, 2), wallCol, 0, h * 0.5, 0, true);
+  s1.add(mainBody);
+  addScatteredIrregularBricksToWall(s1, w * 0.96, h, d * 0.96, 0, brickCol1, brickCol2, seed + 40, 0, 0);
+
+  const archedEntrance = createOrganicArchedEntranceGroup(1.75, 2.38, trimCol, darkVoid, woodCol, seed + 50);
+  archedEntrance.position.set(doorX, 0, d * 0.5 + 0.08);
+  s1.add(archedEntrance);
+
+  const winW = 0.88, winX = w * 0.27, winY = h * 0.56;
+  const warmPane = createLowPolyMesh(new THREE.BoxGeometry(winW, 0.96, 0.22), '#f59e0b', winX, winY, d * 0.5 + 0.06, false);
+  warmPane.userData._emissiveGlow = true;
+  const shutW = 0.25, shutOff = winW * 0.5 + shutW * 0.52;
+  const shutL = createLowPolyMesh(createOrganicBoxGeo(shutW, 0.98, 0.12, seed + 52, 0.06, 0.98, 1), '#7c4318', winX - shutOff, winY, d * 0.5 + 0.14, false);
+  const shutR = createLowPolyMesh(createOrganicBoxGeo(shutW, 0.98, 0.12, seed + 53, 0.06, 0.98, 1), '#7c4318', winX + shutOff, winY, d * 0.5 + 0.14, false);
+  const winTop = createLowPolyMesh(createOrganicBoxGeo(winW + shutW * 1.8, 0.18, 0.28, seed + 54, 0.08, 0.94, 1), trimCol, winX, winY + 0.56, d * 0.5 + 0.10, false);
+  const planter = createLowPolyMesh(createOrganicBoxGeo(winW + 0.14, 0.22, 0.32, seed + 55, 0.08, 0.90, 1), '#b86232', winX, winY - 0.60, d * 0.5 + 0.20, false);
+  const herb1 = createLowPolyMesh(new THREE.DodecahedronGeometry(0.16, 0), '#65a30d', winX - winW * 0.22, winY - 0.41, d * 0.5 + 0.22, false);
+  const sideWin1 = createOrganicWindowGroup(0.90, 1.04, brickCol1, trimCol, darkVoid, seed + 60);
+  sideWin1.rotation.y = Math.PI / 2;
+  sideWin1.position.set(w * 0.5 + 0.06, h * 0.56, 0.2);
+  s1.add(warmPane, shutL, shutR, winTop, planter, herb1, sideWin1);
+
+  // [Stage 2] 평지붕 슬래브 · 난간 · 전면 목재 서까래 · 좌측 외벽 돌계단
+  const roofSlab = createLowPolyMesh(createOrganicBoxGeo(w - 0.22, 0.20, d - 0.22, seed + 70, 0.03, 1.0, 2), trimCol, 0, h + 0.04, 0, true);
+  const beltCourse = createLowPolyMesh(createOrganicBoxGeo(w + 0.32, 0.22, d + 0.32, seed + 71, 0.04, 1.0, 2), trimCol, 0, h - 0.06, 0, true);
+  const pH = 0.66, pT = 0.34;
+  const paraBack = createLowPolyMesh(createOrganicBoxGeo(w + 0.08, pH, pT, seed + 72, 0.06, 0.94, 2), wallCol, 0, h + pH * 0.5, -d * 0.5 + pT * 0.5, true);
+  const paraFront = createLowPolyMesh(createOrganicBoxGeo(w + 0.08, pH, pT, seed + 73, 0.06, 0.94, 2), wallCol, 0, h + pH * 0.5, d * 0.5 - pT * 0.5, true);
+  const paraRight = createLowPolyMesh(createOrganicBoxGeo(pT, pH, d, seed + 74, 0.06, 0.94, 2), wallCol, w * 0.5 - pT * 0.5, h + pH * 0.5, 0, true);
+  const closedLen = d * 0.52;
+  const paraLeft = createLowPolyMesh(createOrganicBoxGeo(pT, pH, closedLen, seed + 75, 0.06, 0.94, 2), wallCol, -w * 0.5 + pT * 0.5, h + pH * 0.5, d * 0.5 - closedLen * 0.5, true);
+  s2.add(roofSlab, beltCourse, paraBack, paraFront, paraRight, paraLeft);
+  for (let b = 0; b < 4; b++) {
+    const bx = -w * 0.34 + (b / 3) * (w * 0.68);
+    const rafter = createOrganicRoofBeamMesh(0.68, woodCol, seed + 80 + b);
+    rafter.rotation.x = Math.PI / 2 + 0.05;
+    rafter.position.set(bx, h - 0.32, d * 0.5 + 0.14);
+    s2.add(rafter);
+  }
+  const stairW = 1.52;
+  const stairLocalX = stairSide * (w * 0.5 + stairW * 0.5 - 0.06);
+  const railLocalX = stairSide * (w * 0.5 + stairW - 0.15);
+  const stepCount = 8;
+  const stairSpanD = d * 0.86;
+  const stepDepth = stairSpanD / stepCount;
+  for (let st = 1; st <= stepCount; st++) {
+    const sh = (h / stepCount) * st;
+    const sz = (d * 0.5) - (st - 0.5) * stepDepth;
+    const stepMesh = createLowPolyMesh(createOrganicBoxGeo(stairW, sh, stepDepth + 0.06, seed + 90 + st, 0.035, 0.98, 1), trimCol, stairLocalX, sh * 0.5, sz, true);
+    const railTop = sh + 0.42;
+    const railMesh = createLowPolyMesh(createOrganicBoxGeo(0.22, railTop, stepDepth + 0.08, seed + 110 + st, 0.03, 0.98, 1), trimCol, railLocalX, railTop * 0.5, sz, false);
+    s2.add(stepMesh, railMesh);
+  }
+
+  // [Stage 3] 전면 대형 스트라이프 아마포 차양 · 옥상 건조 돗자리/차광 막대 · 테라코타 항아리
+  const frontAwning = createOrganicLinenAwningGroup(3.45, 1.95, linenSpec, woodCol, seed + 131, 0.22, true, 2.38, { striped: true });
+  frontAwning.position.set(w * 0.20, 2.75, d * 0.5 + 1.95 * 0.5);
+  const matRoof = createLowPolyMesh(createOrganicBoxGeo(2.3, 0.10, 1.8, seed + 140, 0.06, 0.98, 1), '#d97706', 0.4, h + 0.18, -0.25, false);
+  const grainPile = createLowPolyMesh(new THREE.DodecahedronGeometry(0.45, 0), '#eab308', 0.4, h + 0.34, -0.25, false);
+  grainPile.scale.set(1.25, 0.44, 1.1);
+  const chimney = createLowPolyMesh(new THREE.CylinderGeometry(0.24, 0.34, 0.72, 7), trimCol, -w * 0.25, h + 0.42, -d * 0.24, false);
+  const doorAmphora = createBuildingAmphoraProp(0.88, '#c26533', '#8f471e');
+  doorAmphora.position.set(doorX - 1.25, 0, d * 0.5 + 0.52);
+  const pot1 = createJudeanClayPotMesh(0.96, '#b86232');
+  pot1.position.set(-w * 0.40, 0, d * 0.5 + 0.48);
+  const pot2 = createJudeanClayPotMesh(0.82, '#9e4f24');
+  pot2.position.set(doorX + 1.15, 0, d * 0.5 + 0.52);
+  s3.add(frontAwning, matRoof, grainPile, chimney, doorAmphora, pot1, pot2);
+
+  const stages = [s0, s1, s2, s3];
+  stages.forEach(sg => {
+    mergeStaticLowPolyGroupToVertexColor(sg, { registerWall: false, castShadow: true });
+    sg.visible = false;
+    sg.userData._snapScale = 1.0;
+    rootGroup.add(sg);
+  });
+
+  rootGroup.position.set(cx, by, cz);
+  rootGroup.rotation.y = facingYaw;
+  return { rootGroup, stages, baseY: by };
+};
+
+// [폭풍 후 미션 완료 후 바닷가 모래 터에 영구 보존되는 모래 위의 집 붕괴 잔해]
+window.createPersistentSandHouseRuinsMesh = function (cx, cz) {
+  const by = getBaseGroundHeight(cx, cz);
+  const grp = new THREE.Group();
+  const seed = Math.abs(Math.round(cx * 11 + cz * 23)) + 99;
+
+  // 1) 모래에 절반쯤 쏠려 가라앉은 기단부와 부서진 초석
+  const tiltedPlinth = createLowPolyMesh(createOrganicBoxGeo(6.4, 0.52, 5.2, seed + 1, 0.09, 0.95, 2), '#c88452', 0.45, 0.04, 0.05, true);
+  tiltedPlinth.rotation.set(0.03, 0.06, -0.14);
+  grp.add(tiltedPlinth);
+
+  // 2) 바다 바람(+X) 방향으로 쓰러져 무너진 회벽체 & 지붕 슬래브 파편들
+  const fallenWall = createLowPolyMesh(createOrganicBoxGeo(4.8, 0.95, 3.8, seed + 2, 0.08, 0.92, 2), '#f0e2c8', 1.35, 0.42, -0.25, true);
+  fallenWall.rotation.set(0.14, 0.18, -0.42);
+  const brokenSlab = createLowPolyMesh(createOrganicBoxGeo(4.2, 0.24, 3.6, seed + 3, 0.06, 0.95, 1), '#c88452', 2.15, 0.66, 0.35, true);
+  brokenSlab.rotation.set(-0.18, 0.24, -0.58);
+  const wallChunk1 = createLowPolyMesh(createOrganicBoxGeo(1.85, 1.35, 0.92, seed + 4, 0.10, 0.90, 1), '#f0e2c8', -1.85, 0.52, 1.65, true);
+  wallChunk1.rotation.set(0.22, -0.26, -0.48);
+  const wallChunk2 = createLowPolyMesh(createOrganicBoxGeo(1.55, 0.85, 1.35, seed + 5, 0.10, 0.90, 1), '#d8a472', 0.15, 0.36, -1.95, true);
+  wallChunk2.rotation.set(-0.26, 0.40, -0.35);
+  grp.add(fallenWall, brokenSlab, wallChunk1, wallChunk2);
+
+  // 3) 바람에 부러져 흩어진 목재 서까래 · 들보 5개
+  [
+    { x: 2.8, y: 0.30, z: -1.4, rx: 0.10, ry: 0.48, rz: -0.22, len: 2.3 },
+    { x: 3.4, y: 0.26, z: 0.9,  rx: -0.14, ry: -0.32, rz: -0.18, len: 2.6 },
+    { x: -0.8, y: 0.55, z: 2.2, rx: 0.28, ry: 0.85, rz: 0.14, len: 2.0 },
+    { x: 1.6, y: 0.82, z: 1.5,  rx: -0.20, ry: 0.22, rz: -0.45, len: 2.4 },
+    { x: -2.4, y: 0.24, z: -0.8, rx: 0.12, ry: -0.65, rz: 0.24, len: 1.9 }
+  ].forEach(bm => {
+    const beam = createLowPolyMesh(new THREE.CylinderGeometry(0.11, 0.13, bm.len, 6), '#6b4226', bm.x, bm.y, bm.z, true);
+    beam.rotation.set(Math.PI * 0.5 + bm.rx, bm.ry, bm.rz);
+    grp.add(beam);
+  });
+
+  // 4) 모래에 반쯤 파묻힌 줄무늬 아마포 차양 조각 · 깨진 토기 조각 · 쏠린 모래 둔덕
+  const awningTorn = createLowPolyMesh(createOrganicBoxGeo(2.8, 0.12, 1.7, seed + 9, 0.08, 0.95, 1), '#e2d4bc', 3.55, 0.20, 2.35, true);
+  awningTorn.rotation.set(0.18, 0.38, -0.26);
+  const awningStripe = createLowPolyMesh(new THREE.BoxGeometry(2.7, 0.14, 0.42), '#9c7f53', 3.58, 0.22, 2.36, false);
+  awningStripe.rotation.set(0.18, 0.38, -0.26);
+  const potShard1 = createLowPolyMesh(new THREE.DodecahedronGeometry(0.32, 0), '#b86232', -1.2, 0.16, 2.7, false);
+  potShard1.scale.set(1.25, 0.46, 0.95);
+  const potShard2 = createLowPolyMesh(new THREE.DodecahedronGeometry(0.24, 0), '#9e4f24', 1.8, 0.14, 2.9, false);
+  potShard2.scale.set(1.3, 0.42, 0.85);
+  const sandDrift = createLowPolyMesh(new THREE.DodecahedronGeometry(1.75, 0), '#edd79e', 0.9, 0.05, 0.4, false);
+  sandDrift.scale.set(2.3, 0.24, 1.9);
+  grp.add(awningTorn, awningStripe, potShard1, potShard2, sandDrift);
+
+  mergeStaticLowPolyGroupToVertexColor(grp, { registerWall: false, castShadow: true });
+  grp.traverse(ch => { if (ch.isMesh) ch.receiveShadow = true; });
+  grp.position.set(cx, by, cz);
+
+  // [잔해 물리 충돌체 등록] 완료 후 몸이 잔해를 통과하지 않고, 다시하기 시에는 깔끔히 비활성화
+  const ruinColliders = [];
+  if (typeof colliders !== 'undefined' && Array.isArray(colliders)) {
+    const cMain = { minX: cx - 3.1, maxX: cx + 4.1, minZ: cz - 2.6, maxZ: cz + 2.4, isSandHouseRuins: true, disabled: false };
+    const cFront = { minX: cx + 1.8, maxX: cx + 5.0, minZ: cz + 1.2, maxZ: cz + 3.4, isSandHouseRuins: true, disabled: false };
+    colliders.push(cMain, cFront);
+    ruinColliders.push(cMain, cFront);
+  }
+  grp.userData.ruinColliders = ruinColliders;
+  grp.userData.setRuinsActive = function (active) {
+    grp.visible = Boolean(active);
+    ruinColliders.forEach(c => { c.disabled = !active; });
+  };
+  return grp;
+};
 
 // -------------------------------------------------------------------------
 // 6-A2. [실내 진입 가능 건물 & 미션 전용 3D 에셋 팩토리]
@@ -3566,9 +4129,10 @@ function addWalkableJerichoInn(cx, cz) {
   patient.scale.set(0.84, 0.84, 0.84);
   patient.rotation.x = -Math.PI * 0.5;
   patient.position.set(0, 0.12, 0.90);
+  let patientBandage = null;
   if (patient.userData && patient.userData.head) {
-    const bandage = createLowPolyMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 8), '#f8fafc', 0, 0.10, 0, false);
-    patient.userData.head.add(bandage);
+    patientBandage = createLowPolyMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 8), '#f8fafc', 0, 0.10, 0, false);
+    patient.userData.head.add(patientBandage);
   }
   patientWrap.rotation.y = -Math.PI * 0.5;
   patientWrap.add(patient);
@@ -3601,7 +4165,7 @@ function addWalkableJerichoInn(cx, cz) {
   platforms.push(
     { minX: cx + 0.48, maxX: cx + 3.04, minZ: cz - 1.96, maxZ: cz - 0.54, topY: by + 1.05 },
     { minX: cx - 3.20, maxX: cx - 1.50, minZ: cz - 2.28, maxZ: cz - 1.22, topY: by + 1.05 },
-    { minX: cx - 1.15, maxX: cx + 0.45, minZ: cz - d * 0.5 + t - 0.05, maxZ: cz - d * 0.5 + t + 0.80, topY: by + 2.00 }
+    { minX: cx - 1.15, maxX: cx + 0.45, minZ: cz - d * 0.5 + t - 0.05, maxZ: cz - d * 0.5 + t + 0.80, topY: by + 2.00, wallOnly: true }
   );
 
   if (Array.isArray(window.miracleBuildingBounds)) {
@@ -3618,7 +4182,12 @@ function addWalkableJerichoInn(cx, cz) {
     group: innGrp,
     bedWorldPos: new THREE.Vector3(cx + bedX - 0.6, by, cz + bedZ + 0.9),
     doorWorldPos: new THREE.Vector3(cx, by, cz + d * 0.5 + 1.4),
-    patientWrap
+    patientWrap,
+    patient,
+    bandage: patientBandage,
+    bedLocalPos: { x: bedX, y: 0.78, z: bedZ },
+    innCenter: { x: cx, y: by, z: cz },
+    innSize: { w, h, d }
   };
 }
 
@@ -3807,8 +4376,8 @@ function addWalkableUpperRoomHouse(cx, cz) {
 
   // 발 씻기는 청동 물대야(수건 놓는 자리 중심)
   const basinX = rCx + 0.45, basinZ = 0;
-  const basinRim = createLowPolyMesh(new THREE.CylinderGeometry(0.68, 0.48, 0.32, 8), '#b45309', basinX, y2 + 0.18, basinZ, true);
-  const basinWater = createLowPolyMesh(new THREE.CylinderGeometry(0.58, 0.54, 0.06, 8), '#38bdf8', basinX, y2 + 0.32, basinZ, false);
+  const basinRim = createLowPolyMesh(new THREE.CylinderGeometry(0.42, 0.30, 0.26, 8), '#b45309', basinX, y2 + 0.14, basinZ, true);
+  const basinWater = createLowPolyMesh(new THREE.CylinderGeometry(0.36, 0.33, 0.05, 8), '#38bdf8', basinX, y2 + 0.25, basinZ, false);
   const pitcher = createBuildingAmphoraProp(0.70, '#c26533', '#8f471e');
   pitcher.position.set(basinX - 0.15, y2 + 0.02, basinZ - 0.95);
   staticGrp.add(rug2, rug2In, lowTable, breadLoaf, cup, basinRim, basinWater, pitcher);
@@ -5136,45 +5705,142 @@ function createWideBedrockFormation(cx, cz) {
   return grp;
 }
 
-// [개인 기본 오픈월드용] 원래 크기의 단단한 소형 소프트 로우폴리 반석 부지 (~7.5m × 6.5m)
+// [개인 기본 오픈월드용] 거대한 해안 암석이 언덕 땅속까지 깊이 박혀 있는 반석 부지 (서쪽 입구·남쪽 계단 방면은 평평한 진입 데크, 동/북 측면은 웅장한 돌출 바위 + 충돌체)
 function createCompactBedrockFormation(cx, cz) {
   const by = getBaseGroundHeight(cx, cz);
   const grp = new THREE.Group();
-  const rockCols = ['#94a3b8', '#cbd5e1', '#78716c', '#a8a29e'];
+  const rockCols = ['#94a3b8', '#78716c', '#a8a29e', '#cbd5e1'];
 
-  const lowerSlab = createLowPolyMesh(createOrganicBoxGeo(7.4, 0.44, 6.4, 710, 0.10, 0.88, 2), '#8b95a5', 0, 0.18, 0, true);
-  lowerSlab.rotation.y = 0.05;
-  const upperSlab = createLowPolyMesh(createOrganicBoxGeo(5.6, 0.36, 4.8, 715, 0.07, 0.92, 2), '#cbd5e1', 0, 0.44, 0, true);
-  grp.add(lowerSlab, upperSlab);
+  // [1] 땅속(-3.96m)까지 깊이 박힌 커다란 암석 본체 + 서쪽 입구·남쪽 계단 평탄 진입 테라스 + 동/북 돌출 바위 어깨
+  const baseRockGrp = new THREE.Group();
+  const coreGeo = (typeof createOrganicBoxGeo === 'function')
+    ? createOrganicBoxGeo(8.2, 4.0, 9.6, 710, 0.08, 1.12, 3)
+    : new THREE.CylinderGeometry(5.2, 6.8, 4.0, 9);
+  const monolithCore = createLowPolyMesh(coreGeo, '#7c8594', 0, -1.96, 0, true);
 
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2 + 0.22;
-    const radX = 3.7 + (i % 2) * 0.45;
-    const radZ = 3.2 + ((i + 1) % 2) * 0.40;
-    const boulder = createLowPolyMesh(
-      new THREE.DodecahedronGeometry(0.55 + (i % 3) * 0.14, 0),
+  // 서쪽 정면 아치 입구 평탄 바위 데크 & 남쪽 외벽 돌계단 평탄 바위 테라스 (모두 상단 y = +0.04m로 매끈히 연결)
+  const westEntranceApron = createLowPolyMesh(
+    createOrganicBoxGeo(2.9, 3.6, 8.6, 712, 0.03, 1.06, 2),
+    '#a3adb8',
+    -4.0, -1.76, 0.1, true
+  );
+  const southStairApron = createLowPolyMesh(
+    createOrganicBoxGeo(8.2, 3.6, 3.1, 713, 0.03, 1.06, 2),
+    '#a3adb8',
+    -0.2, -1.76, 4.5, true
+  );
+  baseRockGrp.add(monolithCore, westEntranceApron, southStairApron);
+
+  // 동쪽(+X)과 북쪽(-Z) 경사에만 배치되는 크고 웅장한 돌출 바위 어깨 8개 (입구·계단 진입로 방해 0!)
+  const shoulderSpecs = [
+    { x:  4.55, z: -2.4, r: 1.65, sx: 1.28, sy: 0.96, sz: 1.32 },
+    { x:  4.65, z:  0.6, r: 1.72, sx: 1.32, sy: 0.92, sz: 1.28 },
+    { x:  4.35, z:  3.1, r: 1.48, sx: 1.22, sy: 0.85, sz: 1.18 },
+    { x:  3.65, z: -4.7, r: 1.62, sx: 1.32, sy: 0.96, sz: 1.24 },
+    { x:  1.15, z: -5.25, r: 1.75, sx: 1.35, sy: 0.98, sz: 1.22 },
+    { x: -1.45, z: -5.20, r: 1.65, sx: 1.30, sy: 0.94, sz: 1.20 },
+    { x: -3.75, z: -4.65, r: 1.45, sx: 1.22, sy: 0.84, sz: 1.15 },
+    { x:  4.95, z: -1.0, r: 1.50, sx: 1.26, sy: 0.88, sz: 1.34 }
+  ];
+  shoulderSpecs.forEach((sh, i) => {
+    const shoulder = createLowPolyMesh(
+      new THREE.DodecahedronGeometry(sh.r, 0),
       rockCols[i % rockCols.length],
-      Math.cos(ang) * radX, 0.22, Math.sin(ang) * radZ, true
+      sh.x, -0.46 - (i % 2) * 0.14, sh.z, true
     );
-    boulder.scale.set(1.3, 0.58, 1.12);
-    boulder.rotation.set(0.08, ang, 0);
-    grp.add(boulder);
-  }
+    shoulder.scale.set(sh.sx, sh.sy, sh.sz);
+    shoulder.rotation.set(0.14, i * 0.65, (i % 2 === 0 ? 0.10 : -0.08));
+    baseRockGrp.add(shoulder);
+  });
+  mergeStaticLowPolyGroupToVertexColor(baseRockGrp, { registerWall: false, castShadow: true });
+  baseRockGrp.traverse(ch => { if (ch.isMesh) ch.receiveShadow = true; });
+  grp.add(baseRockGrp);
 
-  mergeStaticLowPolyGroupToVertexColor(grp, { registerWall: false, castShadow: true });
-  grp.traverse(ch => { if (ch.isMesh) ch.receiveShadow = true; });
-  grp.position.set(cx, by - 0.06, cz);
-  grp.userData.bedrockRadius = 4.2;
-  grp.userData.bedrockStyle = 'compact_single_v12';
+  // [2] 기초 다지기(망치질) 완료 후 드러나는 평평하게 다듬어진 암반 상판 (서쪽 입구·남쪽 계단 방향 맞춤, 상단 y = +0.04m)
+  const flatTopGrp = new THREE.Group();
+  const flatTopSlab = createLowPolyMesh(
+    createOrganicBoxGeo(7.8, 0.36, 9.2, 720, 0.035, 0.96, 2),
+    '#cbd5e1',
+    0, -0.14, 0, true
+  );
+  const flatBevel = createLowPolyMesh(
+    createOrganicBoxGeo(8.5, 0.26, 9.9, 721, 0.045, 0.98, 2),
+    '#94a3b8',
+    -0.25, -0.24, 0.25, true
+  );
+  flatTopGrp.add(flatTopSlab, flatBevel);
+  mergeStaticLowPolyGroupToVertexColor(flatTopGrp, { registerWall: false, castShadow: true });
+  flatTopGrp.traverse(ch => { if (ch.isMesh) ch.receiveShadow = true; });
+  flatTopGrp.visible = false;
+  grp.add(flatTopGrp);
+
+  // [3] 아직 다지기 전 거친 암석 상부 봉우리들 (망치질할수록 납작하게 깎여 들어감!)
+  const ruggedTopGrp = new THREE.Group();
+  const cragSpecs = [
+    { x:  0.0, z:  0.0, r: 1.50, sx: 1.3, sy: 0.90, sz: 1.4, col: '#94a3b8' },
+    { x: -1.6, z: -2.2, r: 1.20, sx: 1.2, sy: 0.78, sz: 1.2, col: '#78716c' },
+    { x:  1.7, z: -2.1, r: 1.25, sx: 1.2, sy: 0.84, sz: 1.2, col: '#a8a29e' },
+    { x: -1.7, z:  2.2, r: 1.15, sx: 1.2, sy: 0.72, sz: 1.2, col: '#cbd5e1' },
+    { x:  1.7, z:  2.0, r: 1.28, sx: 1.2, sy: 0.80, sz: 1.2, col: '#94a3b8' },
+    { x:  0.1, z: -3.1, r: 1.05, sx: 1.3, sy: 0.68, sz: 1.1, col: '#78716c' },
+    { x: -0.2, z:  3.0, r: 1.08, sx: 1.3, sy: 0.64, sz: 1.0, col: '#a8a29e' },
+    { x: -2.5, z:  0.0, r: 1.05, sx: 1.1, sy: 0.72, sz: 1.3, col: '#94a3b8' },
+    { x:  2.5, z:  0.1, r: 1.12, sx: 1.1, sy: 0.76, sz: 1.3, col: '#cbd5e1' }
+  ];
+  cragSpecs.forEach((c, idx) => {
+    const crag = createLowPolyMesh(new THREE.DodecahedronGeometry(c.r, 0), c.col, c.x, c.r * c.sy * 0.42, c.z, true);
+    crag.scale.set(c.sx, c.sy, c.sz);
+    crag.rotation.set(0.12 * (idx % 2 === 0 ? 1 : -1), idx * 0.7, 0.08);
+    ruggedTopGrp.add(crag);
+  });
+  mergeStaticLowPolyGroupToVertexColor(ruggedTopGrp, { registerWall: false, castShadow: true });
+  ruggedTopGrp.traverse(ch => { if (ch.isMesh) ch.receiveShadow = true; });
+  grp.add(ruggedTopGrp);
+
+  grp.position.set(cx, by, cz);
+  grp.userData.bedrockRadius = 5.4;
+  grp.userData.bedrockStyle = 'coastal_monolith_v3_ocean';
+  grp.userData.isFlattened = false;
+  grp.userData.setFlattened = function (isFlat, progress01) {
+    const hasProgress = (typeof progress01 === 'number' && Number.isFinite(progress01));
+    if (isFlat || (hasProgress && progress01 >= 1)) {
+      ruggedTopGrp.visible = false;
+      ruggedTopGrp.scale.y = 0.01;
+      flatTopGrp.visible = true;
+      grp.userData.isFlattened = true;
+    } else if (hasProgress && progress01 > 0) {
+      ruggedTopGrp.visible = true;
+      ruggedTopGrp.scale.y = Math.max(0.06, 1.0 - progress01 * 0.94);
+      flatTopGrp.visible = (progress01 >= 0.45);
+      grp.userData.isFlattened = false;
+    } else {
+      ruggedTopGrp.visible = true;
+      ruggedTopGrp.scale.y = 1.0;
+      flatTopGrp.visible = false;
+      grp.userData.isFlattened = false;
+    }
+  };
+
   worldGroup.add(grp);
-  // 반석 기반에 몸이 통과하지 않도록 단단한 충돌 영역 등록!
+  // [반석 바위 충돌체] 1) 회전된 본체 내부 코어 + 2) 동/북 돌출 바위 어깨 8개 모두 통과 불가 등록!
   if (typeof colliders !== 'undefined' && Array.isArray(colliders)) {
     colliders.push({
-      minX: cx - 3.4,
-      maxX: cx + 3.4,
-      minZ: cz - 3.0,
-      maxZ: cz + 3.0,
+      minX: cx - 2.9,
+      maxX: cx + 2.9,
+      minZ: cz - 3.6,
+      maxZ: cz + 3.6,
       isBedrockFoundation: true
+    });
+    shoulderSpecs.forEach(sh => {
+      const rX = sh.r * sh.sx * 0.72;
+      const rZ = sh.r * sh.sz * 0.72;
+      colliders.push({
+        minX: cx + sh.x - rX,
+        maxX: cx + sh.x + rX,
+        minZ: cz + sh.z - rZ,
+        maxZ: cz + sh.z + rZ,
+        isBedrockShoulder: true
+      });
     });
   }
   return grp;
@@ -6345,6 +7011,138 @@ function ensureMiracleCustomUI() {
         </div>
       </div>
 
+      <!-- [에피소드 4 발 씻기 미니게임 전용] 좌우 문지르기 전체화면 드래그 레이어 -->
+      <div id="miracle-washfeet-layer" style="z-index: 26;" class="hidden fixed inset-0 pointer-events-auto select-none touch-none">
+        <div id="miracle-wf-scrub-guide" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none px-4 py-2 rounded-full bg-sky-500/85 border-2 border-white text-white font-jua text-xs sm:text-sm shadow-xl whitespace-nowrap animate-pulse">
+          ◀ 🧺 손가락·마우스로 좌우로 문지르세요! ▶
+        </div>
+        <div id="miracle-wf-towel-cursor" class="hidden absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none drop-shadow-xl">
+          <div class="w-16 h-5 rounded-full bg-white/95 border-2 border-sky-400 shadow-xl flex items-center justify-between px-1.5">
+            <span class="w-1.5 h-3.5 rounded-sm bg-blue-500"></span>
+            <span class="text-[10px] font-jua text-sky-800">수건</span>
+            <span class="w-1.5 h-3.5 rounded-sm bg-amber-400"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- [에피소드 4 P1 신규 미니게임 공용 루트] 반석 위의 집 · 호산나 퍼레이드 · 발 씻기 · 선한 사마리아인 -->
+      <div id="miracle-p1-minigame-root" style="z-index: 31;" class="hidden fixed inset-0 pointer-events-none select-none">
+        <!-- 1) 반석 위의 집: 4단계 도구 건축 + 바다 폭풍우 컷신 -->
+        <div id="miracle-builder-ui" class="hidden pointer-events-auto fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-[400px] bg-slate-900/92 border-2 border-amber-300 rounded-2xl p-3.5 text-white shadow-2xl backdrop-blur-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="miracle-bld-title" class="font-jua text-sm text-amber-300 truncate">🪨 반석 위에 집 짓기</span>
+            <span id="miracle-bld-step" class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-jua text-xs shrink-0">0 / 4 단계</span>
+          </div>
+          <p id="miracle-bld-hint" class="text-[11px] sm:text-xs text-slate-100 text-center leading-snug">도구를 휘둘러 단계별로 집을 지어 보세요!</p>
+          <div id="miracle-bld-work-wrap" class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="miracle-bld-tool-badge" class="px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-300/70 font-jua text-[11px] text-amber-200">🔨 1단계 · 망치질</span>
+              <div id="miracle-bld-dots" class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-500"></span>
+                <span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-500"></span>
+                <span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-500"></span>
+                <span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-500"></span>
+              </div>
+            </div>
+            <div class="w-full h-5 rounded-full bg-slate-800 border-2 border-amber-300 overflow-hidden relative">
+              <div id="miracle-bld-prog-bar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+              <span id="miracle-bld-prog-label" class="absolute inset-0 flex items-center justify-center font-jua text-[11px] text-white drop-shadow">작업 0 / 4</span>
+            </div>
+          </div>
+          <div id="miracle-bld-storm-wrap" class="hidden flex flex-col gap-1">
+            <div class="w-full h-5 rounded-full bg-slate-800 border border-sky-300 overflow-hidden relative">
+              <div id="miracle-bld-storm-bar" class="h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300 transition-none" style="width: 0%;"></div>
+              <span id="miracle-bld-storm-label" class="absolute inset-0 flex items-center justify-center font-jua text-[11px] text-white drop-shadow">바다 강풍이 몰아칩니다!</span>
+            </div>
+          </div>
+          <button id="miracle-bld-action-btn" type="button"
+                  onpointerdown="event.preventDefault(); event.stopPropagation(); window.__p1BldPtrAt=Date.now(); if (typeof window.setMiracleBuilderHold === 'function') window.setMiracleBuilderHold(true); if (typeof window.triggerMiracleBuilderAction === 'function') window.triggerMiracleBuilderAction();"
+                  onpointerup="if (typeof window.setMiracleBuilderHold === 'function') window.setMiracleBuilderHold(false);"
+                  onpointerleave="if (typeof window.setMiracleBuilderHold === 'function') window.setMiracleBuilderHold(false);"
+                  onpointercancel="if (typeof window.setMiracleBuilderHold === 'function') window.setMiracleBuilderHold(false);"
+                  onclick="if(Date.now()-(window.__p1BldPtrAt||0)<350)return; if (typeof window.triggerMiracleBuilderAction === 'function') window.triggerMiracleBuilderAction();"
+                  class="mc-btn w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-lg touch-none">
+            🔨 망치질하기! (누르기 / 스페이스)
+          </button>
+        </div>
+
+        <!-- 2) 호산나 예루살렘 입성: 리듬/타이밍 퍼레이드 -->
+        <div id="miracle-palm-ui" class="hidden pointer-events-auto fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-[400px] bg-slate-900/92 border-2 border-emerald-300 rounded-2xl p-3.5 text-white shadow-2xl backdrop-blur-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-jua text-sm text-emerald-300">🌿 호산나 환영 퍼레이드</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="miracle-palm-combo" class="hidden px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 font-jua text-[11px] shadow">✨ 2연속</span>
+              <span id="miracle-palm-count" class="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-jua text-xs">🌿 0 / 6</span>
+            </div>
+          </div>
+          <p id="miracle-palm-feedback" class="text-[11px] sm:text-xs text-amber-100 text-center leading-snug">잎사귀가 황금 원에 들어오면 맞춰 눌러 호산나를 외쳐요!</p>
+          <div id="miracle-palm-track" class="relative h-10 rounded-full bg-slate-800 border-2 border-amber-300 overflow-hidden">
+            <div id="miracle-palm-hit-zone" class="absolute top-0 bottom-0 bg-amber-400/35 border-x-2 border-amber-200 flex items-center justify-center transition-colors duration-75" style="left: 14%; width: 16%;">
+              <div id="miracle-palm-hit-ring" class="w-5 h-5 rounded-full border-2 border-yellow-200 bg-amber-300/30 transition-transform duration-75"></div>
+            </div>
+            <div id="miracle-palm-notes" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+          <button id="miracle-palm-tap-btn" type="button"
+                  onpointerdown="event.preventDefault(); event.stopPropagation(); window.__p1PalmPtrAt=Date.now(); if (typeof window.triggerMiraclePalmBeat === 'function') window.triggerMiraclePalmBeat();"
+                  onclick="if(Date.now()-(window.__p1PalmPtrAt||0)<350)return; if (typeof window.triggerMiraclePalmBeat === 'function') window.triggerMiraclePalmBeat();"
+                  class="mc-btn w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-lime-400 hover:from-emerald-300 hover:to-lime-300 border-2 border-white text-slate-950 font-jua text-base shadow-lg touch-none">
+            🌿 호산나! 종려가지 흔들기!
+          </button>
+        </div>
+
+        <!-- 3) 제자들의 발을 씻기심: 다락방 물 붓기 & 문질러 닦기 -->
+        <div id="miracle-washfeet-ui" class="hidden fixed inset-0 pointer-events-none">
+          <div id="miracle-wf-hud" class="pointer-events-auto fixed top-14 sm:top-16 left-1/2 -translate-x-1/2 w-[90%] max-w-[380px] bg-slate-900/90 border-2 border-sky-300 rounded-2xl px-3.5 py-2.5 text-white shadow-2xl backdrop-blur-sm flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="miracle-wf-disciple" class="font-jua text-xs sm:text-sm text-sky-300">🧺 베드로의 발 씻기기</span>
+              <span id="miracle-wf-count" class="px-2 py-0.5 rounded-full bg-sky-400 text-slate-950 font-jua text-[11px]">1 / 3명</span>
+            </div>
+            <div class="w-full h-4 rounded-full bg-slate-800 border border-sky-300/70 overflow-hidden relative">
+              <div id="miracle-wf-bar" class="h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 transition-all duration-100" style="width: 0%;"></div>
+              <span id="miracle-wf-pct" class="absolute inset-0 flex items-center justify-center font-jua text-[10px] text-white drop-shadow">깨끗함 0%</span>
+            </div>
+            <p id="miracle-wf-hint" class="text-[11px] text-sky-100 text-center leading-snug">먼저 맑은 물을 부어 주세요!</p>
+          </div>
+          <div class="fixed bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 w-[92%] max-w-[380px] pointer-events-auto">
+            <button id="miracle-wf-action-btn" type="button"
+                    onpointerdown="event.preventDefault(); event.stopPropagation(); window.__p1WfPtrAt=Date.now(); if (typeof window.triggerMiracleWashFeetBtn === 'function') window.triggerMiracleWashFeetBtn();"
+                    onclick="if(Date.now()-(window.__p1WfPtrAt||0)<350)return; if (typeof window.triggerMiracleWashFeetBtn === 'function') window.triggerMiracleWashFeetBtn();"
+                    class="mc-btn w-full py-3 rounded-2xl bg-sky-400 hover:bg-sky-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl touch-none">
+              💧 맑은 물 붓기!
+            </button>
+          </div>
+        </div>
+
+        <!-- 4) 선한 사마리아인: 3단계 응급 처치 퍼즐 -->
+        <div id="miracle-samaritan-ui" class="hidden pointer-events-auto fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-[420px] bg-slate-900/92 border-2 border-rose-300 rounded-2xl p-3.5 text-white shadow-2xl backdrop-blur-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-jua text-sm text-rose-300">🏺 선한 사마리아인 응급 처치</span>
+            <span id="miracle-sam-step" class="px-2.5 py-0.5 rounded-full bg-rose-400 text-slate-950 font-jua text-xs shrink-0">1 / 3단계</span>
+          </div>
+          <p id="miracle-sam-hint" class="text-[11px] sm:text-xs text-amber-100 text-center leading-snug">길가에 다친 이웃을 순서에 맞게 돌보아 주세요! (1️⃣ 닦기 → 2️⃣ 기름 → 3️⃣ 붕대)</p>
+          <div class="grid grid-cols-3 gap-1.5 text-center font-jua text-[11px]">
+            <span id="miracle-sam-chip-0" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-300">1️⃣ 상처 닦기</span>
+            <span id="miracle-sam-chip-1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-300">2️⃣ 기름 바르기</span>
+            <span id="miracle-sam-chip-2" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-300">3️⃣ 붕대 감기</span>
+          </div>
+          <div id="miracle-sam-choices" class="flex flex-col gap-1.5"></div>
+        </div>
+
+        <!-- 4-2) 선한 사마리아인: 부축 보행 속도·페이스 게이지 (비차단 오버레이) -->
+        <div id="miracle-samaritan-escort-ui" class="hidden pointer-events-none fixed bottom-24 sm:bottom-8 left-1/2 -translate-x-1/2 w-[88%] max-w-[360px] bg-slate-900/88 border-2 border-emerald-300/85 rounded-2xl px-3.5 py-2.5 text-white shadow-xl backdrop-blur-sm flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="miracle-sam-pace-badge" class="font-jua text-xs sm:text-sm text-emerald-300">💚 편안한 부축 속도</span>
+            <span id="miracle-sam-pace-pct" class="px-2 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-300/60 text-emerald-100 font-jua text-[11px]">안정</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-800 border border-slate-600/80 overflow-hidden relative">
+            <div class="absolute top-0 bottom-0 w-0.5 bg-amber-200/70" style="left: 65%;"></div>
+            <div id="miracle-sam-pace-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-75" style="width: 0%;"></div>
+          </div>
+          <p id="miracle-sam-pace-hint" class="text-[11px] text-amber-100/95 text-center leading-tight">조이스틱을 밀었다 놓았다 하며 천천히 부축해 주세요!</p>
+        </div>
+      </div>
+
+
       <div id="miracle-notebook-modal" style="z-index: 140;" class="hidden pointer-events-auto fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="mc-card modal-scroll w-full max-w-2xl rounded-3xl p-4 sm:p-6 flex flex-col gap-3 max-h-[88dvh]">
           <div class="flex items-center justify-between border-b-2 border-amber-300 pb-2">
@@ -6648,13 +7446,13 @@ window.openMiracleNotebookModal = function (tabKey = 'all') {
         `);
       } else {
         cardsHtml.push(`
-          <div class="p-3 rounded-2xl bg-slate-100 border-2 border-slate-300 text-left opacity-75">
+          <div class="p-3 rounded-2xl bg-slate-100 border-2 border-slate-300 text-left opacity-85">
             <div class="flex items-center justify-between mb-1">
               <span class="px-2 py-0.5 rounded-full bg-slate-300 text-slate-700 font-jua text-[10px]">${grp.badge} · 미발견</span>
               <span class="text-[10px] text-slate-500">${item.region ? item.region + ' 지역' : '탐험 중 발견 가능'}</span>
             </div>
             <div class="font-jua text-sm text-slate-500">❓ 아직 기록되지 않은 이야기</div>
-            <p class="text-[11px] text-slate-400 mt-0.5">오픈월드의 사람들과 대화하거나 사건을 체험하면 수첩에 기록됩니다.</p>
+            <p class="text-[11px] ${item.hint ? 'text-slate-600' : 'text-slate-400'} mt-0.5">${item.hint || '오픈월드의 사람들과 대화하거나 사건을 체험하면 수첩에 기록됩니다.'}</p>
           </div>
         `);
       }

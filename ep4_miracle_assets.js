@@ -5792,7 +5792,9 @@ function createTurnaroundDiagonalSashAndBeltGroup(pal) {
   }
 
   // 2) 왼쪽 어깨(+X)에서 앞·뒷면 가슴을 대각선으로 가로질러 오른쪽 허리·치마(-X)까지 감싸는 3단 입체 주름 숄
-  grp.add(createTurnaroundPleatedSashMesh(pal.sash, pal.sashFold, sashOverBelt));
+  const sashMesh = createTurnaroundPleatedSashMesh(pal.sash, pal.sashFold, sashOverBelt);
+  sashMesh.name = 'pleatedSashMesh';
+  grp.add(sashMesh);
 
   return grp;
 }
@@ -5881,7 +5883,27 @@ function createTurnaroundDiscipleLeg(isLeft, pal) {
   midStrap.rotation.x = 0.14;
   const heelStrap = createHeroClayMesh(new THREE.CylinderGeometry(0.070, 0.074, 0.064, 8, 1, false, Math.PI * 0.55, Math.PI * 0.90), pal.sandal, 0, -0.326, -0.040, { ...strapOpt, castShadow: false });
 
-  const anklePivot = wrapAnklePivot([foot, sole, foreStrap, midStrap, heelStrap]);
+  const sandalGroup = new THREE.Group();
+  sandalGroup.name = 'sandalGroup';
+  sandalGroup.add(sole, foreStrap, midStrap, heelStrap);
+
+  const bareToesGroup = new THREE.Group();
+  bareToesGroup.name = 'bareToesGroup';
+  bareToesGroup.visible = false;
+  const innerDir = isLeft ? 1 : -1;
+  [
+    { x: innerDir *  0.036, y: -0.338, z: 0.222, r: 0.020,  sx: 1.05, sy: 0.82, sz: 1.32 },
+    { x: innerDir *  0.012, y: -0.340, z: 0.228, r: 0.0155, sx: 0.92, sy: 0.78, sz: 1.30 },
+    { x: innerDir * -0.009, y: -0.341, z: 0.222, r: 0.014,  sx: 0.90, sy: 0.76, sz: 1.22 },
+    { x: innerDir * -0.028, y: -0.342, z: 0.212, r: 0.0125, sx: 0.88, sy: 0.74, sz: 1.12 },
+    { x: innerDir * -0.044, y: -0.343, z: 0.198, r: 0.011,  sx: 0.86, sy: 0.72, sz: 1.00 }
+  ].forEach(t => {
+    const toeMesh = createHeroClayMesh(new THREE.DodecahedronGeometry(t.r, 0), pal.skin, t.x, t.y, t.z, { ...skinOpt, castShadow: false });
+    toeMesh.scale.set(t.sx, t.sy, t.sz);
+    bareToesGroup.add(toeMesh);
+  });
+
+  const anklePivot = wrapAnklePivot([foot, sandalGroup, bareToesGroup]);
   kneePivot.add(kneeCap, shin, anklePivot);
   legGrp.add(thigh, kneePivot);
   return legGrp;
@@ -7538,6 +7560,7 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
     const rLeg = createTurnaroundDiscipleLeg(false, jp);
 
     const skirtMesh  = createHeroClayMesh(getPleatedAlineSkirtGeo(), jp.robe, 0, 0.58, 0, rOpt);
+    skirtMesh.name = 'skirtMesh';
     const bodiceMesh = createHeroClayMesh(getAnatomicalUpperTorsoGeo(), jp.robe, 0, 1.24, 0, rOpt);
     const collarYoke = createHeroClayMesh(new THREE.CylinderGeometry(0.168, 0.268, 0.10, 8), jp.robeShade, 0, 1.49, 0, rOpt);
     collarYoke.scale.set(1.04, 1.0, 0.68);
@@ -7589,6 +7612,7 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
     customUserData = collectCharacterJointRig(gHigh, {
       disciplePreset: 'jesus',
       hasLongSash: true,
+      skirtMesh,
       walkPhase: idx * 0.9
     });
   } else if (isClubKid) {
@@ -7794,6 +7818,7 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
     const rLeg = createTurnaroundDiscipleLeg(false, tp);
 
     const skirtMesh  = createHeroClayMesh(getPleatedAlineSkirtGeo(), tp.robe, 0, 0.58, 0, rOpt);
+    skirtMesh.name = 'skirtMesh';
     const bodiceMesh = createHeroClayMesh(getAnatomicalUpperTorsoGeo(), tp.robe, 0, 1.24, 0, rOpt);
     const neck       = createHeroClayMesh(new THREE.CylinderGeometry(0.088, 0.108, 0.22, 10), tp.skin, 0, 1.60, 0, { roughness: 0.84, metalness: 0.02, castShadow: false });
     const collarYoke = createHeroClayMesh(new THREE.CylinderGeometry(0.165, 0.265, 0.10, 8), tp.robeShade, 0, 1.49, 0, rOpt);
@@ -7844,6 +7869,11 @@ window.createLowPolyPersonMesh = function (preset = 'disciple', idx = 0) {
     customUserData = collectCharacterJointRig(gHigh, {
       disciplePreset: preset,
       hasLongSash: true,
+      skirtMesh,
+      sashMesh: sashBeltGrp.getObjectByName('pleatedSashMesh') || null,
+      robeColor: tp.robe,
+      robeShadeColor: tp.robeShade,
+      sashColor: tp.sash,
       walkPhase: idx * 0.9
     });
   } else if (preset === 'zacchaeus') {
@@ -8705,6 +8735,37 @@ window.createMiracleHeroMesh = function () {
 //      - Idle / Walk-Run 연속 보폭 / Jump / Land(0.2초 스쿼시) / Chop / Emote 24채널 damp 블렌딩
 //      - 무릎·발목(힐-토)·팔꿈치·손목·허리 비틀림·선회 뱅킹·망토/배낭 보조 모션 통합 제어
 //      - 탭 전환 등에서 dt 급등 시 관절 꺾임 방지를 위해 Math.min(dt, 0.05) 클램핑 강제
+// [반석 위의 집 4단계 건축 전용] 목수 손톱(2단계) & 미장 흙손(4단계) 3D 로우폴리 도구
+window.createLowPolyHandSawMesh = function (scale = 1.0) {
+  const g = new THREE.Group();
+  const s = scale || 1.0;
+  const grip = createLowPolyMesh(new THREE.BoxGeometry(0.055 * s, 0.14 * s, 0.15 * s), '#7c441c', 0, 0.01 * s, 0.05 * s, false);
+  const gripCap = createLowPolyMesh(new THREE.BoxGeometry(0.062 * s, 0.045 * s, 0.17 * s), '#5c2d0c', 0, 0.065 * s, 0.06 * s, false);
+  const spine = createLowPolyMesh(new THREE.BoxGeometry(0.026 * s, 0.034 * s, 0.56 * s), '#64748b', 0, 0.045 * s, 0.37 * s, false);
+  const blade = createLowPolyMesh(new THREE.BoxGeometry(0.016 * s, 0.125 * s, 0.54 * s), '#cbd5e1', 0, -0.02 * s, 0.36 * s, true);
+  for (let i = 0; i < 6; i++) {
+    const tooth = createLowPolyMesh(new THREE.ConeGeometry(0.022 * s, 0.042 * s, 3), '#94a3b8', 0, -0.095 * s, (0.14 + i * 0.085) * s, false);
+    tooth.rotation.x = Math.PI;
+    g.add(tooth);
+  }
+  g.add(grip, gripCap, spine, blade);
+  return g;
+};
+
+window.createLowPolyPlasterTrowelMesh = function (scale = 1.0) {
+  const g = new THREE.Group();
+  const s = scale || 1.0;
+  const grip = createLowPolyMesh(new THREE.CylinderGeometry(0.030 * s, 0.035 * s, 0.22 * s, 6), '#7c441c', 0, 0.01 * s, 0.08 * s, false);
+  grip.rotation.x = Math.PI * 0.48;
+  const neck = createLowPolyMesh(new THREE.CylinderGeometry(0.018 * s, 0.020 * s, 0.15 * s, 5), '#64748b', 0, -0.03 * s, 0.22 * s, false);
+  neck.rotation.x = Math.PI * 0.25;
+  const plate = createLowPolyMesh(new THREE.BoxGeometry(0.18 * s, 0.022 * s, 0.29 * s), '#e2e8f0', 0, -0.075 * s, 0.35 * s, true);
+  const plasterDab = createLowPolyMesh(new THREE.DodecahedronGeometry(0.068 * s, 0), '#f5ebd6', 0, -0.048 * s, 0.36 * s, false);
+  plasterDab.scale.set(1.25, 0.48, 1.15);
+  g.add(grip, neck, plate, plasterDab);
+  return g;
+};
+
 // -------------------------------------------------------------------------
 class CharacterAnimator {
   constructor() {
@@ -8728,6 +8789,7 @@ class CharacterAnimator {
       lKneeX: 0, rKneeX: 0,
       lAnkleX: 0, rAnkleX: 0,
       lArmX: 0, rArmX: 0,
+      lArmY: 0, rArmY: 0,
       lArmZ: 0, rArmZ: 0,
       lElbowX: 0, rElbowX: 0,
       lWristX: 0, rWristX: 0,
@@ -8965,6 +9027,8 @@ class CharacterAnimator {
       const k = locoKeys[i];
       target[k] = idlePose[k] * wIdle + walkPose[k] * wWalk + jumpPose[k] * wJump + landPose[k] * wLand + climbPose[k] * wClimb;
     }
+    target.lArmY = 0;
+    target.rArmY = 0;
 
     // 선회 뱅킹 & 시선 리드
     const turnBank = THREE.MathUtils.clamp(-this.turnVel * 0.048, -0.14, 0.14);
@@ -9120,6 +9184,94 @@ class CharacterAnimator {
         target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, -0.14 + sweep * 0.22, ew);
         target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.42 - Math.abs(sweep) * 0.08, ew);
         target.rWristX = THREE.MathUtils.lerp(target.rWristX, 0.56 + pourPulse * 0.14, ew);
+      } else if (this.emoteKind === 'build_hammer') {
+        // [반석 건축 1단계] 힘차게 망치를 들어 올려 내리치는 목수 망치질
+        const ep = THREE.MathUtils.clamp(1 - (this.emoteTimer / Math.max(0.01, this.emoteDuration)), 0, 1);
+        let hArmX, hElbowX, hWristX, hPitch, hYaw, hKnee;
+        if (ep < 0.30) {
+          const u = ep / 0.30;
+          hArmX = THREE.MathUtils.lerp(-0.68, -2.40, u);
+          hElbowX = THREE.MathUtils.lerp(-0.35, -0.95, u);
+          hWristX = THREE.MathUtils.lerp(0.0, -0.35, u);
+          hPitch = THREE.MathUtils.lerp(0.06, -0.10, u);
+          hYaw = THREE.MathUtils.lerp(0.0, -0.22, u);
+          hKnee = THREE.MathUtils.lerp(0.08, 0.04, u);
+        } else if (ep < 0.62) {
+          const u = (ep - 0.30) / 0.32;
+          hArmX = THREE.MathUtils.lerp(-2.40, -0.35, u);
+          hElbowX = THREE.MathUtils.lerp(-0.95, -0.20, u);
+          hWristX = THREE.MathUtils.lerp(-0.35, 0.45, u);
+          hPitch = THREE.MathUtils.lerp(-0.10, 0.24, u);
+          hYaw = THREE.MathUtils.lerp(-0.22, 0.22, u);
+          hKnee = THREE.MathUtils.lerp(0.04, 0.22, u);
+        } else {
+          const u = (ep - 0.62) / 0.38;
+          hArmX = THREE.MathUtils.lerp(-0.35, -0.78, u);
+          hElbowX = THREE.MathUtils.lerp(-0.20, -0.38, u);
+          hWristX = THREE.MathUtils.lerp(0.45, 0.0, u);
+          hPitch = THREE.MathUtils.lerp(0.24, 0.08, u);
+          hYaw = THREE.MathUtils.lerp(0.22, 0.0, u);
+          hKnee = THREE.MathUtils.lerp(0.22, 0.10, u);
+        }
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, hArmX, ew);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, 0.12, ew);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, hElbowX, ew);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, hWristX, ew);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.45, ew);
+        target.lArmZ = THREE.MathUtils.lerp(target.lArmZ, -0.18, ew);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.42, ew);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, hPitch, ew);
+        target.torsoYaw = THREE.MathUtils.lerp(target.torsoYaw, hYaw, ew);
+        target.headX = THREE.MathUtils.lerp(target.headX, 0.18, ew);
+        target.lKneeX = THREE.MathUtils.lerp(target.lKneeX, hKnee, ew);
+        target.rKneeX = THREE.MathUtils.lerp(target.rKneeX, hKnee, ew);
+      } else if (this.emoteKind === 'build_saw') {
+        // [반석 건축 2단계] 왼손으로 목재를 받치고 오른손으로 앞뒤 왕복하는 톱질
+        const ep = THREE.MathUtils.clamp(1 - (this.emoteTimer / Math.max(0.01, this.emoteDuration)), 0, 1);
+        const s = Math.sin(ep * Math.PI * 4.0);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, 0.30, ew);
+        target.torsoYaw = THREE.MathUtils.lerp(target.torsoYaw, 0.18 + s * 0.14, ew);
+        target.headX = THREE.MathUtils.lerp(target.headX, 0.24, ew);
+        target.lKneeX = THREE.MathUtils.lerp(target.lKneeX, 0.20, ew);
+        target.rKneeX = THREE.MathUtils.lerp(target.rKneeX, 0.16, ew);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.92, ew);
+        target.lArmZ = THREE.MathUtils.lerp(target.lArmZ, 0.18, ew);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.55, ew);
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, -0.95 + s * 0.46, ew);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, 0.08, ew);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.62 - s * 0.44, ew);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, s * 0.20, ew);
+      } else if (this.emoteKind === 'build_nail') {
+        // [반석 건축 3단계] 경쾌하게 두 번 연속 두드리는 지붕·서까래 못질
+        const ep = THREE.MathUtils.clamp(1 - (this.emoteTimer / Math.max(0.01, this.emoteDuration)), 0, 1);
+        const subP = (ep * 2.0) % 1.0;
+        const tapWave = subP < 0.45 ? (subP / 0.45) : (1.0 - (subP - 0.45) / 0.55);
+        const nArmX = THREE.MathUtils.lerp(-2.05, -0.58, tapWave);
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, nArmX, ew);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, -0.20, ew);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.50 - (1 - tapWave) * 0.35, ew);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, tapWave * 0.32, ew);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.78, ew);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.52, ew);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, 0.14 + tapWave * 0.06, ew);
+        target.torsoYaw = THREE.MathUtils.lerp(target.torsoYaw, -0.08 + tapWave * 0.16, ew);
+        target.torsoBobY += -tapWave * 0.03 * ew;
+        target.headX = THREE.MathUtils.lerp(target.headX, -0.08, ew);
+      } else if (this.emoteKind === 'build_plaster') {
+        // [반석 건축 4단계] 흙손/솔을 좌우 대각선으로 부드럽게 쓸어 바르는 미장·마감
+        const ep = THREE.MathUtils.clamp(1 - (this.emoteTimer / Math.max(0.01, this.emoteDuration)), 0, 1);
+        const sw = Math.sin(ep * Math.PI * 2.0);
+        const sv = Math.cos(ep * Math.PI * 2.0);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, 0.14, ew);
+        target.torsoYaw = THREE.MathUtils.lerp(target.torsoYaw, -sw * 0.22, ew);
+        target.headX = THREE.MathUtils.lerp(target.headX, 0.12, ew);
+        target.headY = THREE.MathUtils.lerp(target.headY, -sw * 0.12, ew);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.45, ew);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.35, ew);
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, -1.18 + sv * 0.24, ew);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, 0.18 + sw * 0.48, ew);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.38 - Math.abs(sw) * 0.20, ew);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, sw * 0.32, ew);
       }
     }
 
@@ -9128,6 +9280,48 @@ class CharacterAnimator {
       target.torsoYaw = 0;
       target.torsoRoll = 0;
       target.torsoBobY = 0;
+    } else if (window.__ep4PlayerEscortSupport && this.emoteTimer <= 0 && wChop < 0.2 && wClimb < 0.2) {
+      // [선한 사마리아인] 다친 이웃(+X 우측)의 등 뒤(rArmY)를 오른팔로 감싸 안고 왼팔로 어깨 위 손을 받치는 부축 보행
+      const escortBob = Math.sin(this.walkPhase * 2.0) * 0.04 * wWalk;
+      if (window.__ep4PlayerEscortPatting) {
+        const patWave = Math.sin(tSec * 10.0) * 0.12;
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, 0.06, 0.88);
+        target.rArmY = THREE.MathUtils.lerp(target.rArmY, 0.78 + patWave, 0.88);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, 1.10, 0.88);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.48 - Math.abs(patWave) * 0.25, 0.88);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, 0.12, 0.88);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.78, 0.88);
+        target.lArmY = THREE.MathUtils.lerp(target.lArmY, 0.0, 0.88);
+        target.lArmZ = THREE.MathUtils.lerp(target.lArmZ, -0.26, 0.88);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.92, 0.88);
+        target.lWristX = THREE.MathUtils.lerp(target.lWristX, 0.14, 0.88);
+        target.torsoRoll = THREE.MathUtils.lerp(target.torsoRoll, -0.06, 0.82);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, 0.15, 0.82);
+      } else {
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, 0.05 + escortBob * 0.6, 0.88);
+        target.rArmY = THREE.MathUtils.lerp(target.rArmY, 0.80, 0.88);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, 1.12, 0.88);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.50, 0.88);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, 0.12, 0.88);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.78 + escortBob * 0.6, 0.88);
+        target.lArmY = THREE.MathUtils.lerp(target.lArmY, 0.0, 0.88);
+        target.lArmZ = THREE.MathUtils.lerp(target.lArmZ, -0.28, 0.88);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.95, 0.88);
+        target.lWristX = THREE.MathUtils.lerp(target.lWristX, 0.14, 0.88);
+        target.torsoRoll = THREE.MathUtils.lerp(target.torsoRoll, -0.05, 0.82);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, 0.06 + Math.abs(escortBob) * 0.35, 0.82);
+      }
+    } else if (window.__ep4PlayerTwoHandCarry && this.emoteTimer <= 0 && wChop < 0.2 && wClimb < 0.2) {
+      // [섬김의 다락방] 접힌 수건을 얼굴을 가리지 않도록 가슴/배 앞에서 두 손으로 받쳐 들고 이동
+      const carryBob = Math.sin(this.walkPhase * 2.0) * 0.035 * wWalk;
+      target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.82 + carryBob, 0.88);
+      target.rArmX = THREE.MathUtils.lerp(target.rArmX, -0.82 + carryBob, 0.88);
+      target.lArmZ = THREE.MathUtils.lerp(target.lArmZ,  0.20, 0.88);
+      target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, -0.20, 0.88);
+      target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.68, 0.88);
+      target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.68, 0.88);
+      target.lWristX = THREE.MathUtils.lerp(target.lWristX,  0.18, 0.88);
+      target.rWristX = THREE.MathUtils.lerp(target.rWristX,  0.18, 0.88);
     }
 
     // [보조 물리] 망토 · 스카프 · 배낭 바람 & 관성 반동
@@ -9149,6 +9343,8 @@ class CharacterAnimator {
     p.rAnkleX = THREE.MathUtils.damp(p.rAnkleX, target.rAnkleX, rotDamp, dt);
     p.lArmX = THREE.MathUtils.damp(p.lArmX, target.lArmX, rotDamp, dt);
     p.rArmX = THREE.MathUtils.damp(p.rArmX, target.rArmX, rotDamp, dt);
+    p.lArmY = THREE.MathUtils.damp(p.lArmY, target.lArmY, rotDamp, dt);
+    p.rArmY = THREE.MathUtils.damp(p.rArmY, target.rArmY, rotDamp, dt);
     p.lArmZ = THREE.MathUtils.damp(p.lArmZ, target.lArmZ, rotDamp, dt);
     p.rArmZ = THREE.MathUtils.damp(p.rArmZ, target.rArmZ, rotDamp, dt);
     p.lElbowX = THREE.MathUtils.damp(p.lElbowX, target.lElbowX, rotDamp, dt);
@@ -9182,11 +9378,13 @@ class CharacterAnimator {
 
     if (!state.skipArms) {
       limbs.lArm.rotation.x = p.lArmX;
+      limbs.lArm.rotation.y = p.lArmY;
       limbs.lArm.rotation.z = p.lArmZ;
       if (limbs.lElbow) limbs.lElbow.rotation.x = p.lElbowX;
       if (limbs.lWrist) limbs.lWrist.rotation.x = p.lWristX;
 
       limbs.rArm.rotation.x = p.rArmX;
+      limbs.rArm.rotation.y = p.rArmY;
       limbs.rArm.rotation.z = p.rArmZ;
       if (limbs.rElbow) limbs.rElbow.rotation.x = p.rElbowX;
       if (limbs.rWrist) limbs.rWrist.rotation.x = p.rWristX;
@@ -12262,5 +12460,253 @@ window.createMpWateringJarProp = function (scale = 1.0) {
         streamMat.opacity = 0.68 + Math.sin(now * 0.018) * 0.12;
       }
     }
+  };
+};
+
+// [섬김의 다락방] 토기 물주전자(오이노코에형 주전자 + 맑은 물줄기) 소품
+window.createFirstCenturyClayPitcherProp = function (scale = 1.0) {
+  const grp = new THREE.Group();
+  const foot = createHeroClayMesh(new THREE.CylinderGeometry(0.068, 0.082, 0.04, 8), '#8f471e', 0, -0.14, 0, { roughness: 0.84, castShadow: false });
+  const belly = createHeroClayMesh(new THREE.DodecahedronGeometry(0.135, 0), '#c4683b', 0, -0.02, 0, { roughness: 0.80, castShadow: true });
+  belly.scale.set(0.95, 1.18, 0.95);
+  const bandMid = createHeroClayMesh(new THREE.CylinderGeometry(0.132, 0.130, 0.028, 8), '#9a4e26', 0, 0.02, 0, { roughness: 0.84, castShadow: false });
+  const bandTop = createHeroClayMesh(new THREE.CylinderGeometry(0.104, 0.118, 0.024, 8), '#9a4e26', 0, 0.085, 0, { roughness: 0.84, castShadow: false });
+  const neck = createHeroClayMesh(new THREE.CylinderGeometry(0.052, 0.085, 0.11, 8), '#b85d30', 0, 0.155, 0, { roughness: 0.82, castShadow: true });
+  const rim = createHeroClayMesh(new THREE.TorusGeometry(0.058, 0.015, 5, 8), '#d48252', 0, 0.21, 0, { roughness: 0.78, castShadow: false });
+  rim.rotation.x = Math.PI * 0.5;
+  const waterDisc = createHeroClayMesh(new THREE.CylinderGeometry(0.048, 0.048, 0.01, 8), '#38bdf8', 0, 0.202, 0, { roughness: 0.15, metalness: 0.1, castShadow: false });
+
+  const spout = createHeroClayMesh(new THREE.CylinderGeometry(0.018, 0.044, 0.13, 6), '#c4683b', 0, 0.20, 0.082, { roughness: 0.80, castShadow: false });
+  spout.rotation.x = 0.98;
+
+  const handle = createHeroClayMesh(new THREE.TorusGeometry(0.082, 0.017, 5, 9, Math.PI * 1.15), '#8f471e', 0, 0.08, -0.095, { roughness: 0.84, castShadow: false });
+  handle.rotation.y = Math.PI * 0.5;
+  handle.rotation.z = -0.25;
+
+  const spoutTip = new THREE.Object3D();
+  spoutTip.position.set(0, 0.23, 0.14);
+
+  const streamMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false
+  });
+  const streamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.046, 0.56, 6), streamMat);
+  streamMesh.position.set(0, 0.16, 0.40);
+  streamMesh.rotation.x = -1.32;
+  streamMesh.visible = false;
+
+  const innerCoreMat = new THREE.MeshBasicMaterial({
+    color: 0xbae6fd,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false
+  });
+  const innerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.020, 0.54, 5), innerCoreMat);
+  streamMesh.add(innerCore);
+
+  grp.add(foot, belly, bandMid, bandTop, neck, rim, waterDisc, spout, handle, spoutTip, streamMesh);
+  grp.scale.setScalar(scale);
+
+  const _tLocal = new THREE.Vector3();
+  const _dir = new THREE.Vector3();
+  const _downAxis = new THREE.Vector3(0, -1, 0);
+
+  return {
+    group: grp,
+    streamMesh,
+    spoutTip,
+    setPouring(active, now = 0) {
+      const on = Boolean(active);
+      streamMesh.visible = on;
+      if (on) {
+        const wave = 0.90 + Math.sin(now * 0.025) * 0.16;
+        streamMesh.scale.set(wave, 1.0, wave);
+        streamMat.opacity = 0.70 + Math.sin(now * 0.020) * 0.12;
+        innerCoreMat.opacity = 0.55 + Math.cos(now * 0.024) * 0.15;
+      }
+    },
+    aimStreamToTarget(targetWorldPos, now = 0) {
+      if (!targetWorldPos) return;
+      grp.updateMatrixWorld(true);
+      _tLocal.copy(targetWorldPos);
+      grp.worldToLocal(_tLocal);
+      _dir.subVectors(_tLocal, spoutTip.position);
+      const dist = Math.max(0.12, _dir.length());
+      streamMesh.position.copy(spoutTip.position).addScaledVector(_dir, 0.5);
+      _dir.normalize();
+      streamMesh.quaternion.setFromUnitVectors(_downAxis, _dir);
+      const wave = 0.90 + Math.sin(now * 0.025) * 0.16;
+      streamMesh.scale.set(wave, dist / 0.56, wave);
+      streamMesh.visible = true;
+      streamMat.opacity = 0.70 + Math.sin(now * 0.020) * 0.12;
+      innerCoreMat.opacity = 0.55 + Math.cos(now * 0.024) * 0.15;
+    }
+  };
+};
+
+// [섬김의 다락방] 허리에 두르는 흰 아마포 수건 띠 & 늘어진 수건 자락 (요 13:4)
+window.createWaistLinenTowelMesh = function () {
+  const grp = new THREE.Group();
+  const wrapBand = createHeroClayMesh(new THREE.CylinderGeometry(0.278, 0.288, 0.16, 12), '#f8f5ee', 0, 0.95, 0, { roughness: 0.86, castShadow: true });
+  wrapBand.scale.set(1.06, 1.0, 0.84);
+  const wrapBlue = createHeroClayMesh(new THREE.CylinderGeometry(0.283, 0.287, 0.030, 12), '#2563eb', 0, 0.90, 0, { roughness: 0.82, castShadow: false });
+  wrapBlue.scale.set(1.06, 1.0, 0.84);
+  const wrapGold = createHeroClayMesh(new THREE.CylinderGeometry(0.281, 0.284, 0.022, 12), '#f59e0b', 0, 0.94, 0, { roughness: 0.78, castShadow: false });
+  wrapGold.scale.set(1.06, 1.0, 0.84);
+  const knot = createHeroClayMesh(new THREE.DodecahedronGeometry(0.068, 0), '#ffffff', 0.14, 0.93, 0.21, { roughness: 0.86, castShadow: false });
+  knot.scale.set(1.25, 0.85, 0.85);
+
+  const tailGrp = new THREE.Group();
+  tailGrp.position.set(0.15, 0.88, 0.22);
+  tailGrp.rotation.x = -0.08;
+  const tailCloth = createHeroClayMesh(new THREE.BoxGeometry(0.17, 0.48, 0.026), '#f8f5ee', 0, -0.24, 0, { roughness: 0.86, castShadow: false });
+  const tailBlue = createHeroClayMesh(new THREE.BoxGeometry(0.174, 0.045, 0.030), '#2563eb', 0, -0.41, 0, { roughness: 0.82, castShadow: false });
+  const tailGold = createHeroClayMesh(new THREE.BoxGeometry(0.174, 0.028, 0.030), '#f59e0b', 0, -0.36, 0, { roughness: 0.78, castShadow: false });
+  const tailFringe = createHeroClayMesh(new THREE.BoxGeometry(0.16, 0.035, 0.018), '#e2e8f0', 0, -0.49, 0, { roughness: 0.90, castShadow: false });
+  tailGrp.add(tailCloth, tailBlue, tailGold, tailFringe);
+
+  grp.add(wrapBand, wrapBlue, wrapGold, knot, tailGrp);
+  return { group: grp, tailGrp };
+};
+
+// [섬김의 다락방] 발 닦기용 하나로 길게 이어진 단일 연속 아마포 수건 띠
+window.createLongWipingTowelMesh = function () {
+  const grp = new THREE.Group();
+  const baseGeo = new THREE.BoxGeometry(1.04, 0.018, 0.15, 24, 1, 1);
+  const geo = baseGeo.toNonIndexed();
+  const posAttr = geo.attributes.position;
+  const vCount = posAttr.count;
+  const origX = new Float32Array(vCount);
+  const origY = new Float32Array(vCount);
+  const origZ = new Float32Array(vCount);
+  const colors = new Float32Array(vCount * 3);
+  const tmpColor = new THREE.Color();
+
+  for (let i = 0; i < vCount; i++) {
+    const x = posAttr.getX(i);
+    const y = posAttr.getY(i);
+    const z = posAttr.getZ(i);
+    origX[i] = x;
+    origY[i] = y;
+    origZ[i] = z;
+    const au = Math.abs(x / 0.52);
+    if (au > 0.92) {
+      tmpColor.set('#e2e8f0');
+    } else if (au > 0.78 && au <= 0.88) {
+      tmpColor.set('#2563eb');
+    } else if (au > 0.66 && au <= 0.73) {
+      tmpColor.set('#f59e0b');
+    } else if (au > 0.35 && au <= 0.66) {
+      tmpColor.set('#ffffff');
+    } else {
+      tmpColor.set('#f8f5ee');
+    }
+    colors[i * 3] = tmpColor.r;
+    colors[i * 3 + 1] = tmpColor.g;
+    colors[i * 3 + 2] = tmpColor.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.86,
+    metalness: 0.01,
+    flatShading: true
+  });
+  const clothMesh = new THREE.Mesh(geo, mat);
+  clothMesh.castShadow = true;
+  clothMesh.receiveShadow = true;
+  clothMesh.frustumCulled = false;
+  grp.add(clothMesh);
+
+  const updateClothPose = (slidePhase = 0, active = false) => {
+    const amp = active ? 0.13 : 0.02;
+    const slide = Math.sin(slidePhase) * amp;
+    const waveAmp = active ? 0.020 : 0.005;
+    for (let i = 0; i < vCount; i++) {
+      const ox = origX[i];
+      const oy = origY[i];
+      const oz = origZ[i];
+      const u = ox / 0.52;
+      const xCurve = ox + slide;
+      const yCurve = 0.02 + 0.24 * u * u - u * slide * 0.40;
+      const dyDx = (0.48 * u - slide * 0.40) / 0.52;
+      const nLen = Math.hypot(dyDx, 1.0) || 1.0;
+      const nx = -dyDx / nLen;
+      const ny = 1.0 / nLen;
+      const vx = xCurve + nx * oy;
+      const vy = yCurve + ny * oy;
+      const vz = oz + 0.06 * (u * u) + Math.cos(slidePhase + u * 2.2) * waveAmp;
+      posAttr.setXYZ(i, vx, vy, vz);
+    }
+    posAttr.needsUpdate = true;
+    geo.computeVertexNormals();
+  };
+
+  const _ctrl = new THREE.Vector3();
+  const _center = new THREE.Vector3();
+  const _tang = new THREE.Vector3();
+  const _refX = new THREE.Vector3(1, 0, 0);
+  const _refZ = new THREE.Vector3(0, 0, 1);
+  const _thickDir = new THREE.Vector3();
+  const _widthDir = new THREE.Vector3();
+  const _vPos = new THREE.Vector3();
+
+  const updateClothFromHands = (pLeft, pRight, pMid, slidePhase = 0, active = false) => {
+    if (!pLeft || !pRight || !pMid) return;
+    _ctrl.set(
+      2.0 * pMid.x - 0.5 * (pLeft.x + pRight.x),
+      2.0 * pMid.y - 0.5 * (pLeft.y + pRight.y),
+      2.0 * pMid.z - 0.5 * (pLeft.z + pRight.z)
+    );
+    const waveAmp = active ? 0.012 : 0.003;
+    for (let i = 0; i < vCount; i++) {
+      const ox = origX[i];
+      const oy = origY[i];
+      const oz = origZ[i];
+      const u = ox / 0.52;
+      const t = 0.5 * (u + 1.0);
+      const mt = 1.0 - t;
+
+      _center.set(
+        mt * mt * pLeft.x + 2.0 * mt * t * _ctrl.x + t * t * pRight.x,
+        mt * mt * pLeft.y + 2.0 * mt * t * _ctrl.y + t * t * pRight.y,
+        mt * mt * pLeft.z + 2.0 * mt * t * _ctrl.z + t * t * pRight.z
+      );
+      _tang.set(
+        2.0 * mt * (_ctrl.x - pLeft.x) + 2.0 * t * (pRight.x - _ctrl.x),
+        2.0 * mt * (_ctrl.y - pLeft.y) + 2.0 * t * (pRight.y - _ctrl.y),
+        2.0 * mt * (_ctrl.z - pLeft.z) + 2.0 * t * (pRight.z - _ctrl.z)
+      );
+      if (_tang.lengthSq() < 1e-6) _tang.set(0, 0, 1);
+      else _tang.normalize();
+
+      const refAxis = (Math.abs(_tang.x) > 0.90) ? _refZ : _refX;
+      _thickDir.crossVectors(_tang, refAxis);
+      if (_thickDir.lengthSq() < 1e-6) _thickDir.set(0, 1, 0);
+      else _thickDir.normalize();
+      _widthDir.crossVectors(_thickDir, _tang).normalize();
+
+      const ripple = Math.cos(slidePhase + u * 3.0) * waveAmp * (1.0 - u * u);
+      _vPos.copy(_center)
+        .addScaledVector(_widthDir, oz)
+        .addScaledVector(_thickDir, oy + ripple);
+      posAttr.setXYZ(i, _vPos.x, _vPos.y, _vPos.z);
+    }
+    posAttr.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+  };
+
+  updateClothPose(0, false);
+
+  return {
+    group: grp,
+    mesh: clothMesh,
+    updateClothPose,
+    updateClothFromHands
   };
 };

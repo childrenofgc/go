@@ -5919,6 +5919,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
       const pr = this.getBuildProgress('rock_house');
       const stage = pr.stage;
       if (stage === this.houseBuiltStage) return;
+      const prevStage = this.houseBuiltStage;
       this.houseBuiltStage = stage;
 
       this._clearHouseDynamicPhysics();
@@ -6044,7 +6045,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
         hCoal.scale.set(1.4, 0.45, 0.95);
         hCoal.userData._emissiveGlow = true;
         staticGrp.add(hCoal);
-        pushDynPlatform({ minX: cx - 0.96, maxX: cx + 0.96, minZ: cz - d * 0.5 + wallT - 0.05, maxZ: cz - d * 0.5 + wallT + 0.88, topY: floor1Y + 2.00 });
+        pushDynPlatform({ minX: cx - 0.96, maxX: cx + 0.96, minZ: cz - d * 0.5 + wallT - 0.05, maxZ: cz - d * 0.5 + wallT + 0.88, topY: floor1Y + 2.00, wallOnly: true });
 
         // 1층 외벽 충돌 등록 (남쪽 출입구 [cx - 1.6, cx + 1.6]은 열려 있음! 동측 외부 계단 통과 안 막도록 동벽 maxX=cx+5.50)
         const wallTop1 = y2 - 0.08;
@@ -6211,7 +6212,8 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
           maxZ: rMaxZ,
           topY: y2 + rH + 0.26,
           passUnderY: y2 + rH - 0.65,
-          ceilingBottomY: y2 + rH - 0.08
+          ceilingBottomY: y2 + rH - 0.08,
+          ceilingBounds: { minX: rMinX + 0.05, maxX: rMaxX - 0.05, minZ: rMinZ + 0.05, maxZ: rMaxZ - 0.05 }
         });
 
         // 2층 테라스 북동쪽 → 2층 다락방 옥상 등반용 목재 사다리 (문[cz-1.4..+1.4]과 방해 없음 · 등반 모션 연동)
@@ -6259,6 +6261,9 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
       }
       this._registerWallMeshBucketFrom(wallStartHouseStatic, this._houseDynWallMeshes);
       hGrp.add(staticGrp);
+      if (prevStage >= 0 && stage > prevStage && typeof resolvePlayerAntiStuckPushOut === 'function') {
+        resolvePlayerAntiStuckPushOut();
+      }
     },
 
     buildShopSite(shopId) {
@@ -6298,6 +6303,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
       const pr = this.getBuildProgress(shopId);
       const stage = pr.stage;
       if (stage === ref.builtStage) return;
+      const prevStage = ref.builtStage;
       ref.builtStage = stage;
 
       this._clearShopDynamicColliders(shopId);
@@ -6392,13 +6398,29 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
       }
 
       // Stage 1 미완공 골조만 1층 충돌 박스 유지 (Stage 2+는 높이 기반 platforms로 1층 차단 & 2층 앞 테라스 자유 통행)
+      const ac = Math.abs(Math.cos(yaw)), as = Math.abs(Math.sin(yaw));
+      const shopHw = (w * 0.5) * ac + (d * 0.5) * as;
+      const shopHd = (w * 0.5) * as + (d * 0.5) * ac;
       if (stage === 1 && typeof colliders !== 'undefined' && Array.isArray(colliders)) {
-        const ac = Math.abs(Math.cos(yaw)), as = Math.abs(Math.sin(yaw));
-        const hw = (w * 0.5) * ac + (d * 0.5) * as;
-        const hd = (w * 0.5) * as + (d * 0.5) * ac;
-        const colBox = { minX: proj.pos.x - hw, maxX: proj.pos.x + hw, minZ: proj.pos.z - hd, maxZ: proj.pos.z + hd };
+        const colBox = { minX: proj.pos.x - shopHw, maxX: proj.pos.x + shopHw, minZ: proj.pos.z - shopHd, maxZ: proj.pos.z + shopHd };
         colliders.push(colBox);
         this._shopDynColliders[shopId].push(colBox);
+      }
+      if (prevStage === 0 && typeof playerPos !== 'undefined' && playerPos && playerPos.y < sy + 3.0) {
+        if (
+          playerPos.x >= sx - shopHw - 0.25 && playerPos.x <= sx + shopHw + 0.25 &&
+          playerPos.z >= sz - shopHd - 0.25 && playerPos.z <= sz + shopHd + 0.25
+        ) {
+          const frontDist = d * 0.5 + 1.05;
+          playerPos.x = sx + Math.sin(yaw) * frontDist;
+          playerPos.z = sz + Math.cos(yaw) * frontDist;
+          if (typeof playerGroup !== 'undefined' && playerGroup) {
+            playerGroup.position.copy(playerPos);
+          }
+        }
+      }
+      if (prevStage >= 0 && stage > prevStage && typeof resolvePlayerAntiStuckPushOut === 'function') {
+        resolvePlayerAntiStuckPushOut();
       }
     },
 
@@ -6489,7 +6511,8 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
         staticShop.add(mkOrg(3.65, 0.13, 0.90, '#9a5b25', 0, floorY + 0.96, 1.85, 452));
 
         // 2층 걸어 다닐 수 있는 옥상 발판(1층은 차단 · 2층 앞쪽 테라스 전 구간 자유 통행) + 골목 쪽 파라펫 안전 벽 등록
-        pushShopPlat(localBoxToWorldPlat(-w * 0.5 - 0.08, w * 0.5 + 0.08, -d * 0.5, d * 0.5, { topY: sy + floorY + h + 0.06 }));
+        pushShopPlat(localBoxToWorldPlat(-w * 0.5, w * 0.5, -d * 0.5, d * 0.5, { topY: sy + floorY + h + 0.06 }));
+        pushShopPlat(localBoxToWorldPlat(-w * 0.5 - 0.10, w * 0.5 + 0.10, -d * 0.5, d * 0.5, { topY: sy + floorY + h + 0.06, passUnderY: sy + floorY + h - 0.55 }));
         pushShopPlat(localBoxToWorldPlat(-w * 0.5, w * 0.5, d * 0.5 - 0.34, d * 0.5, { topY: sy + floorY + h + 0.78, passUnderY: sy + floorY + h - 0.55, wallOnly: true }));
       }
 
@@ -6712,6 +6735,25 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
         wallBucket: null,
         skipChestMeta: true
       });
+      if (Array.isArray(window.miracleBuildingBounds)) {
+        const wShop = 6.4, dShop = 5.0;
+        const cY = Math.cos(yaw), sY = Math.sin(yaw);
+        const toW = (lx, lz) => ({ wx: sx + lx * cY + lz * sY, wz: sz - lx * sY + lz * cY });
+        const corners = [
+          toW(-wShop * 0.5 - 0.35, -dShop * 0.5 - 0.35),
+          toW( wShop * 0.5 + 0.35, -dShop * 0.5 - 0.35),
+          toW(-wShop * 0.5 - 0.35,  dShop * 0.5 + 1.95),
+          toW( wShop * 0.5 + 0.35,  dShop * 0.5 + 1.95)
+        ];
+        window.miracleBuildingBounds.push({
+          minX: Math.min(corners[0].wx, corners[1].wx, corners[2].wx, corners[3].wx),
+          maxX: Math.max(corners[0].wx, corners[1].wx, corners[2].wx, corners[3].wx),
+          minZ: Math.min(corners[0].wz, corners[1].wz, corners[2].wz, corners[3].wz),
+          maxZ: Math.max(corners[0].wz, corners[1].wz, corners[2].wz, corners[3].wz),
+          cx: sx,
+          cz: sz
+        });
+      }
       return { root, npc: built.keeper, shopId, pos: { x: sx, y: sy, z: sz }, yaw };
     },
 
@@ -7283,7 +7325,8 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
 
         if (!backRow || ladder) {
           // 1층은 높이 기반 platforms로 차단하고, 2층 앞쪽 테라스 전 구간 + 2층 옥상 자유 보행 허용
-          pushPlat(toWorldRect(-w * 0.5 - 0.08, w * 0.5 + 0.08, -d * 0.5, d * 0.5, { topY: by + h + 0.16 }));
+          pushPlat(toWorldRect(-w * 0.5, w * 0.5, -d * 0.5, d * 0.5, { topY: by + h + 0.16 }));
+          pushPlat(toWorldRect(-w * 0.5 - 0.10, w * 0.5 + 0.10, -d * 0.5, d * 0.5, { topY: by + h + 0.16, passUnderY: by + h - 0.55 }));
           pushPlat(toWorldRect(-w * 0.5, w * 0.5, d * 0.5 - 0.34, d * 0.5, { topY: by + h + 0.78, passUnderY: by + h - 0.55, wallOnly: true }));
           if (twoStory) {
             const roof2Y = by + h + uH + 0.24;
@@ -10915,7 +10958,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
             createLowPolyMesh(new THREE.CylinderGeometry(0.14, 0.10, 0.34, 6), '#b45309', sx, f1Y + 1.00, hcz - 2.55, false),
             createLowPolyMesh(new THREE.CylinderGeometry(0.16, 0.12, 0.30, 6), '#f1ece1', sx, f1Y + 1.68, hcz - 1.85, false)
           );
-          pushDecorPlat({ minX: sx - 0.40, maxX: sx + 0.40, minZ: hcz - 3.18, maxZ: hcz - 1.22, topY: f1Y + 1.68 });
+          pushDecorPlat({ minX: sx - 0.40, maxX: sx + 0.40, minZ: hcz - 3.18, maxZ: hcz - 1.22, topY: f1Y + 1.68, wallOnly: true });
         }
 
         // [4단계] 1층 청동 등잔대(장식 소품) & 악기 코너
@@ -10961,7 +11004,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
             intRoot.add(scroll);
           }
           pushDecorPlat({ minX: ux - 2.38, maxX: ux - 1.22, minZ: hcz - 1.44, maxZ: hcz + 1.44, topY: f2Y + 0.50, passUnderY: f2Y - 0.35 });
-          pushDecorPlat({ minX: ux - 1.04, maxX: ux + 1.44, minZ: hcz - 2.63, maxZ: hcz - 2.07, topY: f2Y + 1.90, passUnderY: f2Y - 0.35 });
+          pushDecorPlat({ minX: ux - 1.04, maxX: ux + 1.44, minZ: hcz - 2.60, maxZ: hcz - 2.07, topY: f2Y + 1.90, passUnderY: f2Y - 0.35, wallOnly: true });
         }
 
         // [6단계] 2층 테라스 벤치 & 미니 화분
@@ -12747,7 +12790,7 @@ window.__GAME_BUILD_VERSIONS__.ep4_mp_village = '1.0.0';
           { shortLabel: '1단 돌벤치', fullLabel: '1단 원형 돌벤치', placeTag: '서북쪽 평지 (-50, -28)', detailDesc: '은혜의 거목 광장 바깥쪽에 놓이는 넓고 아늑한 1단 원형 돌벤치예요.' },
           { shortLabel: '2단 돌벤치', fullLabel: '2단 원형 돌벤치', placeTag: '서북쪽 평지 (-50, -28)', detailDesc: '1단 안쪽에 한 층 높게 쌓아 올려 친구들이 둘러앉을 수 있는 2단 돌벤치예요.' },
           { shortLabel: '초대형 거목', fullLabel: '은혜의 초대형 고대 거목', placeTag: '서북쪽 평지 중앙', detailDesc: '시냇가 나무처럼 웅장한 그늘을 드리우는 마을의 상징 초대형 고대 거목이에요!' },
-          { shortLabel: '천막 1 (남측)', fullLabel: '남측 아마포 그늘 천막', placeTag: '거목 광장 남쪽', detailDesc: '거목 광장 남쪽에서 시원한 그늘을 만들어 주는 1세기 아마포 천막이에요.' },
+          { shortLabel: '천막 1 (남측)', fullLabel: '남측 아마포 그늘 천막', placeTag: '거목 광장 남쪽', detailDesc: '거목 광장 남쪽에서 시원한 그늘을 만들어 주는 아마포 천막이에요.' },
           { shortLabel: '천막 2 (서측)', fullLabel: '서측 아마포 그늘 천막', placeTag: '거목 광장 서쪽', detailDesc: '거목 광장 서쪽 쉼터에 세우는 높은 아마포 그늘 천막이에요.' },
           { shortLabel: '천막 3 (북측)', fullLabel: '북측 아마포 그늘 천막', placeTag: '거목 광장 북쪽', detailDesc: '거목 광장 북쪽에서 바람을 맞으며 쉬어 가는 높은 그늘 천막이에요.' }
         ];
