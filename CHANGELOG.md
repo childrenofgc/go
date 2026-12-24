@@ -18,7 +18,22 @@
 
 ---
 
-## 🚀 최신 업데이트 (v1.0.0)
+## 🚀 최신 업데이트 (v1.0.0 ~ v1.1.0)
+
+### [v1.1.0] - 2026-12-24 (`Minor`)
+- **✨ 숨겨진 스테이지 해금 안내 3단계 시스템 (`core.js`, `index.html`)**:
+  - 에피소드 1~4 완주 직후(인증서 닫기 · 오픈월드 복귀 · 모험의 증표 닫기)에 `"에피소드 1~4 완주를 축하해요! 월드맵의 ✨ 숨겨진 스테이지가 열렸어요!"` 축하 팝업(`#hidden-stage-unlock-modal`)을 표시합니다.
+  - 월드맵(`#screen-map`)에서 플레이 가능한 미클리어 숨겨진 스테이지가 있는 에피소드 핀을 보라·황금 반짝임 효과(`.map-pin-hidden-ready`)와 `숨겨진 열림!` 배지, 상단 안내 문구(`#world-map-subtitle`)로 강조합니다(클리어 후 `🏅완주 ✨` 전환).
+  - 계정별 `localStorage`(`bible_seen_hidden_unlock_v1_<player>`)를 통해 기존 EP4 완주자도 월드맵 진입 및 클라우드 동기화 완료 시 신규 해금 스테이지 안내를 1회 받습니다(향후 EP3·EP4 숨겨진 스테이지 추가 시 자동 확장).
+- **🔥 에피소드 2 숨겨진 스테이지 모바일 UX · 애니메이션 · 수풀 개선 (`core.js`, `ep2_exodus_hidden.js`)**:
+  - `core.js`에 `onAfterCharacterAnim` 후처리 훅을 도입해 EP4의 `__ep4Skip*` 처리 순서를 보존하면서 파트 1 미리암 숙이기와 파트 2 밤 도망 모세 웅크림이 `ep4CharacterAnimator`에 덮어써지지 않고 정상 작동하도록 수정했습니다(`#exodus-crouch-btn` 터치 `z-index` 보강 및 모달 가드 추가).
+  - 모세 그림자극(`#exodus-shadow-cutscene`)의 고정 `aspect-video`와 `960×540` 고정 크기를 제거하고, `100dvh` + `safe-area-inset` Flex 레이아웃과 DPR 대응 `computeShadowStageViewport()` 풀블리드 배경/비율별 안전 프레이밍으로 모바일 세로·가로·태블릿·PC 전 비율에서 잘림을 해소했습니다.
+  - 수풀 은신 게이지(`#exodus-bush-timer`)를 중앙 하단에서 좌측 상단 `#exodus-hidden-hud` 내부로 도킹하고 중복 상태 배지를 자동 숨겨 모바일에서 캐릭터를 가리지 않도록 개선했습니다.
+  - 은신 수풀을 5개 → 7개 다면체 잎 덩어리로 확대(`r = 2.80`, 바닥 링 `2.45~2.85`), 벽돌 더미 인접 수풀 2곳(`p2_b6`, `p2_b7`)을 `±15.2, 11.5`로 조정하고, 모세가 숨는 동안만 해당 수풀을 반투명(`opacity: 0.56`) 처리해 시인성을 보강했습니다.
+- **🎮 에피소드 4 모션·연출 보완 & 관리자 숨겨진 스테이지 관리 확장 (`ep4_miracle_assets.js`, `ep4_miracle_stages.js`, `ep4_miracle_world.js`, `ep4_miracle_base.js`, `admin.html`)**:
+  - 온라인 멀티플레이 마을 양 돌보기(`pet_sheep`) 누락 모션 분기 2곳(`updateDiscipleSmoothPose`, `CharacterAnimator.update`)을 보완했습니다.
+  - 스테이지 4 승천 구름(`footCloudPuffs`, `surroundingClouds`)을 무광 `MeshPhongMaterial`로 통일하고, 오픈월드 NPC 캡슐 이름표(`updateWorldLabelPos`) 7곳의 머리 위 여백 인자 및 바위 상단 발판(`addLowPolyRock`) 범위를 보정했습니다.
+  - `admin.html`에 에피소드 2 `✨ 숨겨진` 직행 버튼, 로그 필터(`noah_hidden`, `exodus_hidden`), 프로필 `✨` 배지 및 `hiddenCleared` 편집·병합 기능을 반영했습니다.
 
 ### [v1.0.0] - 2026-12-24 (`정식 출시`)
 - **🔥 에피소드 2 숨겨진 스테이지 「모세, 부르심을 받다」 및 전용 BGM 5곡 이식 (`ep2_exodus_hidden.js`, `core.js`, `index.html`, `assets/music/exodus_hidden_*.mp3/.ogg`)**:

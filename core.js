@@ -5,7 +5,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.core = '1.0.0';
+window.__GAME_BUILD_VERSIONS__.core = '1.1.0';
 
 function installEp4MattePhongSpecGuard() {
   if (typeof THREE !== 'undefined' && THREE.ShaderChunk && THREE.ShaderChunk.lights_phong_pars_fragment) {
@@ -4348,6 +4348,10 @@ function applyServerPlayerProfile(serverProfile) {
   });
 
   if (typeof updateWorldMapEpisodePinsUI === 'function') updateWorldMapEpisodePinsUI();
+  const _mapElAfterSync = document.getElementById('screen-map');
+  if (_mapElAfterSync && !_mapElAfterSync.classList.contains('hidden') && typeof maybeShowHiddenStageUnlockAnnouncement === 'function') {
+    maybeShowHiddenStageUnlockAnnouncement('worldmap');
+  }
   if (typeof syncHudMenuInfo === 'function') syncHudMenuInfo();
   if (typeof updateMiracleNotebookHudBadge === 'function') updateMiracleNotebookHudBadge();
   if (isMiracleProgressTrulyCompleted(playerProgressData.miracle, Boolean(adventureCertsData.miracle && adventureCertsData.miracle.code))) {
@@ -4583,6 +4587,8 @@ function getEpisodeLockState(epKey) {
 }
 
 function updateWorldMapEpisodePinsUI() {
+  const allEp4Done = (typeof isAllEpisodesThroughEp4Completed === 'function') && isAllEpisodesThroughEp4Completed();
+  let anyHiddenReady = false;
   EPISODE_ORDER.forEach(epKey => {
     const meta = EPISODE_META_INFO[epKey];
     const badgeEl = document.getElementById(`map-badge-${epKey}`);
@@ -4592,6 +4598,14 @@ function updateWorldMapEpisodePinsUI() {
     const lockState = getEpisodeLockState(epKey);
     const prog = playerProgressData[epKey] || { maxClearedStage: 0, completed: false };
     const isEpCleared = isEpisodeClearedForUnlock(epKey);
+    const hasPlayableHidden = Boolean(window.HIDDEN_STAGE_LAUNCHERS && typeof window.HIDDEN_STAGE_LAUNCHERS[epKey] === 'function');
+    const isHiddenCleared = Boolean(prog && prog.hiddenCleared);
+    const showHiddenReady = Boolean(!lockState.locked && allEp4Done && hasPlayableHidden && !isHiddenCleared);
+    if (showHiddenReady) anyHiddenReady = true;
+
+    if (pinEl) {
+      pinEl.classList.toggle('map-pin-hidden-ready', showHiddenReady);
+    }
 
     if (lockState.locked) {
       if (lockState.reason === 'prev_not_cleared') {
@@ -4610,8 +4624,18 @@ function updateWorldMapEpisodePinsUI() {
         pinEl.classList.remove('opacity-92', 'opacity-75');
       }
       if (isEpCleared) {
-        badgeEl.className = 'inline-block px-1.5 py-0.2 rounded bg-emerald-600 text-white font-jua text-[8px] sm:text-[9px] leading-tight';
-        badgeEl.textContent = `EP ${meta.num} · 🏅완주(선택가능)`;
+        if (showHiddenReady) {
+          const hMeta = (window.HIDDEN_STAGE_META && window.HIDDEN_STAGE_META[epKey]) || null;
+          const hIcon = (hMeta && hMeta.icon) ? hMeta.icon : '✨';
+          badgeEl.className = 'inline-block px-1.5 py-0.2 rounded bg-gradient-to-r from-violet-600 to-fuchsia-600 text-amber-200 border border-amber-300/80 font-jua text-[8px] sm:text-[9px] leading-tight';
+          badgeEl.textContent = `EP ${meta.num} · ${hIcon}숨겨진 열림!`;
+        } else if (allEp4Done && hasPlayableHidden && isHiddenCleared) {
+          badgeEl.className = 'inline-block px-1.5 py-0.2 rounded bg-emerald-600 text-white font-jua text-[8px] sm:text-[9px] leading-tight';
+          badgeEl.textContent = `EP ${meta.num} · 🏅완주 ✨`;
+        } else {
+          badgeEl.className = 'inline-block px-1.5 py-0.2 rounded bg-emerald-600 text-white font-jua text-[8px] sm:text-[9px] leading-tight';
+          badgeEl.textContent = `EP ${meta.num} · 🏅완주(선택가능)`;
+        }
       } else if (prog.maxClearedStage > 0) {
         badgeEl.className = 'inline-block px-1.5 py-0.2 rounded bg-sky-600 text-white font-jua text-[8px] sm:text-[9px] leading-tight';
         badgeEl.textContent = `EP ${meta.num} · 🚩ST${prog.maxClearedStage}클리어`;
@@ -4621,6 +4645,16 @@ function updateWorldMapEpisodePinsUI() {
       }
     }
   });
+  const mapSubEl = document.getElementById('world-map-subtitle');
+  if (mapSubEl) {
+    if (anyHiddenReady) {
+      mapSubEl.className = 'text-[10px] sm:text-xs font-bold text-violet-700';
+      mapSubEl.textContent = '✨ 숨겨진 스테이지가 열렸어요! 반짝이는 에피소드를 눌러 도전해 보세요!';
+    } else {
+      mapSubEl.className = 'text-[10px] sm:text-xs text-slate-600';
+      mapSubEl.textContent = '도트 지도 위의 탐험 경로(1→2→3→4)를 따라 에피소드를 선택하세요!';
+    }
+  }
 }
 
 function closeEpisodeStageSelectModal() {
@@ -4644,6 +4678,148 @@ function isAllEpisodesThroughEp4Completed() {
   if (typeof isMiracleAllStagesUnlocked === 'function' && isMiracleAllStagesUnlocked()) return true;
   return false;
 }
+
+let _hiddenUnlockContinueCb = null;
+function getAvailablePlayableHiddenEpKeys() {
+  return EPISODE_ORDER.filter(k => window.HIDDEN_STAGE_LAUNCHERS && typeof window.HIDDEN_STAGE_LAUNCHERS[k] === 'function');
+}
+function getHiddenUnlockSeenStorageKey() {
+  const raw = (typeof explorerName !== 'undefined' && explorerName) ? explorerName : 'guest';
+  return 'bible_seen_hidden_unlock_v1_' + encodeURIComponent(String(raw).trim().toLowerCase());
+}
+function readSeenHiddenUnlockKeys() {
+  try {
+    const raw = localStorage.getItem(getHiddenUnlockSeenStorageKey());
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+function markHiddenUnlockKeysSeen(epKeys) {
+  if (!Array.isArray(epKeys) || epKeys.length === 0) return;
+  try {
+    const prev = new Set(readSeenHiddenUnlockKeys());
+    epKeys.forEach(k => prev.add(k));
+    localStorage.setItem(getHiddenUnlockSeenStorageKey(), JSON.stringify(Array.from(prev)));
+  } catch (e) {}
+}
+function getUnseenUnlockedHiddenEpKeys() {
+  if (!isAllEpisodesThroughEp4Completed()) return [];
+  const seen = new Set(readSeenHiddenUnlockKeys());
+  return getAvailablePlayableHiddenEpKeys().filter(k => {
+    const prog = (typeof playerProgressData !== 'undefined' && playerProgressData) ? playerProgressData[k] : null;
+    if (prog && prog.hiddenCleared) return false;
+    return !seen.has(k);
+  });
+}
+function ensureHiddenStageUnlockModal() {
+  let modal = document.getElementById('hidden-stage-unlock-modal');
+  if (modal) return modal;
+  modal = document.createElement('div');
+  modal.id = 'hidden-stage-unlock-modal';
+  modal.className = 'hidden fixed inset-0 z-[152] items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-sm pointer-events-auto';
+  modal.innerHTML = `
+    <div class="mc-card w-full max-w-md rounded-3xl p-4 sm:p-6 bg-gradient-to-b from-amber-50 via-white to-violet-50 border-4 border-amber-400 shadow-2xl text-center space-y-3">
+      <div class="inline-block px-3 py-1 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-amber-200 border border-amber-300/80 font-jua text-xs sm:text-sm shadow">
+        ✨ 숨겨진 스테이지 해금!
+      </div>
+      <div class="space-y-1">
+        <h2 class="font-jua text-lg sm:text-2xl text-amber-950 leading-snug">에피소드 1~4 완주를 축하해요!</h2>
+        <p class="font-jua text-sm sm:text-base text-violet-800 leading-snug">월드맵의 ✨ 숨겨진 스테이지가 열렸어요!</p>
+      </div>
+      <div id="hidden-unlock-ep-list" class="flex flex-col gap-1.5 text-left"></div>
+      <div id="hidden-unlock-actions" class="flex flex-col gap-2 pt-1"></div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  return modal;
+}
+function closeHiddenStageUnlockModal(runContinue = false) {
+  const modal = document.getElementById('hidden-stage-unlock-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  const cb = _hiddenUnlockContinueCb;
+  _hiddenUnlockContinueCb = null;
+  if (typeof syncOverlayModalBodyClass === 'function') syncOverlayModalBodyClass();
+  if (runContinue && typeof cb === 'function') {
+    cb();
+  }
+}
+function maybeShowHiddenStageUnlockAnnouncement(context = 'worldmap', onContinue = null) {
+  const unseen = getUnseenUnlockedHiddenEpKeys();
+  if (unseen.length === 0) return false;
+  markHiddenUnlockKeysSeen(unseen);
+
+  const modal = ensureHiddenStageUnlockModal();
+  const listEl = document.getElementById('hidden-unlock-ep-list');
+  const actionsEl = document.getElementById('hidden-unlock-actions');
+  _hiddenUnlockContinueCb = (typeof onContinue === 'function') ? onContinue : null;
+
+  if (listEl) {
+    listEl.innerHTML = '';
+    unseen.forEach(epKey => {
+      const epMeta = EPISODE_META_INFO[epKey] || { num: 1, title: epKey };
+      const hMeta = (window.HIDDEN_STAGE_META && window.HIDDEN_STAGE_META[epKey]) || null;
+      const hIcon = (hMeta && hMeta.icon) ? hMeta.icon : '✨';
+      const hTitle = (hMeta && (hMeta.title || hMeta.shortLabel)) ? (hMeta.title || hMeta.shortLabel) : '숨겨진 스테이지';
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'w-full px-3.5 py-2 rounded-2xl bg-violet-100/90 hover:bg-violet-200/90 border border-violet-300 text-violet-950 font-jua text-xs sm:text-sm flex items-center justify-between gap-2 transition-colors';
+      chip.innerHTML = `<span>EP ${epMeta.num} · ${hIcon} ${hTitle}</span><span class="px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 text-[10px] shrink-0">${context === 'worldmap' ? '바로 가기 ▶' : '🔓 열림'}</span>`;
+      if (context === 'worldmap') {
+        chip.onclick = () => {
+          closeHiddenStageUnlockModal(false);
+          if (typeof openEpisodeStageSelectModal === 'function') openEpisodeStageSelectModal(epKey);
+        };
+      } else {
+        chip.onclick = () => {
+          closeHiddenStageUnlockModal(false);
+          openScreen('screen-map');
+        };
+      }
+      listEl.appendChild(chip);
+    });
+  }
+
+  if (actionsEl) {
+    actionsEl.innerHTML = '';
+    if (context === 'ingame') {
+      const goMapBtn = document.createElement('button');
+      goMapBtn.type = 'button';
+      goMapBtn.className = 'mc-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white border border-amber-300/70 font-jua text-sm';
+      goMapBtn.textContent = '🗺️ 월드맵으로 이동하기';
+      goMapBtn.onclick = () => {
+        closeHiddenStageUnlockModal(false);
+        openScreen('screen-map');
+      };
+      const contBtn = document.createElement('button');
+      contBtn.type = 'button';
+      contBtn.className = 'mc-btn w-full py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-xs sm:text-sm';
+      contBtn.textContent = '🌿 계속 탐험하기';
+      contBtn.onclick = () => closeHiddenStageUnlockModal(true);
+      actionsEl.appendChild(goMapBtn);
+      actionsEl.appendChild(contBtn);
+    } else {
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.className = 'mc-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white border border-amber-300/70 font-jua text-sm';
+      okBtn.textContent = '✨ 월드맵에서 확인하기';
+      okBtn.onclick = () => closeHiddenStageUnlockModal(false);
+      actionsEl.appendChild(okBtn);
+    }
+  }
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (typeof playSfx === 'function') playSfx('clear');
+  if (typeof syncOverlayModalBodyClass === 'function') syncOverlayModalBodyClass();
+  return true;
+}
+window.maybeShowHiddenStageUnlockAnnouncement = maybeShowHiddenStageUnlockAnnouncement;
+window.closeHiddenStageUnlockModal = closeHiddenStageUnlockModal;
 function openEpisodeHiddenStage(epKey) {
   const launcher = window.HIDDEN_STAGE_LAUNCHERS && window.HIDDEN_STAGE_LAUNCHERS[epKey];
   if (typeof launcher === 'function') {
@@ -4994,6 +5170,7 @@ function openWorldMapFromGame() {
   });
   closeEpisodeStageSelectModal();
   closeEndingWorldMapChoiceModal();
+  closeHiddenStageUnlockModal(false);
   const mapBadge = document.getElementById('map-selected-badge');
   if (mapBadge && MODE_META[currentMode]) {
     mapBadge.textContent = `${MODE_META[currentMode].badge} · ${explorerDisplayName || explorerName}`;
@@ -5022,6 +5199,7 @@ function resumeGameFromWorldMap() {
   });
   closeEpisodeStageSelectModal();
   closeEndingWorldMapChoiceModal();
+  closeHiddenStageUnlockModal(false);
 
   // HUD 및 3D 라벨 복원
   const labelsEl = document.getElementById('labels-container');
@@ -5148,6 +5326,7 @@ function openScreen(screenId) {
   });
   closeEpisodeStageSelectModal();
   closeEndingWorldMapChoiceModal();
+  closeHiddenStageUnlockModal(false);
 
   if (screenId) {
     discardPausedGameSession(false);
@@ -5197,6 +5376,12 @@ function openScreen(screenId) {
       if (screenId === 'screen-map') {
         updateWorldMapEpisodePinsUI();
         updateMapReturnButtonVisibility();
+        setTimeout(() => {
+          const mapEl = document.getElementById('screen-map');
+          if (mapEl && !mapEl.classList.contains('hidden')) {
+            maybeShowHiddenStageUnlockAnnouncement('worldmap');
+          }
+        }, 200);
       }
     } else if (screenId === 'screen-opening') {
       isMenuBgmActive = false;
@@ -10400,7 +10585,9 @@ function closeAdventureBadgesModal() {
   if (!isMenuOpen) {
     if (currentEpisode === 'miracle' && window.__ep4ShowNewMeetingAfterCert) {
       window.__ep4ShowNewMeetingAfterCert = false;
-      showEp4PostCertificateNewMeetingMessage();
+      if (!maybeShowHiddenStageUnlockAnnouncement('ingame', () => showEp4PostCertificateNewMeetingMessage())) {
+        showEp4PostCertificateNewMeetingMessage();
+      }
     }
     setTimeout(() => {
       if (typeof flushPendingFootstepsCardAward === 'function') {
@@ -10434,10 +10621,19 @@ function closeEndingToLookAround() {
   if (currentEpisode === 'miracle') {
     if (window.__ep4ShowNewMeetingAfterCert) {
       window.__ep4ShowNewMeetingAfterCert = false;
+      if (maybeShowHiddenStageUnlockAnnouncement('ingame', () => showEp4PostCertificateNewMeetingMessage())) {
+        return;
+      }
       showEp4PostCertificateNewMeetingMessage();
     } else if (typeof miracleSubMode !== 'undefined' && miracleSubMode === 'openworld') {
+      if (maybeShowHiddenStageUnlockAnnouncement('ingame', () => showEp4PostCertificateNewMeetingMessage())) {
+        return;
+      }
       showEp4PostCertificateNewMeetingMessage();
     } else {
+      if (maybeShowHiddenStageUnlockAnnouncement('ingame', () => showToast('🌈 엔딩 세상을 자유롭게 걸어보세요!'))) {
+        return;
+      }
       showToast('🌈 엔딩 세상을 자유롭게 걸어보세요!');
     }
     setTimeout(() => {
@@ -10459,6 +10655,9 @@ function closeEndingToReturnMiracleOpenWorld() {
     returnToMiracleOpenWorld();
   }
   if (shouldShowNewMeeting || currentEpisode === 'miracle') {
+    if (maybeShowHiddenStageUnlockAnnouncement('ingame', () => showEp4PostCertificateNewMeetingMessage())) {
+      return;
+    }
     showEp4PostCertificateNewMeetingMessage();
   }
   setTimeout(() => {
@@ -10471,6 +10670,7 @@ const OVERLAY_MODAL_CONTROL_BLOCK_IDS = [
   'stage-modal',
   'retry-modal',
   'ending-modal',
+  'hidden-stage-unlock-modal',
   'adventure-badges-modal',
   'ending-map-choice-modal',
   'episode-stage-select-modal',

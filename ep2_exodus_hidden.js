@@ -7,7 +7,7 @@
 //   * PART 3. 불타는 떨기나무 (출애굽기 3:1~12) — 목자 모세 (양 인도·BGM 페이드아웃·빛과 음성 임재·신발 벗기)
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.0.0';
+window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.1.0';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.exodus = {
@@ -467,6 +467,7 @@ window.exodusHiddenCutsceneActive = false;
   let partNightTorches = [];
   let partNightSkyObjs = [];
   let shadowCutsceneRaf = null;
+  let shadowCutsceneResizeHandler = null;
   let partSheep = [];
   let partBasketObj = null;
   let partPrincessObj = null;
@@ -3504,22 +3505,26 @@ window.exodusHiddenCutsceneActive = false;
     const grp = new THREE.Group();
     const y = getPart2Height(x, z);
     const lobes = [
-      { ox: 0, oy: 0.85, oz: 0, r: 1.05, col: '#166534' },
-      { ox: -0.95, oy: 0.65, oz: 0.35, r: 0.82, col: '#15803d' },
-      { ox: 0.95, oy: 0.68, oz: -0.25, r: 0.84, col: '#15803d' },
-      { ox: -0.2, oy: 0.72, oz: -0.82, r: 0.78, col: '#22c55e' },
-      { ox: 0.25, oy: 0.66, oz: 0.88, r: 0.76, col: '#16a34a' }
+      { ox: 0.0,   oy: 1.28, oz: 0.0,   r: 1.48, sx: 1.16, sy: 1.04, sz: 1.16, col: '#166534' },
+      { ox: -1.26, oy: 0.98, oz: 0.42,  r: 1.18, sx: 1.15, sy: 0.96, sz: 1.15, col: '#15803d' },
+      { ox: 1.26,  oy: 1.02, oz: -0.34, r: 1.20, sx: 1.15, sy: 0.96, sz: 1.15, col: '#15803d' },
+      { ox: -0.28, oy: 1.04, oz: -1.22, r: 1.16, sx: 1.14, sy: 0.96, sz: 1.14, col: '#22c55e' },
+      { ox: 0.32,  oy: 0.96, oz: 1.24,  r: 1.14, sx: 1.14, sy: 0.95, sz: 1.14, col: '#16a34a' },
+      { ox: -0.92, oy: 0.86, oz: -0.88, r: 0.98, sx: 1.12, sy: 0.92, sz: 1.12, col: '#14532d' },
+      { ox: 0.90,  oy: 0.88, oz: 0.92,  r: 0.96, sx: 1.12, sy: 0.92, sz: 1.12, col: '#22c55e' }
     ];
+    const foliageMats = [];
     lobes.forEach(lb => {
       const m = makeClayPart(new THREE.IcosahedronGeometry(lb.r, 0), lb.col, lb.ox, lb.oy, lb.oz, { nonCached: true, castShadow: false });
-      m.scale.set(1.12, 0.92, 1.12);
+      m.scale.set(lb.sx, lb.sy, lb.sz);
       m.userData._noWallFade = true;
+      if (m.material) foliageMats.push(m.material);
       grp.add(m);
     });
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0x34d399, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false
     });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.95, 2.28, 20), ringMat);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.45, 2.85, 24), ringMat);
     ring.rotation.x = -Math.PI * 0.5;
     ring.position.y = 0.08;
     ring.visible = false;
@@ -3529,8 +3534,10 @@ window.exodusHiddenCutsceneActive = false;
     grp.position.set(x, y, z);
     worldGroup.add(grp);
     const bushObj = {
-      id, x, z, r: 2.25,
+      id, x, z, r: 2.80,
       mesh: grp,
+      foliageMats,
+      _isTranslucent: false,
       ring, ringMat,
       cooldownTimer: 0,
       lastLeftAt: -999
@@ -4114,7 +4121,7 @@ window.exodusHiddenCutsceneActive = false;
     const bushCoords = [
       // 왕궁 뜰 & 정원 (10곳)
       [-11.5, -13.5], [11.5, -13.5], [-2.5, -6.0], [-14.0, -2.5], [14.0, -2.5],
-      [2.5, 4.5], [-13.5, 11.5], [13.5, 11.5], [-8.5, 16.5], [8.5, 16.5],
+      [2.5, 4.5], [-15.2, 11.5], [15.2, 11.5], [-8.5, 16.5], [8.5, 16.5],
       // 성문 밖 노역장 & 미디안 협곡 (12곳)
       [-10.5, 31.5], [10.5, 31.5], [0.0, 36.5], [-11.5, 42.5], [11.5, 42.5],
       [-1.0, 48.0], [-10.5, 54.5], [10.5, 54.5], [0.0, 61.5],
@@ -4605,19 +4612,22 @@ window.exodusHiddenCutsceneActive = false;
     if (el) return el;
     el = document.createElement('div');
     el.id = 'exodus-shadow-cutscene';
-    el.className = 'hidden fixed inset-0 z-[142] flex-col items-center justify-center bg-slate-950/96 p-3 sm:p-6 pointer-events-auto';
+    el.className = 'hidden fixed inset-0 z-[142] flex-col items-center justify-center bg-slate-950/96 pointer-events-auto overflow-hidden';
+    el.style.height = '100dvh';
+    el.style.boxSizing = 'border-box';
+    el.style.padding = 'max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))';
     el.innerHTML = `
-      <div class="w-full max-w-3xl rounded-3xl overflow-hidden border-4 border-amber-500/80 shadow-2xl bg-[#1a0f08] flex flex-col">
-        <div class="flex items-center justify-between px-4 py-2 bg-slate-950/90 border-b border-amber-500/40">
-          <span id="exodus-shadow-badge" class="font-jua text-xs sm:text-sm text-amber-300">출애굽기 2:11~15</span>
-          <button id="exodus-shadow-skip-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-jua text-[11px] sm:text-xs">건너뛰기 ⏭</button>
+      <div id="exodus-shadow-card" class="w-full max-w-4xl h-full max-h-[680px] rounded-2xl sm:rounded-3xl overflow-hidden border-2 sm:border-4 border-amber-500/80 shadow-2xl bg-[#1a0f08] flex flex-col">
+        <div id="exodus-shadow-header" class="shrink-0 flex items-center justify-between gap-2 px-3 py-1.5 sm:px-4 sm:py-2 bg-slate-950/90 border-b border-amber-500/40">
+          <span id="exodus-shadow-badge" class="font-jua text-xs sm:text-sm text-amber-300 truncate">출애굽기 2:11~15</span>
+          <button id="exodus-shadow-skip-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-jua text-[11px] sm:text-xs">건너뛰기 ⏭</button>
         </div>
-        <div class="relative w-full aspect-video bg-black">
-          <canvas id="exodus-shadow-canvas" width="960" height="540" class="w-full h-full block"></canvas>
+        <div id="exodus-shadow-stage" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden">
+          <canvas id="exodus-shadow-canvas" class="w-full h-full block"></canvas>
         </div>
-        <div class="px-4 py-3 sm:px-5 sm:py-4 bg-gradient-to-t from-slate-950 to-[#241309] flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-          <p id="exodus-shadow-text" class="font-jua text-sm sm:text-base text-amber-50 leading-relaxed flex-1"></p>
-          <button id="exodus-shadow-next-btn" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-jua text-xs sm:text-sm shadow">다음 장면 ▶</button>
+        <div id="exodus-shadow-footer" class="shrink-0 px-3 py-2 sm:px-5 sm:py-3 bg-gradient-to-t from-slate-950 to-[#241309] flex flex-row items-center gap-2 sm:gap-3 justify-between">
+          <p id="exodus-shadow-text" class="font-jua text-xs sm:text-base text-amber-50 leading-snug sm:leading-relaxed flex-1 min-w-0"></p>
+          <button id="exodus-shadow-next-btn" type="button" class="shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-jua text-xs sm:text-sm shadow whitespace-nowrap">다음 장면 ▶</button>
         </div>
       </div>
     `;
@@ -4625,10 +4635,57 @@ window.exodusHiddenCutsceneActive = false;
     return el;
   }
 
+  function syncShadowCutsceneLayout() {
+    const el = document.getElementById('exodus-shadow-cutscene');
+    if (!el || el.classList.contains('hidden')) return;
+    const card = document.getElementById('exodus-shadow-card');
+    const header = document.getElementById('exodus-shadow-header');
+    const footer = document.getElementById('exodus-shadow-footer');
+    const textEl = document.getElementById('exodus-shadow-text');
+    const stage = document.getElementById('exodus-shadow-stage');
+    const canvas = document.getElementById('exodus-shadow-canvas');
+
+    const vh = window.innerHeight || 720;
+    const vw = window.innerWidth || 1280;
+    const isShortLandscape = (vw > vh && vh <= 480);
+
+    if (card) {
+      card.style.maxHeight = isShortLandscape ? '100%' : 'min(100%, 720px)';
+      card.style.borderRadius = isShortLandscape ? '14px' : '';
+    }
+    if (header) {
+      header.style.padding = isShortLandscape ? '4px 10px' : '';
+    }
+    if (footer) {
+      footer.style.padding = isShortLandscape ? '6px 10px' : '';
+    }
+    if (textEl) {
+      textEl.style.fontSize = isShortLandscape ? '12px' : '';
+      textEl.style.lineHeight = isShortLandscape ? '1.3' : '';
+    }
+
+    if (stage && canvas) {
+      const cssW = Math.max(1, Math.round(stage.clientWidth || vw));
+      const cssH = Math.max(1, Math.round(stage.clientHeight || vh * 0.65));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.max(1, Math.round(cssW * dpr));
+      const targetH = Math.max(1, Math.round(cssH * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    }
+  }
+
   function stopShadowCutscene() {
     if (shadowCutsceneRaf) {
       cancelAnimationFrame(shadowCutsceneRaf);
       shadowCutsceneRaf = null;
+    }
+    if (shadowCutsceneResizeHandler) {
+      window.removeEventListener('resize', shadowCutsceneResizeHandler);
+      window.removeEventListener('orientationchange', shadowCutsceneResizeHandler);
+      shadowCutsceneResizeHandler = null;
     }
     const el = document.getElementById('exodus-shadow-cutscene');
     if (el) {
@@ -4979,8 +5036,43 @@ window.exodusHiddenCutsceneActive = false;
     ctx.restore();
   }
 
-  function drawShadowBackdrop(ctx, w, h, isNight, nowMs, sceneIdx) {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
+  function computeShadowStageViewport(pixW, pixH, sceneIdx) {
+    const VW = 960;
+    const VH = 540;
+    const gY = VH * 0.80; // 432
+    const safeW = sceneIdx === 0 ? 680 : (sceneIdx === 1 ? 740 : (sceneIdx === 2 ? 700 : 940));
+    const safeCx = sceneIdx === 0 ? 480 : (sceneIdx === 1 ? 475 : (sceneIdx === 2 ? 535 : 490));
+    const aspect = pixW / Math.max(1, pixH);
+    let s, offsetX, offsetY;
+    if (aspect >= VW / VH) {
+      s = pixH / VH;
+      offsetX = (pixW - VW * s) * 0.5;
+      offsetY = 0;
+    } else {
+      s = Math.min(pixH / VH, pixW / safeW);
+      offsetX = pixW * 0.5 - safeCx * s;
+      offsetY = Math.max(0, pixH * 0.80 - gY * s);
+    }
+    const visMinX = -offsetX / s;
+    const visMaxX = (pixW - offsetX) / s;
+    const visMinY = -offsetY / s;
+    const visMaxY = (pixH - offsetY) / s;
+    return {
+      VW, VH, gY, s, offsetX, offsetY,
+      visMinX, visMaxX, visW: visMaxX - visMinX,
+      visMinY, visMaxY, visH: visMaxY - visMinY
+    };
+  }
+
+  function drawShadowBackdrop(ctx, w, h, isNight, nowMs, sceneIdx, view) {
+    const vMinX = view ? view.visMinX : 0;
+    const vMaxX = view ? view.visMaxX : w;
+    const vW = vMaxX - vMinX;
+    const vMinY = view ? view.visMinY : 0;
+    const vMaxY = view ? view.visMaxY : h;
+    const vH = vMaxY - vMinY;
+
+    const grad = ctx.createLinearGradient(0, vMinY, 0, vMaxY);
     if (!isNight) {
       grad.addColorStop(0, '#361304');
       grad.addColorStop(0.32, '#9c3c0c');
@@ -4994,11 +5086,13 @@ window.exodusHiddenCutsceneActive = false;
       grad.addColorStop(1, '#091124');
     }
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(vMinX, vMinY, vW, vH);
 
     // 횃불빛/노을 후광
+    const gY = h * 0.80;
     const flicker = Math.sin(nowMs * 0.011) * 14;
-    const glow = ctx.createRadialGradient(w * 0.5, h * 0.56, 26, w * 0.5, h * 0.56, 400 + flicker);
+    const glowR = Math.max(400, vW * 0.48, vH * 0.55) + flicker;
+    const glow = ctx.createRadialGradient(w * 0.5, gY - 120, 26, w * 0.5, gY - 120, glowR);
     if (!isNight) {
       glow.addColorStop(0, 'rgba(254, 243, 199, 0.58)');
       glow.addColorStop(0.5, 'rgba(245, 158, 11, 0.20)');
@@ -5008,32 +5102,39 @@ window.exodusHiddenCutsceneActive = false;
       glow.addColorStop(1, 'rgba(2, 6, 23, 0)');
     }
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(vMinX, vMinY, vW, vH);
 
-    const gY = h * 0.80;
     const farCol = isNight ? '#0e1b38' : '#5e270b';
     const midCol = isNight ? '#070e20' : '#321406';
 
-    // 원경 피라미드 3기 & 오벨리스크
+    // 원경 피라미드 3기 & 초광폭 연장 피라미드
     ctx.fillStyle = farCol;
     ctx.beginPath();
     ctx.moveTo(w * 0.04, gY); ctx.lineTo(w * 0.19, gY - 122); ctx.lineTo(w * 0.34, gY);
     ctx.moveTo(w * 0.26, gY); ctx.lineTo(w * 0.36, gY - 76); ctx.lineTo(w * 0.46, gY);
     ctx.moveTo(w * 0.66, gY); ctx.lineTo(w * 0.82, gY - 104); ctx.lineTo(w * 0.98, gY);
+    if (vMinX < -20) {
+      ctx.moveTo(-260, gY); ctx.lineTo(-125, gY - 94); ctx.lineTo(30, gY);
+    }
+    if (vMaxX > w + 20) {
+      ctx.moveTo(w - 20, gY); ctx.lineTo(w + 135, gY - 86); ctx.lineTo(w + 275, gY);
+    }
     ctx.closePath();
     ctx.fill();
 
     // 중경 파일론 신전 & 야자수 (장면 0~2) / 기둥 회랑 (장면 3)
     ctx.fillStyle = midCol;
     if (sceneIdx === 3) {
-      [0.08, 0.22, 0.36, 0.50, 0.64].forEach(frac => {
+      const colFracs = vMinX < -10 ? [-0.20, -0.06, 0.08, 0.22, 0.36, 0.50, 0.64] : [0.08, 0.22, 0.36, 0.50, 0.64];
+      colFracs.forEach(frac => {
         const cx = w * frac;
         ctx.fillRect(cx - 12, gY - 260, 24, 260);
         ctx.beginPath();
         ctx.moveTo(cx - 24, gY - 260); ctx.lineTo(cx + 24, gY - 260);
         ctx.lineTo(cx + 12, gY - 230); ctx.lineTo(cx - 12, gY - 230); ctx.closePath(); ctx.fill();
       });
-      ctx.fillRect(0, gY - 280, w * 0.72, 22);
+      const lintelLeft = Math.min(0, vMinX);
+      ctx.fillRect(lintelLeft, gY - 280, w * 0.72 - lintelLeft, 22);
     } else {
       // 파일론 신전 & 쌍둥이 오벨리스크
       ctx.beginPath();
@@ -5063,19 +5164,21 @@ window.exodusHiddenCutsceneActive = false;
       });
     }
 
-    // 떠다니는 모래 먼지 입자
+    // 떠다니는 모래 먼지 입자 (풀블리드 폭 대응)
     ctx.fillStyle = isNight ? 'rgba(186, 230, 253, 0.22)' : 'rgba(254, 240, 138, 0.30)';
     for (let i = 0; i < 18; i++) {
-      const mx = ((i * 67 + nowMs * (0.02 + (i % 3) * 0.008)) % w);
+      const mx = vMinX + ((i * 67 + nowMs * (0.02 + (i % 3) * 0.008)) % Math.max(1, vW));
       const my = gY - 12 - ((i * 37) % 180) + Math.sin(nowMs * 0.003 + i) * 10;
       ctx.beginPath(); ctx.arc(mx, my, 1.8 + (i % 3) * 0.9, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 낮 장면 하단 은은한 이집트 연꽃 봉오리 프리즈 문양 (황금빛 그림자극 무대 분위기)
+    // 낮 장면 하단 은은한 이집트 연꽃 봉오리 프리즈 문양 (풀블리드 폭 대응)
     if (!isNight) {
       ctx.save();
       ctx.fillStyle = 'rgba(130, 52, 8, 0.24)';
-      for (let lx = 24; lx < w; lx += 52) {
+      const lxStart = Math.floor(vMinX / 52) * 52;
+      const lxEnd = vMaxX + 52;
+      for (let lx = lxStart; lx < lxEnd; lx += 52) {
         ctx.beginPath();
         ctx.moveTo(lx - 18, gY + 2);
         ctx.quadraticCurveTo(lx - 16, gY - 22, lx, gY - 28);
@@ -5086,27 +5189,33 @@ window.exodusHiddenCutsceneActive = false;
       ctx.restore();
     }
 
-    // 굴곡진 지면
+    // 굴곡진 지면 (좌우·하단 풀블리드 연장)
     ctx.beginPath();
-    ctx.moveTo(0, gY);
+    ctx.moveTo(vMinX, gY);
     ctx.quadraticCurveTo(w * 0.25, gY - 8, w * 0.50, gY + 2);
-    ctx.quadraticCurveTo(w * 0.78, gY - 6, w, gY);
-    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+    ctx.quadraticCurveTo(w * 0.78, gY - 6, vMaxX, gY);
+    ctx.lineTo(vMaxX, vMaxY);
+    ctx.lineTo(vMinX, vMaxY);
+    ctx.closePath();
     ctx.fillStyle = midCol;
     ctx.fill();
 
-    // 시네마틱 가장자리 비네트
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.28, w * 0.5, h * 0.5, w * 0.68);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.48)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, w, h);
     return gY;
   }
 
-  function drawShadowCutsceneFrame(ctx, w, h, sceneIdx, sceneT, nowMs) {
+  function drawShadowCutsceneFrame(ctx, pixW, pixH, sceneIdx, sceneT, nowMs) {
+    const view = computeShadowStageViewport(pixW, pixH, sceneIdx);
+    const w = view.VW;
+    const h = view.VH;
     const isNight = sceneIdx === 3;
-    const gY = drawShadowBackdrop(ctx, w, h, isNight, nowMs, sceneIdx);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, pixW, pixH);
+    ctx.translate(view.offsetX, view.offsetY);
+    ctx.scale(view.s, view.s);
+
+    const gY = drawShadowBackdrop(ctx, w, h, isNight, nowMs, sceneIdx, view);
 
     if (sceneIdx === 0) {
       // 장면 1: 고통받는 히브리 백성(무릎 꿇고 머리 감싸기) & 감독관 나무 몽둥이 위협 (3D·장면 2와 소품 통일)
@@ -5203,7 +5312,7 @@ window.exodusHiddenCutsceneActive = false;
       if (sceneT >= 1.38 && sceneT <= 1.92) {
         const flashA = Math.max(0, 1 - (sceneT - 1.38) / 0.54);
         ctx.fillStyle = `rgba(220, 38, 38, ${flashA * 0.42})`;
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(view.visMinX, view.visMinY, view.visW, view.visH);
         ctx.strokeStyle = `rgba(254, 240, 138, ${flashA})`;
         ctx.lineWidth = 5;
         for (let r = 0; r < 10; r++) {
@@ -5248,13 +5357,17 @@ window.exodusHiddenCutsceneActive = false;
       }
     } else {
       // 장면 4: 달빛 아래 바로의 분노·추격 명령 + 행진하는 횃불 경비병 4명 + 달아나는 모세
+      const moonX = Math.max(view.visMinX + 64, w * 0.16);
+      const moonY = view.visMinY + Math.min(view.visH * 0.20, gY - view.visMinY - 320);
       ctx.fillStyle = '#fef9c3';
-      ctx.beginPath(); ctx.arc(w * 0.16, h * 0.20, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(moonX, moonY, 34, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#071127';
-      ctx.beginPath(); ctx.arc(w * 0.185, h * 0.18, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(moonX + 24, moonY - 11, 28, 0, Math.PI * 2); ctx.fill();
+      const starSpanX = Math.max(100, view.visW - 40);
+      const starSpanY = Math.max(120, (gY - 220) - (view.visMinY + 16));
       for (let i = 0; i < 28; i++) {
-        const sx = ((i * 97) % (w - 40)) + 20;
-        const sy = ((i * 53) % (h * 0.44)) + 16;
+        const sx = view.visMinX + 20 + ((i * 97) % starSpanX);
+        const sy = view.visMinY + 16 + ((i * 53) % starSpanY);
         const tw = 0.5 + 0.5 * Math.sin(nowMs * 0.005 + i);
         ctx.fillStyle = `rgba(254, 249, 195, ${0.42 + tw * 0.52})`;
         ctx.fillRect(sx, sy, 2.8, 2.8);
@@ -5300,41 +5413,65 @@ window.exodusHiddenCutsceneActive = false;
         capeFlutter: Math.sin(nowMs * 0.012), color: '#04070e'
       });
     }
+
+    ctx.restore();
+
+    // 시네마틱 가장자리 비네트 (실제 캔버스 픽셀 전체 기준)
+    const vigR = Math.hypot(pixW, pixH) * 0.58;
+    const vig = ctx.createRadialGradient(pixW * 0.5, pixH * 0.5, Math.min(pixW, pixH) * 0.30, pixW * 0.5, pixH * 0.5, vigR);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.48)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, pixW, pixH);
   }
 
   function ensureBushTimerOverlay() {
     let el = document.getElementById('exodus-bush-timer');
-    if (el) return el;
+    const hud = document.getElementById('exodus-hidden-hud');
+    if (el) {
+      if (hud && el.parentNode !== hud) hud.appendChild(el);
+      return el;
+    }
     el = document.createElement('div');
     el.id = 'exodus-bush-timer';
-    el.className = 'hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none rounded-2xl bg-slate-950/90 border-2 border-emerald-400/85 px-4 py-2 shadow-xl text-white min-w-[210px] text-center space-y-1';
+    el.className = 'hidden mt-1 pt-1.5 rounded-xl bg-slate-900/92 border border-emerald-400/80 px-2 py-1.5 text-white space-y-1';
     el.innerHTML = `
-      <div class="flex items-center justify-center font-jua text-xs sm:text-sm">
-        <span id="exodus-bush-timer-label" class="text-emerald-300">🌿 수풀에 숨어 있어요</span>
+      <div class="flex items-center justify-between gap-1 font-jua text-[11px] sm:text-xs leading-tight">
+        <span id="exodus-bush-timer-label" class="text-emerald-300 truncate">🌿 수풀에 숨어 있어요</span>
       </div>
-      <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+      <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
         <div id="exodus-bush-timer-bar" class="h-full bg-emerald-400 transition-all duration-75" style="width:100%;"></div>
       </div>
-      <div id="exodus-bush-timer-hint" class="font-jua text-[10px] sm:text-[11px] text-slate-200"></div>
+      <div id="exodus-bush-timer-hint" class="font-jua text-[9.5px] sm:text-[10.5px] text-slate-200 leading-snug"></div>
     `;
-    document.body.appendChild(el);
+    if (hud) {
+      hud.appendChild(el);
+    } else {
+      el.classList.add('fixed', 'top-14', 'left-3', 'z-30', 'pointer-events-none', 'w-[220px]');
+      document.body.appendChild(el);
+    }
     return el;
   }
 
   function updateBushTimerUI(visible, remainingSec = 0, maxSec = P2_BUSH_HIDE_MAX_SEC, canGoNow = false, cooldownMsg = '') {
     const el = document.getElementById('exodus-bush-timer');
+    const stBadge = document.getElementById('exodus-hidden-status-badge');
     if (!visible) {
       if (el) el.classList.add('hidden');
+      if (stBadge) stBadge.classList.toggle('hidden', !stBadge.textContent);
       return;
     }
     const box = el || ensureBushTimerOverlay();
-    box.classList.remove('hidden');
+    const isDocked = Boolean(box.parentNode && box.parentNode.id === 'exodus-hidden-hud');
+    const basePos = isDocked ? '' : 'fixed top-14 left-3 z-30 pointer-events-none w-[220px] ';
+    if (stBadge) stBadge.classList.add('hidden');
+
     const lbl = document.getElementById('exodus-bush-timer-label');
     const bar = document.getElementById('exodus-bush-timer-bar');
     const hint = document.getElementById('exodus-bush-timer-hint');
 
     if (cooldownMsg) {
-      box.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none rounded-2xl bg-slate-950/92 border-2 border-rose-400/90 px-4 py-2 shadow-xl text-white min-w-[210px] text-center space-y-1';
+      box.className = `${basePos}mt-1 pt-1.5 rounded-xl bg-rose-950/85 border border-rose-400/90 px-2 py-1.5 text-white space-y-1`;
       if (lbl) lbl.textContent = '⚠️ 은신이 풀렸어요!';
       if (bar) { bar.style.width = '100%'; bar.className = 'h-full bg-rose-500 transition-all duration-75'; }
       if (hint) hint.textContent = cooldownMsg;
@@ -5344,8 +5481,8 @@ window.exodusHiddenCutsceneActive = false;
     const pct = Math.max(0, Math.min(100, (remainingSec / maxSec) * 100));
     const urgent = remainingSec <= 1.5;
     box.className = urgent
-      ? 'fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none rounded-2xl bg-slate-950/92 border-2 border-amber-400 px-4 py-2 shadow-xl text-white min-w-[210px] text-center space-y-1 animate-pulse'
-      : 'fixed bottom-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none rounded-2xl bg-slate-950/90 border-2 border-emerald-400/85 px-4 py-2 shadow-xl text-white min-w-[210px] text-center space-y-1';
+      ? `${basePos}mt-1 pt-1.5 rounded-xl bg-amber-950/85 border border-amber-400 px-2 py-1.5 text-white space-y-1 animate-pulse`
+      : `${basePos}mt-1 pt-1.5 rounded-xl bg-emerald-950/80 border border-emerald-400/85 px-2 py-1.5 text-white space-y-1`;
     if (lbl) lbl.textContent = canGoNow ? '🏃 지금 빠져나가세요!' : (urgent ? '⚠️ 수풀이 흔들려요!' : '🌿 수풀에 숨어 있어요');
     if (bar) {
       bar.style.width = `${pct.toFixed(1)}%`;
@@ -5389,6 +5526,10 @@ window.exodusHiddenCutsceneActive = false;
     partBushes.forEach(b => {
       b.cooldownTimer = 0;
       b.lastLeftAt = -999;
+      b._isTranslucent = false;
+      if (Array.isArray(b.foliageMats)) {
+        b.foliageMats.forEach(fm => { fm.transparent = false; fm.opacity = 1.0; fm.depthWrite = true; fm.needsUpdate = true; });
+      }
       if (b.ring) b.ring.visible = true;
     });
 
@@ -5457,6 +5598,10 @@ window.exodusHiddenCutsceneActive = false;
     partBushes.forEach(b => {
       b.cooldownTimer = 0;
       b.lastLeftAt = -999;
+      b._isTranslucent = false;
+      if (Array.isArray(b.foliageMats)) {
+        b.foliageMats.forEach(fm => { fm.transparent = false; fm.opacity = 1.0; fm.depthWrite = true; fm.needsUpdate = true; });
+      }
     });
     partGuards.forEach(g => {
       g.x = g.homeX !== undefined ? g.homeX : g.wp[0][0];
@@ -5532,6 +5677,14 @@ window.exodusHiddenCutsceneActive = false;
     const skipBtn = document.getElementById('exodus-shadow-skip-btn');
     overlay.classList.remove('hidden');
     overlay.classList.add('flex');
+    syncShadowCutsceneLayout();
+    if (shadowCutsceneResizeHandler) {
+      window.removeEventListener('resize', shadowCutsceneResizeHandler);
+      window.removeEventListener('orientationchange', shadowCutsceneResizeHandler);
+    }
+    shadowCutsceneResizeHandler = () => syncShadowCutsceneLayout();
+    window.addEventListener('resize', shadowCutsceneResizeHandler);
+    window.addEventListener('orientationchange', shadowCutsceneResizeHandler);
 
     let curIdx = 0;
     let sceneStartMs = performance.now();
@@ -5597,6 +5750,7 @@ window.exodusHiddenCutsceneActive = false;
         }
       }
       if (ctx && canvas) {
+        syncShadowCutsceneLayout();
         drawShadowCutsceneFrame(ctx, canvas.width, canvas.height, curIdx, (nowMs - sceneStartMs) / 1000, nowMs);
       }
       syncExodusHiddenMp3BgmThrottled(nowMs);
@@ -5981,8 +6135,10 @@ window.exodusHiddenCutsceneActive = false;
     if (partEl) partEl.textContent = partLabel;
     if (taskEl) taskEl.textContent = taskText;
     if (statusEl) {
+      const bushBox = document.getElementById('exodus-bush-timer');
+      const bushTimerActive = Boolean(bushBox && !bushBox.classList.contains('hidden'));
       statusEl.textContent = statusText;
-      statusEl.classList.toggle('hidden', !statusText);
+      statusEl.classList.toggle('hidden', !statusText || bushTimerActive);
     }
 
     if (navEl) {
@@ -6658,6 +6814,17 @@ window.exodusHiddenCutsceneActive = false;
             if (b.cooldownTimer > 0) { b.ringMat.color.setHex(0xf43f5e); b.ringMat.opacity = 0.42; }
             else if (inBush === b) { b.ringMat.color.setHex(0xfef08a); b.ringMat.opacity = 0.85; }
             else { b.ringMat.color.setHex(0x34d399); b.ringMat.opacity = 0.50; }
+          }
+          const wantTranslucent = (inBush === b);
+          if (b._isTranslucent !== wantTranslucent && Array.isArray(b.foliageMats)) {
+            b._isTranslucent = wantTranslucent;
+            for (let mi = 0; mi < b.foliageMats.length; mi++) {
+              const fm = b.foliageMats[mi];
+              fm.transparent = wantTranslucent;
+              fm.opacity = wantTranslucent ? 0.56 : 1.0;
+              fm.depthWrite = !wantTranslucent;
+              fm.needsUpdate = true;
+            }
           }
         }
 
