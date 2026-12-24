@@ -14448,7 +14448,7 @@ function updateMiracleFieldEventFrame(dt, now) {
         const eg = fe.escortGroup.mesh;
         if (eg) eg.position.set(sumX / cnt, sumY / cnt, sumZ / cnt);
         const ed = Math.hypot(playerPos.x - sumX / cnt, playerPos.z - sumZ / cnt);
-        updateWorldLabelPos(fe.escortGroup.label, new THREE.Vector3(sumX / cnt, sumY / cnt, sumZ / cnt), ed < MIRACLE_TAG_DIST_NPC);
+        updateWorldLabelPos(fe.escortGroup.label, new THREE.Vector3(sumX / cnt, sumY / cnt, sumZ / cnt), ed < MIRACLE_TAG_DIST_NPC, 2.65, 8);
       }
     } else if (fe.roofWorkState && fe.roofWorkState.active && evSpot.id === 'ev_paralytic') {
       // [중풍병자 옥상 수동 2지점 망치질 단계] 친구들과 함께 2군데 지붕 뜯기 + 도끼 대신 목수 망치 손에 들기
@@ -14718,7 +14718,7 @@ function updateMiracleFieldEventFrame(dt, now) {
       }
 
       const ed = Math.hypot(playerPos.x - eg.position.x, playerPos.z - eg.position.z);
-      updateWorldLabelPos(fe.escortGroup.label, eg.position, ed < MIRACLE_TAG_DIST_NPC);
+      updateWorldLabelPos(fe.escortGroup.label, eg.position, ed < MIRACLE_TAG_DIST_NPC, 2.65, 8);
     }
 
     if (fe.targetZone && !(fe.roofWorkState && fe.roofWorkState.active)) {
@@ -15082,10 +15082,10 @@ function updateMiracleFieldEventFrame(dt, now) {
     const maxD = evSpot.maxFollowDist || 15.0;
     const distToPlayer = Math.hypot(playerPos.x - wm.position.x, playerPos.z - wm.position.z);
 
-    updateWorldLabelPos(ms.label, wm.position, true);
+    updateWorldLabelPos(ms.label, wm.position, true, 2.65, 8);
     ms.recipients.forEach(rec => {
       const rd = Math.hypot(playerPos.x - rec.x, playerPos.z - rec.z);
-      updateWorldLabelPos(rec.label, new THREE.Vector3(rec.x, rec.y + 0.5, rec.z), !rec.told && rd < 22);
+      updateWorldLabelPos(rec.label, new THREE.Vector3(rec.x, rec.y + 0.5, rec.z), !rec.told && rd < 22, 2.18, 8);
     });
 
     if (distToPlayer > maxD) {
@@ -16257,7 +16257,7 @@ function updateMiracleOpenWorldFrame(dt, now) {
       return;
     }
 
-    updateWorldLabelPos(sp.label, sp.pos, d < MIRACLE_TAG_DIST_SPOT);
+    updateWorldLabelPos(sp.label, sp.pos, d < MIRACLE_TAG_DIST_SPOT, 2.20, 8);
 
     if (sp._requireLeaveZone) {
       if (d > 4.4) sp._requireLeaveZone = false;
@@ -16354,7 +16354,7 @@ function updateMiracleOpenWorldFrame(dt, now) {
       return;
     }
 
-    updateWorldLabelPos(ev.label, ev.pos, !isFieldMissionActive && d < MIRACLE_TAG_DIST_SPOT);
+    updateWorldLabelPos(ev.label, ev.pos, !isFieldMissionActive && d < MIRACLE_TAG_DIST_SPOT, 2.20, 8);
 
     if (ev._requireLeaveZone) {
       if (d > 4.4) ev._requireLeaveZone = false;
@@ -16427,7 +16427,7 @@ function updateMiracleOpenWorldFrame(dt, now) {
       return;
     }
 
-    updateWorldLabelPos(rn.label, rn.pos, d < MIRACLE_TAG_DIST_NPC);
+    updateWorldLabelPos(rn.label, rn.pos, d < MIRACLE_TAG_DIST_NPC, 2.18, 8);
 
     if (rn._requireLeaveZone) {
       if (d > 4.2) rn._requireLeaveZone = false;

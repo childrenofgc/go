@@ -1183,10 +1183,10 @@ function addLowPolyRock(x, z, radius = 1.6, heightScale = 0.75, colorHex = '#94a
   if (registerPlatform) {
     const topY = by + radius * heightScale * 1.02;
     platforms.push({
-      minX: x - radius * 0.85,
-      maxX: x + radius * 0.95,
-      minZ: z - radius * 0.85,
-      maxZ: z + radius * 0.85,
+      minX: x - radius * 0.95,
+      maxX: x + radius * 1.08,
+      minZ: z - radius * 0.92,
+      maxZ: z + radius * 0.92,
       topY
     });
   }

@@ -223,6 +223,8 @@ window.exodusHiddenCutsceneActive = false;
   function toggleExodusHiddenCrouch() {
     if (!hs || hs.activePart !== 1 || window.exodusHiddenCutsceneActive) return;
     if (hs.phase !== 'p1_find_basket' && hs.phase !== 'p1_escort_basket') return;
+    if (typeof isAnyOverlayModalBlockingControls === 'function' && isAnyOverlayModalBlockingControls()) return;
+    if (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active) return;
     hs.p1Crouching = !hs.p1Crouching;
     playSfx('switch');
     updateExodusCrouchButtonUI();
@@ -248,7 +250,7 @@ window.exodusHiddenCutsceneActive = false;
         btn = document.createElement('button');
         btn.id = 'exodus-crouch-btn';
         btn.type = 'button';
-        btn.className = 'hidden translucent-control-btn ingame-touch pointer-events-auto mc-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-sky-500/55 hover:bg-sky-400/70 text-slate-950/90 font-jua text-xs sm:text-sm flex flex-col items-center justify-center transition-all';
+        btn.className = 'hidden relative z-[2] translucent-control-btn ingame-touch pointer-events-auto mc-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-sky-500/55 hover:bg-sky-400/70 text-slate-950/90 font-jua text-xs sm:text-sm flex flex-col items-center justify-center transition-all';
         btn.innerHTML = '<span id="exodus-crouch-icon" class="text-lg sm:text-xl leading-none pointer-events-none">🙇</span><span id="exodus-crouch-label" class="pointer-events-none">숙이기</span>';
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
@@ -6314,16 +6316,7 @@ window.exodusHiddenCutsceneActive = false;
         updateExodusCrouchButtonUI();
       }
       hs.p1CrouchBlend = THREE.MathUtils.lerp(hs.p1CrouchBlend || 0, hs.p1Crouching ? 1.0 : 0.0, Math.min(1, dt * 10));
-      if (hs.p1CrouchBlend > 0.01 && typeof playerLimbs !== 'undefined' && playerLimbs) {
-        applyNaturalMosesBend(
-          typeof playerGroup !== 'undefined' ? playerGroup : null,
-          playerLimbs,
-          hs.p1CrouchBlend,
-          { mode: 'crouch', lookAround: Boolean(hs.p1HiddenInReeds), now }
-        );
-      } else if (typeof playerLimbs !== 'undefined' && playerLimbs && playerLimbs.hipPivot && Math.abs(playerLimbs.hipPivot.rotation.x) > 0.001) {
-        resetNaturalMosesBend(typeof playerGroup !== 'undefined' ? playerGroup : null, playerLimbs);
-      }
+      // 포즈 적용은 ep4CharacterAnimator 직후 applyExodusHiddenPostAnimPose(onAfterCharacterAnim)에서 수행
 
       // 은신 판정 (갈대밭 안에서 허리를 숙여야만 완전 은신!)
       const prevInReed = hs.p1InReedZone;
@@ -6787,17 +6780,9 @@ window.exodusHiddenCutsceneActive = false;
           }
         }
 
-        // 도망자 모세 자연스러운 다관절 웅크린 잠입 자세 (core.js 애니메이터 직후 적용 · scale.y 압축 제거!)
+        // 도망자 모세 자연스러운 다관절 웅크린 잠입 자세 (포즈 적용은 onAfterCharacterAnim에서 수행)
         const targetCrouch = hs.p2HiddenInBush ? 1.0 : (hs.p2ShieldedByPillar ? 0.92 : 0.80);
         hs.p2CrouchBlend = THREE.MathUtils.lerp(hs.p2CrouchBlend || 0, targetCrouch, Math.min(1, dt * 9));
-        if (typeof playerLimbs !== 'undefined' && playerLimbs) {
-          applyNaturalMosesBend(
-            typeof playerGroup !== 'undefined' ? playerGroup : null,
-            playerLimbs,
-            hs.p2CrouchBlend,
-            { mode: 'crouch', lookAround: Boolean(hs.p2HiddenInBush || hs.p2ShieldedByPillar), now }
-          );
-        }
 
         if (playerPos.z >= P2_ESCAPE_ARCH_Z - 1.8) {
           updateBushTimerUI(false);
@@ -7208,6 +7193,32 @@ window.exodusHiddenCutsceneActive = false;
     return stepMs;
   }
 
+  function applyExodusHiddenPostAnimPose(_dt, now) {
+    if (!hs || window.exodusHiddenCutsceneActive || typeof playerLimbs === 'undefined' || !playerLimbs) return;
+    const heroRoot = (typeof playerGroup !== 'undefined') ? playerGroup : null;
+    if (hs.activePart === 1) {
+      if (hs.p1CrouchBlend > 0.01) {
+        applyNaturalMosesBend(heroRoot, playerLimbs, hs.p1CrouchBlend, {
+          mode: 'crouch',
+          lookAround: Boolean(hs.p1HiddenInReeds),
+          now
+        });
+      } else if (playerLimbs.hipPivot && Math.abs(playerLimbs.hipPivot.rotation.x) > 0.001) {
+        resetNaturalMosesBend(heroRoot, playerLimbs);
+      }
+    } else if (hs.activePart === 2) {
+      if (hs.p2NightMode && hs.phase === 'p2_night_escape' && hs.p2CrouchBlend > 0.01) {
+        applyNaturalMosesBend(heroRoot, playerLimbs, hs.p2CrouchBlend, {
+          mode: 'crouch',
+          lookAround: Boolean(hs.p2HiddenInBush || hs.p2ShieldedByPillar),
+          now
+        });
+      } else if (playerLimbs.hipPivot && Math.abs(playerLimbs.hipPivot.rotation.x) > 0.001) {
+        resetNaturalMosesBend(heroRoot, playerLimbs);
+      }
+    }
+  }
+
   // -----------------------------------------------------------------------
   // 12. 초기화 · 정리 · 플러그인 등록
   // -----------------------------------------------------------------------
@@ -7355,6 +7366,9 @@ window.exodusHiddenCutsceneActive = false;
     },
     updateStageFrame: function (dt, now) {
       updateExodusHiddenStageFrame(dt, now);
+    },
+    onAfterCharacterAnim: function (dt, now) {
+      applyExodusHiddenPostAnimPose(dt, now);
     },
     updateCutsceneFrame: function (dt, now) {
       return updateExodusHiddenCutsceneFrame(dt, now);

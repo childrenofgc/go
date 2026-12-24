@@ -366,7 +366,9 @@
         <select id="filter-ep" onchange="renderRecordsTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
           <option value="all">모든 에피소드</option>
           <option value="noah">⛵ 에피소드 1 (노아의 방주)</option>
+          <option value="noah_hidden">✨ EP1 숨겨진 (노아의 마지막 경고)</option>
           <option value="exodus">🌊 에피소드 2 (출애굽·시내산)</option>
+          <option value="exodus_hidden">🔥 EP2 숨겨진 (모세, 부르심을 받다)</option>
           <option value="david">👑 에피소드 3 (다윗 이야기)</option>
           <option value="miracle">🕊️ 에피소드 4 (예수님의 기적)</option>
         </select>
@@ -1077,6 +1079,7 @@ function mergeProfilesUnion_(existing, incoming) {
       maxClearedStage: maxSt,
       completed: mergedCompleted,
       certIssued: certIssued,
+      hiddenCleared: Boolean(lp.hiddenCleared || rp.hiddenCleared),
       attempts: Math.max(Number(lp.attempts || 0), Number(rp.attempts || 0))
     };
     if (lc || rc) {
@@ -2080,7 +2083,7 @@ function doPost(e) {
       grid.innerHTML = EPISODES.map(ep => {
         const stageItems = (ep.key === 'miracle')
           ? EP4_MIRACLE_STAGES
-          : (ep.key === 'noah'
+          : ((ep.key === 'noah' || ep.key === 'exodus')
             ? [
                 { stage: 1, sub: '', label: '스테이지 1' },
                 { stage: 2, sub: '', label: '스테이지 2' },
@@ -2222,7 +2225,7 @@ function doPost(e) {
     function createEmptyProfileObject(pid) {
       const initProgress = {};
       ADMIN_EPISODE_CATALOG.forEach(ep => {
-        initProgress[ep.key] = { maxClearedStage: 0, completed: false, certIssued: false, attempts: 0 };
+        initProgress[ep.key] = { maxClearedStage: 0, completed: false, certIssued: false, hiddenCleared: false, attempts: 0 };
       });
       return {
         playerId: String(pid || '').trim(),
@@ -2314,13 +2317,21 @@ function doPost(e) {
         let latestRaw = '';
         grp.rows.forEach(r => {
           if (r.time && (!latestRaw || String(r.time) > latestRaw)) latestRaw = String(r.time);
-          const ep = String(r.episode || 'noah').trim();
+          const rawEp = String(r.episode || 'noah').trim();
+          const isHiddenEpLog = rawEp.endsWith('_hidden');
+          const ep = isHiddenEpLog ? rawEp.replace(/_hidden$/, '') : rawEp;
           const p = prof.episodes.progress[ep];
           if (!p) return;
           const stStr = String(r.status || '');
           const stNum = parseInt(r.stage || 0, 10) || 0;
           const certStr = String(r.certCode || '-').trim();
           const mk = normalizeModeKeyFromRaw(r.mode);
+          if (isHiddenEpLog || stNum === 5 || stStr.includes('숨겨진')) {
+            if (stStr.includes('완주') || stStr.includes('클리어')) {
+              p.hiddenCleared = true;
+            }
+            return;
+          }
           if (stStr.includes('게임시작') || stStr.includes('재도전') || stStr.includes('바로진입')) {
             p.attempts = (p.attempts || 0) + 1;
           }
@@ -2414,14 +2425,19 @@ function doPost(e) {
           const pr = prog[ep.key] || {};
           const cert = certs[ep.key];
           const epTag = ep.isUnknownExtra ? escapeHtml(String(ep.key).toUpperCase()) : `EP${ep.num}`;
+          const hidMark = pr.hiddenCleared ? '✨' : '';
+          const hidTip = pr.hiddenCleared ? ' · 숨겨진 스테이지 완주' : '';
           if (cert && cert.code) {
-            return `<span title="${escapeHtml(ep.title)} 완주 · 코드: ${escapeHtml(cert.code)}" class="px-1.5 py-0.5 rounded bg-emerald-600/80 text-white font-jua text-[10px]">${epTag}🏆</span>`;
+            return `<span title="${escapeHtml(ep.title)} 완주 · 코드: ${escapeHtml(cert.code)}${hidTip}" class="px-1.5 py-0.5 rounded bg-emerald-600/80 text-white font-jua text-[10px]">${epTag}🏆${hidMark}</span>`;
           }
           if (pr.completed || pr.certIssued) {
-            return `<span title="${escapeHtml(ep.title)} 완주" class="px-1.5 py-0.5 rounded bg-emerald-700/70 text-emerald-100 font-jua text-[10px]">${epTag}✓</span>`;
+            return `<span title="${escapeHtml(ep.title)} 완주${hidTip}" class="px-1.5 py-0.5 rounded bg-emerald-700/70 text-emerald-100 font-jua text-[10px]">${epTag}✓${hidMark}</span>`;
           }
           if ((pr.maxClearedStage || 0) > 0) {
-            return `<span title="${escapeHtml(ep.title)} 스테이지 ${pr.maxClearedStage}" class="px-1.5 py-0.5 rounded bg-amber-600/70 text-amber-100 font-jua text-[10px]">${epTag}·${pr.maxClearedStage}</span>`;
+            return `<span title="${escapeHtml(ep.title)} 스테이지 ${pr.maxClearedStage}${hidTip}" class="px-1.5 py-0.5 rounded bg-amber-600/70 text-amber-100 font-jua text-[10px]">${epTag}·${pr.maxClearedStage}${hidMark}</span>`;
+          }
+          if (pr.hiddenCleared) {
+            return `<span title="${escapeHtml(ep.title)}${hidTip}" class="px-1.5 py-0.5 rounded bg-violet-600/80 text-white font-jua text-[10px]">${epTag}✨</span>`;
           }
           if (ep.isUnknownExtra) return '';
           return `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 font-jua text-[10px]">${epTag}</span>`;
@@ -2592,7 +2608,7 @@ function doPost(e) {
       ];
 
       grid.innerHTML = ADMIN_EPISODE_CATALOG.map(ep => {
-        const pr = prog[ep.key] || { maxClearedStage: 0, completed: false, certIssued: false, attempts: 0 };
+        const pr = prog[ep.key] || { maxClearedStage: 0, completed: false, certIssued: false, hiddenCleared: false, attempts: 0 };
         const cert = certs[ep.key] || null;
         const modes = cert && Array.isArray(cert.clearedModes) ? cert.clearedModes : [];
         return `
@@ -2617,6 +2633,11 @@ function doPost(e) {
               <input id="pe-ep-cert-${ep.key}" type="checkbox" ${(pr.certIssued || Boolean(cert && cert.code)) ? 'checked' : ''} onchange="onPeEpCertToggle('${ep.key}')" class="accent-amber-400" />
               <span>인증서 발급</span>
             </label>
+            ${(ep.key === 'noah' || ep.key === 'exodus') ? `
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-violet-300">
+              <input id="pe-ep-hidden-${ep.key}" type="checkbox" ${pr.hiddenCleared ? 'checked' : ''} class="accent-violet-400" />
+              <span>✨ 숨겨진 완주</span>
+            </label>` : ''}
           </div>
           <div class="flex items-center gap-1.5">
             <span class="text-[11px] text-slate-400 shrink-0">인증코드:</span>
@@ -2675,11 +2696,13 @@ function doPost(e) {
         const stEl = document.getElementById(`pe-ep-stage-${ep.key}`);
         const compEl = document.getElementById(`pe-ep-comp-${ep.key}`);
         const certEl = document.getElementById(`pe-ep-cert-${ep.key}`);
+        const hidEl = document.getElementById(`pe-ep-hidden-${ep.key}`);
         const codeEl = document.getElementById(`pe-ep-code-${ep.key}`);
         const dateEl = document.getElementById(`pe-ep-date-${ep.key}`);
         if (stEl) stEl.value = '4';
         if (compEl) compEl.checked = true;
         if (certEl) certEl.checked = true;
+        if (hidEl) hidEl.checked = true;
         if (codeEl && !codeEl.value.trim()) codeEl.value = generateRandomCode(ep.prefix);
         if (dateEl && !dateEl.value.trim()) dateEl.value = today;
         const modes = document.querySelectorAll(`.pe-ep-mode-${ep.key}`);
@@ -2694,11 +2717,13 @@ function doPost(e) {
         const stEl = document.getElementById(`pe-ep-stage-${ep.key}`);
         const compEl = document.getElementById(`pe-ep-comp-${ep.key}`);
         const certEl = document.getElementById(`pe-ep-cert-${ep.key}`);
+        const hidEl = document.getElementById(`pe-ep-hidden-${ep.key}`);
         const codeEl = document.getElementById(`pe-ep-code-${ep.key}`);
         const dateEl = document.getElementById(`pe-ep-date-${ep.key}`);
         if (stEl) stEl.value = '0';
         if (compEl) compEl.checked = false;
         if (certEl) certEl.checked = false;
+        if (hidEl) hidEl.checked = false;
         if (codeEl) codeEl.value = '';
         if (dateEl) dateEl.value = '';
         document.querySelectorAll(`.pe-ep-mode-${ep.key}`).forEach(x => { x.checked = false; });
@@ -2883,11 +2908,14 @@ function doPost(e) {
         const dateVal = (document.getElementById(`pe-ep-date-${ep.key}`)?.value || '').trim() || today;
         const modes = Array.from(document.querySelectorAll(`.pe-ep-mode-${ep.key}:checked`)).map(el => el.value);
         const prevProg = prevEpProg[ep.key] || {};
+        const hidEl = document.getElementById(`pe-ep-hidden-${ep.key}`);
+        const hiddenCleared = hidEl ? Boolean(hidEl.checked) : Boolean(prevProg.hiddenCleared);
 
         progress[ep.key] = {
           maxClearedStage: stVal,
           completed: comp || (ep.key !== 'miracle' && stVal >= 3),
           certIssued: certChecked || Boolean(code),
+          hiddenCleared,
           attempts: Math.max(0, parseInt(prevProg.attempts || 0, 10) || 0)
         };
         if (certChecked || code) {
@@ -3214,7 +3242,7 @@ function doPost(e) {
       const statusQ = document.getElementById('filter-status').value;
 
       const modeMap = { kinder: '🐣유치반', junior: '🌱유년반', senior: '🍎소년반', timeattack: '⚡타임어택' };
-      const epMap = { noah: '⛵노아의방주', exodus: '🌊출애굽·시내산', david: '👑다윗이야기', miracle: '🕊️예수님의기적' };
+      const epMap = { noah: '⛵노아의방주', noah_hidden: '✨EP1 숨겨진', exodus: '🌊출애굽·시내산', exodus_hidden: '🔥EP2 숨겨진', david: '👑다윗이야기', miracle: '🕊️예수님의기적' };
 
       const filtered = getVisibleRecords().filter(r => {
         if (nameQ && !String(r.name).toLowerCase().includes(nameQ)) return false;

@@ -11591,6 +11591,10 @@ function initEngine(skipInitialPreview = false) {
         window.__ep4ForcedWalkSpeed = 0;
       }
 
+      if (epPlugin && typeof epPlugin.onAfterCharacterAnim === 'function') {
+        epPlugin.onAfterCharacterAnim(dt, now, currentStage);
+      }
+
       const useHammerVisual = Boolean(window.__ep4SwingToolKind === 'hammer' && playerLimbs.hammerTool);
       if (playerLimbs.axeTool) {
         if (playerChopAnimTimer > 0 && !useHammerVisual) {

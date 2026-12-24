@@ -9556,9 +9556,11 @@ function buildMiracleEndingWorld() {
       { x:  0.00, y: -0.46, z: -0.15, r: 1.35, sx: 2.85, sy: 0.46, sz: 1.44, col: 0xe0f2fe, delay: 1.65, riseY: 0.22 }
     ];
     puffSpecs.forEach((p, idx) => {
-      const pMat = new THREE.MeshLambertMaterial({
+      const pMat = new THREE.MeshPhongMaterial({
         color: p.col,
         flatShading: true,
+        shininess: 0,
+        specular: 0x000000,
         transparent: true,
         opacity: 0.0,
         depthWrite: false
@@ -9593,9 +9595,11 @@ function buildMiracleEndingWorld() {
     ];
     surroundSpecs.forEach((scSpec, sIdx) => {
       const bankGrp = new THREE.Group();
-      const sMat = new THREE.MeshLambertMaterial({
+      const sMat = new THREE.MeshPhongMaterial({
         color: scSpec.col,
         flatShading: true,
+        shininess: 0,
+        specular: 0x000000,
         transparent: true,
         opacity: 0.0,
         depthWrite: false

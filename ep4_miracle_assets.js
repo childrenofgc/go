@@ -6071,6 +6071,20 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
     tTorsoPitch = 0.06;
     tHeadX = -0.06;
     dampRate = 12.0;
+  } else if (mode === 'pet_sheep') {
+    const strokeA = Math.sin(tSec * 11.5 + phaseOff);
+    const strokeB = Math.cos(tSec * 11.5 + phaseOff);
+    tlArmX = -0.86 + strokeA * 0.18;
+    trArmX = -0.86 - strokeA * 0.18;
+    tlArmZ = 0.16; trArmZ = -0.16;
+    tlElbowX = -0.46 + strokeB * 0.16;
+    trElbowX = -0.46 - strokeB * 0.16;
+    tlWristX = strokeA * 0.22;
+    trWristX = -strokeA * 0.22;
+    tlKneeX = 0.22; trKneeX = 0.22;
+    tTorsoPitch = 0.26;
+    tHeadX = 0.24;
+    dampRate = 14.0;
   } else if (mode === 'draw_water') {
     const pull = Math.sin(tSec * 11.5 + phaseOff);
     const pull2 = Math.cos(tSec * 11.5 + phaseOff);
@@ -9169,6 +9183,22 @@ class CharacterAnimator {
         target.lArmX = THREE.MathUtils.lerp(target.lArmX, -1.55 + bk * 0.25, ew);
         target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.75 + bk * 0.35, ew);
         target.lWristX = THREE.MathUtils.lerp(target.lWristX, -0.28 + bk * 0.30, ew);
+      } else if (this.emoteKind === 'pet_sheep') {
+        // 양젖 짜기 · 양털 깎기 전용 부드러운 쓰다듬기/돌보기 동작
+        const strokeA = Math.sin(tSec * 11.5);
+        const strokeB = Math.cos(tSec * 11.5);
+        target.torsoPitch = THREE.MathUtils.lerp(target.torsoPitch, 0.26, ew);
+        target.headX = THREE.MathUtils.lerp(target.headX, 0.24, ew);
+        target.lKneeX = THREE.MathUtils.lerp(target.lKneeX, 0.22, ew);
+        target.rKneeX = THREE.MathUtils.lerp(target.rKneeX, 0.22, ew);
+        target.lArmX = THREE.MathUtils.lerp(target.lArmX, -0.86 + strokeA * 0.18, ew);
+        target.rArmX = THREE.MathUtils.lerp(target.rArmX, -0.86 - strokeA * 0.18, ew);
+        target.lArmZ = THREE.MathUtils.lerp(target.lArmZ, 0.16, ew);
+        target.rArmZ = THREE.MathUtils.lerp(target.rArmZ, -0.16, ew);
+        target.lElbowX = THREE.MathUtils.lerp(target.lElbowX, -0.46 + strokeB * 0.16, ew);
+        target.rElbowX = THREE.MathUtils.lerp(target.rElbowX, -0.46 - strokeB * 0.16, ew);
+        target.lWristX = THREE.MathUtils.lerp(target.lWristX, strokeA * 0.22, ew);
+        target.rWristX = THREE.MathUtils.lerp(target.rWristX, -strokeA * 0.22, ew);
       } else if (this.emoteKind === 'draw_water') {
         // 야곱의 우물 두레박 줄 당기기/물 끌어올리기 전신 모션
         const pull = Math.sin(tSec * 11.5);
