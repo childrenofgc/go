@@ -1291,24 +1291,29 @@
     #retry-modal { z-index: 146 !important; }
     #david-cinematic-overlay { z-index: 148 !important; }
     #noah-hidden-ending-modal { z-index: 149 !important; }
+    #exodus-hidden-ending-modal { z-index: 149 !important; }
     #ending-modal { z-index: 150 !important; }
-    #noah-hidden-ark-hud {
+    #noah-hidden-ark-hud,
+    #exodus-hidden-hud {
       z-index: 23 !important;
       max-width: min(295px, 66vw);
       background: rgba(15, 23, 42, 0.86);
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.38);
     }
     @media (max-height: 520px) and (orientation: landscape) {
-      #noah-hidden-ark-hud {
+      #noah-hidden-ark-hud,
+      #exodus-hidden-hud {
         top: 48px !important;
         max-width: 245px;
         padding: 6px 10px !important;
       }
-      #noah-hidden-ending-modal .noah-hidden-card {
+      #noah-hidden-ending-modal .noah-hidden-card,
+      #exodus-hidden-ending-modal .exodus-hidden-card {
         padding: 10px 14px !important;
         max-width: 92vw !important;
       }
-      #noah-hidden-ending-modal .noah-hidden-verses {
+      #noah-hidden-ending-modal .noah-hidden-verses,
+      #exodus-hidden-ending-modal .exodus-hidden-verses {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
@@ -4785,6 +4790,62 @@
     </div>
   </div>
 
+  <!-- [EP2 숨겨진 스테이지] 모세, 부르심을 받다 진행률 HUD -->
+  <div id="exodus-hidden-hud" class="hidden fixed top-14 left-3 pointer-events-none rounded-2xl bg-slate-950/85 border border-amber-300/65 backdrop-blur-sm px-3 py-2 shadow-lg text-white space-y-1">
+    <div class="flex items-center justify-between gap-2">
+      <span id="exodus-hidden-part-label" class="font-jua text-[11px] sm:text-xs text-amber-300 truncate">PART 1 · 강물 위의 아기</span>
+      <span id="exodus-hidden-pct" class="font-jua text-[11px] sm:text-xs text-emerald-300 shrink-0">0%</span>
+    </div>
+    <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden border border-amber-200/30">
+      <div id="exodus-hidden-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+    </div>
+    <p id="exodus-hidden-task-summary" class="text-[10px] sm:text-[11px] text-slate-100 font-bold leading-snug">갈대밭에서 아기 모세를 찾아보세요.</p>
+    <div id="exodus-hidden-status-badge" class="hidden inline-block px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-jua text-[10px]"></div>
+  </div>
+
+  <!-- [EP2 숨겨진 스테이지] 불타는 떨기나무 성구 & 어린이 메시지 엔딩 카드 -->
+  <div id="exodus-hidden-ending-modal" class="hidden fixed inset-0 flex-col items-center justify-end p-2.5 sm:p-5 bg-gradient-to-t from-slate-950/88 via-slate-950/35 to-transparent pointer-events-auto">
+    <div class="exodus-hidden-card mc-card modal-scroll w-full max-w-2xl rounded-3xl p-3.5 sm:p-5 bg-amber-50/95 border-4 border-amber-600/85 shadow-2xl space-y-2.5 text-left">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="px-2.5 py-0.5 rounded-full bg-orange-600 text-white font-jua text-[11px] sm:text-xs shadow-sm">✨ 에피소드 2 숨겨진 스테이지 완주!</span>
+        <span class="font-jua text-xs sm:text-sm text-amber-900">🔥 모세, 부르심을 받다</span>
+      </div>
+
+      <div class="exodus-hidden-verses grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[10px] sm:text-[11px]">
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 출애굽기 2:10</div>
+          <p class="text-slate-700 leading-snug">"그의 이름을 모세라 하여 이르되 이는 내가 그를 물에서 건져내었음이라" (출 2:10)</p>
+        </div>
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 출애굽기 3:5</div>
+          <p class="text-slate-700 leading-snug">"네가 선 곳은 거룩한 땅이니 네 발에서 신을 벗으라" (출 3:5)</p>
+        </div>
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 출애굽기 3:12</div>
+          <p class="text-slate-700 leading-snug">"하나님이 이르시되 내가 반드시 너와 함께 있으리라" (출 3:12)</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 border-2 border-amber-400 px-3 py-2 text-center shadow-inner">
+        <p id="exodus-hidden-ending-msg" class="font-jua text-xs sm:text-sm text-amber-950 leading-relaxed min-h-[2.6em] cursor-pointer">
+          💛 "하나님은 모세가 태어나기 전부터 그를 지키셨고, 오랜 시간을 준비시켜 마침내 사명을 맡기셨어요."
+        </p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-0.5">
+        <button id="exodus-hidden-explore-btn" type="button" onclick="window.closeExodusHiddenEndingToExplore();" class="mc-btn py-2 px-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-jua text-[11px] sm:text-xs">
+          ⛰️ 호렙산 둘러보기
+        </button>
+        <button type="button" onclick="window.restartExodusHiddenStage();" class="mc-btn py-2 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-[11px] sm:text-xs">
+          🔄 다시하기
+        </button>
+        <button type="button" onclick="window.exitExodusHiddenToWorldMap();" class="mc-btn py-2 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-jua text-[11px] sm:text-xs">
+          🌍 월드맵으로
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- =================================================================== -->
   <!-- 화면 1: 오프닝 화면 (실시간 3D 월드 + 대형 타이틀 로고 + 반응형 가로 2단 분할) -->
   <!-- =================================================================== -->
@@ -5390,19 +5451,10 @@
                 <span class="font-jua text-amber-950 text-base">[v1.0.0]</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">정식 출시</span>
               </div>
-              <span class="text-[11px] font-bold text-amber-800">2026-12-05</span>
+              <span class="text-[11px] font-bold text-amber-800">2026-12-24</span>
             </div>
             <p class="font-bold text-slate-800 text-sm">🎉 출발! 성경 탐험대! v1.0.0 정식 출시</p>
             <p class="text-slate-700">광릉내 재림교회 어린이부 3D 성경 탐험 게임 <b>출발! 성경 탐험대!</b>가 정식 출시되었습니다.</p>
-            <ul class="list-disc pl-5 text-slate-700 space-y-1 pt-1">
-              <li><b>반석 위의 집</b>: 바닷가 언덕·모래 터 4단계 도구 건축(망치·톱·못질·미장), 빛 효과음, 바다 강풍 컷신 및 잔해 보존 적용</li>
-              <li><b>호산나 예루살렘 입성</b>: 나귀에 앉은 예수님 연출 및 리듬에 맞춰 전진하는 퍼레이드 방식 개편</li>
-              <li><b>섬김의 다락방</b>: 토기 물주전자 물 붓기, 긴 수건 문지르기, 맨발 제자 및 자연스러운 입장·퇴장 연출</li>
-              <li><b>선한 사마리아인</b>: 길가 3단계 응급 처치 액션과 속도 조절 부축 보행, 여관 병상 안착 추가</li>
-              <li><b>열 명의 나병환자</b>: 감사하러 돌아온 사마리아인을 찾아 예수님께 동행하는 미션 개편</li>
-              <li><b>어린이 축복 미션</b>: 난이도별 제자 순찰(12~16명)과 머리 쓰다듬기 축복 컷신 후 말씀 연계</li>
-              <li><b>편의 개선</b>: 가나 다중 운반 안내, 스테이지 1 그물 붙잡기 체크포인트 재도전, 스테이지 3 키보드 기상 보정</li>
-            </ul>
           </div>
         </section>
       </div>
@@ -5416,10 +5468,10 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v1.0.0 캐시 강제 갱신 및 14개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v1.0.0 캐시 강제 갱신 및 15개 전 모듈 일관성 자동 검증 적용) -->
   <script>
     window.GAME_VERSION = '1.0.0';
-    window.GAME_BUILD_DATE = '2026-12-05';
+    window.GAME_BUILD_DATE = '2026-12-24';
     function openGameChangelogModal() {
       const m = document.getElementById('changelog-modal');
       if (m) m.classList.remove('hidden');
@@ -5456,13 +5508,14 @@
   <script src="ep4_multiplayer.js?v=1.0.0"></script>
   <script src="ep4_mp_village.js?v=1.0.0"></script>
   <script src="ep1_noah_hidden.js?v=1.0.0"></script>
+  <script src="ep2_exodus_hidden.js?v=1.0.0"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
       const EXPECTED = window.GAME_VERSION || '1.0.0';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
-        'catalog', 'core', 'ep1_noah', 'ep1_noah_hidden', 'ep2_exodus', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',
+        'catalog', 'core', 'ep1_noah', 'ep1_noah_hidden', 'ep2_exodus', 'ep2_exodus_hidden', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',
         'ep4_base', 'ep4_assets', 'ep4_world', 'ep4_stages', 'ep4_mp', 'ep4_mp_village'
       ];
       const mismatch = keys.some(k => vers[k] !== EXPECTED);

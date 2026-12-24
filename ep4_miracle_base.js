@@ -7235,7 +7235,7 @@ function isMiracleIntroHidingHud() {
     window.__ep4EndingVideoActive || // [추가] 엔딩 영상 중에도 HUD 숨김 완벽 적용
     (window.miracleOpenWorldIntroFlyover && window.miracleOpenWorldIntroFlyover.active) ||
     (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI && MiracleGuideUI.suppressedDuringIntro) ||
-    (miracleSubMode === 'main2_loaves' && typeof miracleActiveMiniState !== 'undefined' && miracleActiveMiniState && miracleActiveMiniState.introFlyover && miracleActiveMiniState.introFlyover.active)
+    (miracleSubMode === 'main2_loaves' && typeof miracleActiveMiniState !== 'undefined' && miracleActiveMiniState && (miracleActiveMiniState.cutsceneActive || (miracleActiveMiniState.introFlyover && miracleActiveMiniState.introFlyover.active)))
   );
 }
 
@@ -8037,6 +8037,7 @@ function hideAllMiracleCustomUI() {
   const miniNav = document.getElementById('miracle-mini-nav');
   const nbModal = document.getElementById('miracle-notebook-modal');
   const s1Ui = document.getElementById('miracle-s1-ui');
+  const s2Ui = document.getElementById('miracle-s2-ui');
   const sowerWrap = document.getElementById('miracle-sower-btn-wrap');
   const bfUi = document.getElementById('miracle-breakfast-ui');
   const zacUi = document.getElementById('miracle-zacchaeus-ui');
@@ -8053,6 +8054,7 @@ function hideAllMiracleCustomUI() {
   if (nbModal) nbModal.classList.add('hidden');
   _hideMiracleDialogOverlay();
   if (s1Ui) s1Ui.classList.add('hidden');
+  if (s2Ui) s2Ui.classList.add('hidden');
   if (sowerWrap) sowerWrap.classList.add('hidden');
   const phWrap = document.getElementById('miracle-paralytic-hammer-wrap');
   const psBox = document.getElementById('miracle-paralytic-speech-box');

@@ -197,6 +197,10 @@ function enterMiracleMainStage(stageNum) {
   if (typeof stopMiracleOpenWorldOgg === 'function') stopMiracleOpenWorldOgg(false);
   const s1Ui = document.getElementById('miracle-s1-ui');
   if (s1Ui) s1Ui.classList.add('hidden');
+  const s2Ui = document.getElementById('miracle-s2-ui');
+  if (s2Ui) s2Ui.classList.add('hidden');
+  window.__ep4PlayerTwoHandCarry = false;
+  if (typeof clearStage2LunchFromPlayerHands === 'function') clearStage2LunchFromPlayerHands();
   const wf = document.getElementById('white-fade');
   if (wf) wf.style.opacity = '0.92';
   playSfx('dove');
@@ -262,8 +266,10 @@ window.isPlayerMovementLocked = function () {
     // 주간 스테이지 1은 배 항해(window.lastRawMoveInput 직접 사용) · 그물 · 컷신 전체에서 도보 이탈 방지
     return true;
   }
-  if (miracleSubMode === 'main2_loaves' && miracleActiveMiniState && miracleActiveMiniState.introFlyover && miracleActiveMiniState.introFlyover.active) {
-    return true;
+  if (miracleSubMode === 'main2_loaves' && miracleActiveMiniState) {
+    if (miracleActiveMiniState.introFlyover && miracleActiveMiniState.introFlyover.active) return true;
+    const ph2 = miracleActiveMiniState.phase;
+    if (ph2 === 'prayer_cutscene' || ph2 === 'group_eating_cutscene' || ph2 === 'complete_showcase') return true;
   }
   if (miracleSubMode === 'ascension' && typeof miracleAscensionState !== 'undefined' && miracleAscensionState.active) {
     return true;
@@ -4440,8 +4446,1223 @@ window.applyMiracleStage1Camera = function (cam, aspect) {
 
 
 // -------------------------------------------------------------------------
-// 3. [메인 스테이지 2] 오병이어 사건 (오픈월드 동북쪽 외곽 전망 언덕 지형 그대로 연동)
+// 3. [메인 스테이지 2] 오병이어 사건 (고도화: 두 손 운반 · 소년 동행 · 축사 기도/아멘 · 그룹 식사 컷신 · 12광주리 진열)
 // -------------------------------------------------------------------------
+const MIRACLE_STAGE2_EAT_GROUPS = [
+  { cx:  6.8, cz: -13.5, rad: 2.35 }, // Group 0: 근접 컷신 대표 그룹 (우측 상단)
+  { cx: -6.8, cz: -13.5, rad: 2.35 }, // Group 1: 좌측 상단
+  { cx: 14.6, cz: -14.8, rad: 2.45 }, // Group 2: 우측 중간
+  { cx: -14.6, cz: -14.8, rad: 2.45 }, // Group 3: 좌측 중간
+  { cx:  7.6, cz:  -5.5, rad: 2.40 }, // Group 4: 우측 하단
+  { cx: -7.6, cz:  -5.5, rad: 2.40 }  // Group 5: 좌측 하단
+];
+
+const MIRACLE_STAGE2_DISPLAY_SLOTS = [
+  [-2.35, -22.8], [ 2.35, -22.8],
+  [-3.35, -22.5], [ 3.35, -22.5],
+  [-4.30, -22.1], [ 4.30, -22.1],
+  [-2.55, -21.5], [ 2.55, -21.5],
+  [-3.55, -21.2], [ 3.55, -21.2],
+  [-4.50, -20.8], [ 4.50, -20.8]
+];
+
+let _miracleS2KeyBound = false;
+let _miracleS2VoiceToken = 0;
+
+const MIRACLE_STAGE2_VOICE_FILES = {
+  boy01: 'assets/voice/ep4_st2_boy01.mp3',
+  jesus01: 'assets/voice/ep4_st2_jesus01.mp3',
+  narration01: 'assets/voice/ep4_st2_narration01.mp3',
+  narration02: 'assets/voice/ep4_st2_narration02.mp3',
+  narration03: 'assets/voice/ep4_st2_narration03.mp3',
+  narration04: 'assets/voice/ep4_st2_narration04.mp3'
+};
+
+const MIRACLE_STAGE2_ANIMALESE_PROFILES = {
+  boy:      { pitch: 1.32, bright: 3.4, vol: 0.048, wave: 'triangle', charMs: 36 },
+  jesus:    { pitch: 0.80, bright: 2.3, vol: 0.046, wave: 'sine',     charMs: 44 },
+  narrator: { pitch: 0.98, bright: 2.8, vol: 0.042, wave: 'triangle', charMs: 34 }
+};
+
+function setStage2FlatYaw(obj, targetX, targetZ) {
+  if (!obj) return;
+  const yaw = Math.atan2(targetX - obj.position.x, targetZ - obj.position.z);
+  obj.rotation.set(0, yaw, 0);
+}
+
+const _s2Raycaster = new THREE.Raycaster();
+const _s2RayOrigin = new THREE.Vector3();
+const _s2RayDown = new THREE.Vector3(0, -1, 0);
+const _s2BoyHandL = new THREE.Vector3();
+const _s2BoyHandR = new THREE.Vector3();
+const _s2BoyHandMid = new THREE.Vector3();
+
+function sampleStage2SurfaceY(x, z, hillMesh) {
+  const fallbackY = getMiracleGroundHeight(x, z, 2);
+  if (!hillMesh) return fallbackY;
+  try {
+    _s2RayOrigin.set(x, fallbackY + 25, z);
+    _s2Raycaster.set(_s2RayOrigin, _s2RayDown);
+    const hits = _s2Raycaster.intersectObject(hillMesh, false);
+    if (hits && hits.length > 0 && Number.isFinite(hits[0].point.y)) {
+      return hits[0].point.y;
+    }
+  } catch (e) {}
+  return fallbackY;
+}
+
+const _s2SlopeUp = new THREE.Vector3(0, 1, 0);
+const _s2SlopeN = new THREE.Vector3();
+const _s2SlopeQuat = new THREE.Quaternion();
+
+function alignRingToStage2Slope(ringObj, x, z, hillMesh) {
+  if (!ringObj) return;
+  if (!hillMesh) {
+    ringObj.rotation.set(0, 0, 0);
+    return;
+  }
+  const eps = 0.65;
+  const yL = sampleStage2SurfaceY(x - eps, z, hillMesh);
+  const yR = sampleStage2SurfaceY(x + eps, z, hillMesh);
+  const yB = sampleStage2SurfaceY(x, z - eps, hillMesh);
+  const yF = sampleStage2SurfaceY(x, z + eps, hillMesh);
+  _s2SlopeN.set(yL - yR, eps * 2, yB - yF).normalize();
+  if (_s2SlopeN.y < 0.2) _s2SlopeN.set(0, 1, 0);
+  _s2SlopeQuat.setFromUnitVectors(_s2SlopeUp, _s2SlopeN);
+  ringObj.quaternion.copy(_s2SlopeQuat);
+}
+
+function stopMiracleStage2Voice() {
+  _miracleS2VoiceToken += 1;
+  if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') {
+    window.MiracleAnimaleseTyper.stop();
+  }
+  if (typeof stopMiracleStage1TTS === 'function') {
+    stopMiracleStage1TTS();
+  }
+}
+
+function playMiracleStage2CinemaLine(txtEl, text, voiceKey, speakerKind) {
+  stopMiracleStage2Voice();
+  const myToken = _miracleS2VoiceToken;
+  const safeText = String(text || '');
+  const profile = MIRACLE_STAGE2_ANIMALESE_PROFILES[speakerKind] || MIRACLE_STAGE2_ANIMALESE_PROFILES.narrator;
+
+  const startAnimalese = () => {
+    if (myToken !== _miracleS2VoiceToken) return;
+    if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.start === 'function' && txtEl) {
+      window.MiracleAnimaleseTyper.start(txtEl, safeText, profile);
+    } else if (txtEl) {
+      txtEl.textContent = safeText;
+    }
+  };
+
+  if (!safeText) {
+    if (txtEl) txtEl.textContent = '';
+    return;
+  }
+
+  const rawPath = voiceKey ? MIRACLE_STAGE2_VOICE_FILES[voiceKey] : null;
+  const cfg = window.EP4_VOICE_CONFIG || {};
+  const url = rawPath && (typeof window.resolveEp4VoiceUrl === 'function' ? window.resolveEp4VoiceUrl(rawPath) : rawPath);
+  const isKnownMissing = Boolean(url && cfg.missingUrls && cfg.missingUrls.has(url));
+  const allowedByMode = Boolean(url) && (cfg.mode !== 'manifest' || (cfg.readyKeys && cfg.readyKeys.has(rawPath)));
+
+  if (!url || isKnownMissing || !allowedByMode) {
+    startAnimalese();
+    return;
+  }
+
+  let finishedOrFallback = false;
+  const aud = new Audio(url);
+  aud.volume = (typeof window.EP4_VOICE_VOLUME === 'number') ? window.EP4_VOICE_VOLUME : 0.75;
+  window.__activeNpcAudio = aud;
+
+  const fallbackToAnimalese = (errOrEvent, markMissing) => {
+    if (finishedOrFallback || myToken !== _miracleS2VoiceToken) return;
+    const errName = errOrEvent && errOrEvent.name;
+    if (errName === 'AbortError') return;
+    finishedOrFallback = true;
+    try {
+      aud.onended = null;
+      aud.onerror = null;
+      aud.pause();
+    } catch (e) {}
+    if (window.__activeNpcAudio === aud) window.__activeNpcAudio = null;
+    if (markMissing && cfg.missingUrls && errName !== 'NotAllowedError') {
+      cfg.missingUrls.add(url);
+    }
+    startAnimalese();
+  };
+
+  aud.onended = () => {
+    if (finishedOrFallback) return;
+    finishedOrFallback = true;
+    if (window.__activeNpcAudio === aud) window.__activeNpcAudio = null;
+  };
+  aud.onerror = (ev) => {
+    fallbackToAnimalese(ev, true);
+  };
+
+  if (txtEl) txtEl.textContent = safeText;
+  try {
+    const p = aud.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch((err) => {
+        const isPolicy = Boolean(err && (err.name === 'NotAllowedError' || err.name === 'AbortError'));
+        fallbackToAnimalese(err, !isPolicy);
+      });
+    }
+  } catch (e) {
+    const isPolicy = Boolean(e && (e.name === 'NotAllowedError' || e.name === 'AbortError'));
+    fallbackToAnimalese(e, !isPolicy);
+  }
+}
+
+function createFiveLoavesTwoFishBasketMesh(scale = 1.0, opts = {}) {
+  const grp = new THREE.Group();
+  const s = scale || 1.0;
+
+  // 직조 갈대 바구니 몸체 + 2줄 테두리 링 + 바닥
+  const body = createLowPolyMesh(new THREE.CylinderGeometry(0.32, 0.24, 0.26, 10), '#c27828', 0, 0.13, 0, true);
+  const rimTop = createLowPolyMesh(new THREE.TorusGeometry(0.315, 0.036, 5, 12), '#9a5618', 0, 0.26, 0, false);
+  rimTop.rotation.x = Math.PI * 0.5;
+  const rimMid = createLowPolyMesh(new THREE.TorusGeometry(0.282, 0.022, 4, 12), '#d9933c', 0, 0.15, 0, false);
+  rimMid.rotation.x = Math.PI * 0.5;
+  const clothPad = createLowPolyMesh(new THREE.CylinderGeometry(0.295, 0.27, 0.05, 10), '#f5ebd6', 0, 0.235, 0, false);
+  grp.add(body, rimTop, rimMid, clothPad);
+
+  // 바구니 가장자리에 살짝 드리워진 아마포 보자기 자락 4장
+  [[0, 0.30, 0], [0, -0.30, Math.PI], [0.30, 0, Math.PI * 0.5], [-0.30, 0, -Math.PI * 0.5]].forEach(([fx, fz, ry]) => {
+    const flap = createLowPolyMesh(new THREE.BoxGeometry(0.20, 0.13, 0.03), '#f5ebd6', fx, 0.22, fz, false);
+    flap.rotation.y = ry;
+    flap.rotation.x = 0.28;
+    grp.add(flap);
+  });
+
+  // 보리떡 5개 (황금빛 납작한 보리빵 5덩이를 또렷하게 3+2 배열!)
+  const loafSpecs = [
+    { x: -0.145, y: 0.285, z: -0.095, col: '#e09a3e', ry:  0.18 },
+    { x:  0.000, y: 0.295, z: -0.105, col: '#d4892a', ry: -0.10 },
+    { x:  0.145, y: 0.285, z: -0.092, col: '#eab056', ry:  0.25 },
+    { x: -0.088, y: 0.302, z:  0.055, col: '#cc7e24', ry: -0.22 },
+    { x:  0.088, y: 0.300, z:  0.058, col: '#e6a347', ry:  0.12 }
+  ];
+  loafSpecs.forEach((lf) => {
+    const loaf = createLowPolyMesh(new THREE.DodecahedronGeometry(0.092, 0), lf.col, lf.x, lf.y, lf.z, false);
+    loaf.scale.set(1.18, 0.48, 0.96);
+    loaf.rotation.y = lf.ry;
+    const score = createLowPolyMesh(new THREE.BoxGeometry(0.11, 0.016, 0.018), '#8f5014', lf.x, lf.y + 0.042, lf.z, false);
+    score.rotation.y = lf.ry + 0.25;
+    grp.add(loaf, score);
+  });
+
+  // 갈릴리 물고기 2마리 (떡 위쪽에 나란히 얹어 한눈에 5떡 2고기 식별!)
+  const fishConfigs = [
+    { x: -0.065, y: 0.355, z: 0.005, col: '#60a5fa', sc: 0.36, ry: 0.36, rz: -0.10 },
+    { x:  0.065, y: 0.362, z: 0.060, col: '#38bdf8', sc: 0.34, ry: -0.28, rz: 0.08 }
+  ];
+  fishConfigs.forEach((fc) => {
+    const fish = (typeof createLowPolyFishMesh === 'function')
+      ? createLowPolyFishMesh(fc.col, fc.sc)
+      : createLowPolyMesh(new THREE.ConeGeometry(0.055, 0.24, 5), fc.col, 0, 0, 0, false);
+    fish.position.set(fc.x, fc.y, fc.z);
+    fish.rotation.set(0.08, fc.ry, fc.rz);
+    grp.add(fish);
+  });
+
+  if (opts.withGlow) {
+    const glowGrp = new THREE.Group();
+    const orb = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.50, 1),
+      new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false
+      })
+    );
+    orb.position.set(0, 0.30, 0);
+    glowGrp.add(orb);
+    const sparkles = [];
+    for (let i = 0; i < 6; i++) {
+      const sp = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.062, 0),
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0xfde047, transparent: true, opacity: 0.90 })
+      );
+      glowGrp.add(sp);
+      sparkles.push({ mesh: sp, ang: (i / 6) * Math.PI * 2 });
+    }
+    glowGrp.userData = { orb, sparkles };
+    glowGrp.visible = false;
+    grp.add(glowGrp);
+    grp.userData.glowGroup = glowGrp;
+  }
+
+  grp.scale.set(s, s, s);
+  return grp;
+}
+
+function createOverflowingLeftoverBasketMesh(scale = 1.0, opts = {}) {
+  const grp = new THREE.Group();
+  const s = scale || 1.0;
+
+  const basket = createLowPolyMesh(new THREE.CylinderGeometry(0.46, 0.33, 0.44, 10), '#b86d22', 0, 0.22, 0, true);
+  const rim = createLowPolyMesh(new THREE.TorusGeometry(0.455, 0.044, 5, 12), '#8f4f16', 0, 0.44, 0, false);
+  rim.rotation.x = Math.PI * 0.5;
+  const band = createLowPolyMesh(new THREE.TorusGeometry(0.395, 0.025, 4, 12), '#d9933c', 0, 0.26, 0, false);
+  band.rotation.x = Math.PI * 0.5;
+  grp.add(basket, rim, band);
+
+  // 양옆 밧줄 손잡이 2개
+  [-0.45, 0.45].forEach((hx, hi) => {
+    const hdl = createLowPolyMesh(new THREE.TorusGeometry(0.09, 0.022, 4, 8, Math.PI), '#d6b685', hx, 0.44, 0, false);
+    hdl.rotation.y = Math.PI * 0.5;
+    hdl.rotation.x = hi === 0 ? -0.18 : 0.18;
+    grp.add(hdl);
+  });
+
+  // 수북이 쌓인 보리떡 조각 & 둥근 빵 8덩이
+  const breadCols = ['#eab056', '#d97706', '#fbbf24', '#c27828'];
+  const loafOffsets = [
+    [-0.18, 0.49, -0.14, 0.16], [0.16, 0.50, -0.13, 0.155],
+    [-0.18, 0.50,  0.14, 0.155], [0.18, 0.49,  0.14, 0.15],
+    [ 0.00, 0.54,  0.00, 0.18], [-0.05, 0.62, -0.06, 0.14],
+    [ 0.10, 0.61,  0.06, 0.13], [ 0.00, 0.68,  0.00, 0.135]
+  ];
+  loafOffsets.forEach(([lx, ly, lz, rad], idx) => {
+    const lf = createLowPolyMesh(new THREE.DodecahedronGeometry(rad, 0), breadCols[idx % breadCols.length], lx, ly, lz, false);
+    lf.scale.set(1.16, 0.58, 0.96);
+    lf.rotation.y = idx * 0.8;
+    grp.add(lf);
+  });
+
+  // 위쪽에 얹힌 물고기 2마리
+  [-0.12, 0.12].forEach((fx, fi) => {
+    const fish = (typeof createLowPolyFishMesh === 'function')
+      ? createLowPolyFishMesh(fi === 0 ? '#60a5fa' : '#38bdf8', 0.34)
+      : createLowPolyMesh(new THREE.ConeGeometry(0.06, 0.24, 4), '#38bdf8', 0, 0, 0, false);
+    fish.position.set(fx, 0.64 + fi * 0.04, fi === 0 ? 0.14 : -0.12);
+    fish.rotation.set(0.18, fi === 0 ? 0.55 : -0.48, fi === 0 ? -0.15 : 0.15);
+    grp.add(fish);
+  });
+
+  let ringMesh = null;
+  if (opts.withRing !== false) {
+    ringMesh = new THREE.Group();
+    const outerRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.86, 1.24, 22),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
+    );
+    outerRing.rotation.x = -Math.PI * 0.5;
+    outerRing.position.y = 0.06;
+    const innerRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.60, 0.78, 22),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+    );
+    innerRing.rotation.x = -Math.PI * 0.5;
+    innerRing.position.y = 0.07;
+    ringMesh.add(outerRing, innerRing);
+    grp.add(ringMesh);
+    grp.userData.ringMesh = ringMesh;
+  }
+
+  grp.scale.set(s, s, s);
+  return grp;
+}
+
+function createGroupFeastPlatterMesh(cx = 0, cz = 0, hillMesh = null) {
+  const grp = new THREE.Group();
+  const centerY = sampleStage2SurfaceY(cx, cz, hillMesh);
+  const localY = (lx, lz) => sampleStage2SurfaceY(cx + lx, cz + lz, hillMesh) - centerY;
+  const matLift = 0.09;
+  const borderLift = matLift + 0.014;
+  const skirtDrop = 0.16;
+  const segs = 18;
+  const rings = 5;
+  const outerR = 1.56;
+  const rimInnerR = 1.44;
+  const rimOuterR = 1.60;
+
+  // 경사 지형에 밀착되는 분할 직조 돗자리 상면 (CCW → +Y 법선)
+  const matPos = [];
+  const matUv = [];
+  const matIdx = [];
+  matPos.push(0, localY(0, 0) + matLift, 0);
+  matUv.push(0.5, 0.5);
+  for (let r = 1; r <= rings; r++) {
+    const rad = (r / rings) * outerR;
+    for (let i = 0; i <= segs; i++) {
+      const ang = (i / segs) * Math.PI * 2;
+      const lx = Math.cos(ang) * rad;
+      const lz = Math.sin(ang) * rad;
+      matPos.push(lx, localY(lx, lz) + matLift, lz);
+      matUv.push(0.5 + lx / (outerR * 2), 0.5 + lz / (outerR * 2));
+    }
+  }
+  const stride = segs + 1;
+  for (let i = 0; i < segs; i++) {
+    matIdx.push(0, 1 + i + 1, 1 + i);
+  }
+  for (let r = 1; r < rings; r++) {
+    const r0Start = 1 + (r - 1) * stride;
+    const r1Start = 1 + r * stride;
+    for (let i = 0; i < segs; i++) {
+      const p00 = r0Start + i;
+      const p01 = r0Start + i + 1;
+      const p10 = r1Start + i;
+      const p11 = r1Start + i + 1;
+      matIdx.push(p00, p01, p10);
+      matIdx.push(p01, p11, p10);
+    }
+  }
+  const matGeo = new THREE.BufferGeometry();
+  matGeo.setAttribute('position', new THREE.Float32BufferAttribute(matPos, 3));
+  matGeo.setAttribute('uv', new THREE.Float32BufferAttribute(matUv, 2));
+  matGeo.setIndex(matIdx);
+  matGeo.computeVertexNormals();
+
+  const matMaterial = (typeof getWovenStrawMatMaterial === 'function')
+    ? getWovenStrawMatMaterial()
+    : matLowPoly('#d6b87c');
+  const picnicMat = new THREE.Mesh(matGeo, matMaterial);
+  picnicMat.receiveShadow = true;
+  grp.add(picnicMat);
+
+  // 지형에 맞춘 테두리 리본 밴드 (CCW → +Y 법선)
+  const rimPos = [];
+  const rimIdx = [];
+  for (let i = 0; i <= segs; i++) {
+    const ang = (i / segs) * Math.PI * 2;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const ix = c * rimInnerR, iz = s * rimInnerR;
+    const ox = c * rimOuterR, oz = s * rimOuterR;
+    rimPos.push(ix, localY(ix, iz) + borderLift, iz);
+    rimPos.push(ox, localY(ox, oz) + borderLift, oz);
+  }
+  for (let i = 0; i < segs; i++) {
+    const p00 = i * 2;
+    const p10 = i * 2 + 1;
+    const p01 = (i + 1) * 2;
+    const p11 = (i + 1) * 2 + 1;
+    rimIdx.push(p00, p01, p10);
+    rimIdx.push(p01, p11, p10);
+  }
+  const rimGeo = new THREE.BufferGeometry();
+  rimGeo.setAttribute('position', new THREE.Float32BufferAttribute(rimPos, 3));
+  rimGeo.setIndex(rimIdx);
+  rimGeo.computeVertexNormals();
+  const rimBand = new THREE.Mesh(rimGeo, matLowPoly('#c27828'));
+  rimBand.receiveShadow = true;
+  grp.add(rimBand);
+
+  // 지형 아래로 파고들어 틈을 막는 바깥 스커트 (CCW → +R 바깥 법선)
+  const skPos = [];
+  const skIdx = [];
+  for (let i = 0; i <= segs; i++) {
+    const ang = (i / segs) * Math.PI * 2;
+    const ox = Math.cos(ang) * rimOuterR;
+    const oz = Math.sin(ang) * rimOuterR;
+    const gy = localY(ox, oz);
+    skPos.push(ox, gy + borderLift, oz);
+    skPos.push(ox, gy - skirtDrop, oz);
+  }
+  for (let i = 0; i < segs; i++) {
+    const t0 = i * 2;
+    const b0 = i * 2 + 1;
+    const t1 = (i + 1) * 2;
+    const b1 = (i + 1) * 2 + 1;
+    skIdx.push(t0, t1, b0);
+    skIdx.push(t1, b1, b0);
+  }
+  const skGeo = new THREE.BufferGeometry();
+  skGeo.setAttribute('position', new THREE.Float32BufferAttribute(skPos, 3));
+  skGeo.setIndex(skIdx);
+  skGeo.computeVertexNormals();
+  const skirtMesh = new THREE.Mesh(skGeo, matLowPoly('#9a5618'));
+  skirtMesh.receiveShadow = true;
+  grp.add(skirtMesh);
+
+  // 음식 요소(중앙 광주리·컵 속 물·보리빵)는 foodGroup으로 분리해 12바구니 수집 시 비움 처리
+  const foodGroup = new THREE.Group();
+  grp.add(foodGroup);
+  grp.userData.foodGroup = foodGroup;
+
+  // 소품들도 각각의 (x, z) 표면 높이에 개별 안착
+  const centerBasket = createOverflowingLeftoverBasketMesh(0.86, { withRing: false });
+  centerBasket.position.set(0, localY(0, 0) + matLift, 0);
+  foodGroup.add(centerBasket);
+
+  [[-0.78, 0.42], [0.76, -0.36]].forEach(([px, pz]) => {
+    const baseY = localY(px, pz) + matLift;
+    const cup = createLowPolyMesh(new THREE.CylinderGeometry(0.095, 0.068, 0.19, 7), '#b86232', px, baseY + 0.095, pz, false);
+    const water = createLowPolyMesh(new THREE.CylinderGeometry(0.078, 0.078, 0.02, 7), '#38bdf8', px, baseY + 0.185, pz, false);
+    grp.add(cup);
+    foodGroup.add(water);
+  });
+
+  // 주변에 놓인 추가 보리빵 쟁반 (빈 쟁반은 유지, 빵만 foodGroup 소속)
+  const tx = 0.62, tz = 0.54;
+  const trayBaseY = localY(tx, tz) + matLift;
+  const sideTray = createLowPolyMesh(new THREE.CylinderGeometry(0.36, 0.28, 0.06, 8), '#c28542', tx, trayBaseY + 0.03, tz, false);
+  const sideLoaf1 = createLowPolyMesh(new THREE.DodecahedronGeometry(0.11, 0), '#eab056', tx - 0.06, trayBaseY + 0.095, tz - 0.04, false);
+  sideLoaf1.scale.set(1.15, 0.55, 0.95);
+  const sideLoaf2 = createLowPolyMesh(new THREE.DodecahedronGeometry(0.10, 0), '#d97706', tx + 0.06, trayBaseY + 0.095, tz + 0.04, false);
+  sideLoaf2.scale.set(1.15, 0.55, 0.95);
+  grp.add(sideTray);
+  foodGroup.add(sideLoaf1, sideLoaf2);
+
+  return grp;
+}
+
+function createHeavenlyBlessingBeamGroup() {
+  const grp = new THREE.Group();
+  const outerMat = new THREE.MeshBasicMaterial({
+    color: 0xfef08a,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const outerShaft = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.7, 26, 16, 1, true), outerMat);
+  outerShaft.position.y = 13;
+
+  const innerMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const innerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.10, 26, 12, 1, true), innerMat);
+  innerShaft.position.y = 13;
+
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: 0xfde047,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const groundHalo = new THREE.Mesh(new THREE.RingGeometry(0.85, 2.55, 28), haloMat);
+  groundHalo.rotation.x = -Math.PI * 0.5;
+  groundHalo.position.y = 0.09;
+
+  grp.add(outerShaft, innerShaft, groundHalo);
+
+  const particles = [];
+  for (let i = 0; i < 24; i++) {
+    const pMat = new THREE.MeshBasicMaterial({
+      color: i % 3 === 0 ? 0xffffff : 0xfde047,
+      transparent: true,
+      opacity: 0
+    });
+    const pMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.08 + (i % 3) * 0.025, 0), pMat);
+    grp.add(pMesh);
+    particles.push({
+      mesh: pMesh,
+      mat: pMat,
+      ang: (i / 24) * Math.PI * 2,
+      rad: 0.65 + (i % 5) * 0.36,
+      speed: 0.55 + (i % 4) * 0.20,
+      phase: (i * 0.29) % 1.0
+    });
+  }
+
+  grp.userData.update = (tSec, intensity) => {
+    const k = Math.max(0, Math.min(1, intensity || 0));
+    grp.visible = k > 0.01;
+    if (!grp.visible) return;
+    const pulse = 0.92 + Math.sin(tSec * 4.5) * 0.08;
+    outerMat.opacity = k * 0.26 * pulse;
+    innerMat.opacity = k * 0.34 * pulse;
+    haloMat.opacity = k * 0.62 * pulse;
+    outerShaft.scale.set(0.92 + k * 0.22 * pulse, 1, 0.92 + k * 0.22 * pulse);
+    groundHalo.scale.setScalar(0.85 + k * 0.45 * pulse);
+
+    particles.forEach((pt, idx) => {
+      const cyc = (tSec * pt.speed * 0.65 + pt.phase) % 1.0;
+      const a = pt.ang + tSec * (idx % 2 === 0 ? 1.1 : -0.85);
+      const r = pt.rad * (0.85 + Math.sin(cyc * Math.PI) * 0.28) * (0.8 + k * 0.35);
+      pt.mesh.position.set(Math.cos(a) * r, 0.25 + cyc * 9.5, Math.sin(a) * r);
+      const sc = (0.4 + Math.sin(cyc * Math.PI) * 1.1) * (0.6 + k * 0.6);
+      pt.mesh.scale.setScalar(sc);
+      pt.mesh.rotation.y = tSec * 3.0 + idx;
+      pt.mat.opacity = Math.sin(cyc * Math.PI) * k * 0.95;
+    });
+  };
+  grp.visible = false;
+  return grp;
+}
+
+function spawnStage2SparkleBurst(x, y, z, colorHex = 0xfde047, count = 12) {
+  const st = miracleActiveMiniState;
+  if (!st || !Array.isArray(st.fxParticles) || typeof worldGroup === 'undefined' || !worldGroup) return;
+  for (let i = 0; i < count; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: (i % 3 === 0) ? 0xffffff : colorHex,
+      transparent: true,
+      opacity: 0.96
+    });
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.085 + (i % 3) * 0.02, 0), mat);
+    m.position.set(x, y, z);
+    worldGroup.add(m);
+    const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+    const spd = 1.6 + Math.random() * 2.8;
+    st.fxParticles.push({
+      mesh: m,
+      mat,
+      vx: Math.cos(ang) * spd,
+      vy: 2.2 + Math.random() * 3.0,
+      vz: Math.sin(ang) * spd,
+      age: 0,
+      life: 0.65 + Math.random() * 0.45
+    });
+  }
+}
+
+function attachStage2LunchToPlayerHands() {
+  window.__ep4PlayerTwoHandCarry = true;
+  if (typeof carriedBlockGroup === 'undefined' || !carriedBlockGroup) return;
+  carriedBlockGroup.visible = true;
+  while (carriedBlockGroup.children.length > 0) {
+    carriedBlockGroup.remove(carriedBlockGroup.children[0]);
+  }
+  const basket = createFiveLoavesTwoFishBasketMesh(0.94);
+  basket.userData.isStage2LunchBasket = true;
+  basket.position.set(0, -0.11, 0.82);
+  carriedBlockGroup.add(basket);
+}
+
+function clearStage2LunchFromPlayerHands() {
+  window.__ep4PlayerTwoHandCarry = false;
+  if (typeof carriedBlockGroup === 'undefined' || !carriedBlockGroup) return;
+  for (let i = carriedBlockGroup.children.length - 1; i >= 0; i--) {
+    const ch = carriedBlockGroup.children[i];
+    if (ch && ch.userData && ch.userData.isStage2LunchBasket) {
+      carriedBlockGroup.remove(ch);
+    }
+  }
+}
+
+function ensureMiracleStage2UI() {
+  let root = document.getElementById('miracle-s2-ui');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'miracle-s2-ui';
+    root.style.zIndex = '42';
+    root.className = 'hidden fixed inset-x-0 bottom-3 sm:bottom-5 flex flex-col items-center pointer-events-none px-3 select-none';
+    root.innerHTML = `
+      <div id="ms2-cinema-panel" class="pointer-events-auto w-full max-w-xl bg-slate-900/90 backdrop-blur-md border-2 border-amber-300 rounded-2xl p-3 sm:p-4 shadow-2xl text-white">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span id="ms2-speaker" class="font-jua text-sm sm:text-base text-yellow-300">✨ 예수님</span>
+          <span id="ms2-step" class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-jua text-[11px] sm:text-xs">축사 기도</span>
+        </div>
+        <p id="ms2-text" class="text-xs sm:text-sm font-bold leading-relaxed text-amber-50 min-h-[2.4rem]"></p>
+        <div id="ms2-btn-wrap" class="mt-2.5 flex flex-wrap justify-end gap-2">
+          <button id="ms2-amen-btn" type="button"
+            class="hidden mc-btn w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:brightness-105 text-slate-950 font-jua text-sm sm:text-base shadow-lg border-2 border-white animate-pulse">
+            🙏 예수님과 함께 "아멘!"
+          </button>
+          <button id="ms2-next-btn" type="button"
+            class="hidden mc-btn px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-xs sm:text-sm shadow-lg border-2 border-emerald-200">
+            다음 ▶
+          </button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(root);
+
+    const amenBtn = root.querySelector('#ms2-amen-btn');
+    if (amenBtn) {
+      amenBtn.addEventListener('click', (e) => {
+        if (e) e.preventDefault();
+        if (typeof window.triggerMiracleStage2Amen === 'function') {
+          window.triggerMiracleStage2Amen();
+        }
+      });
+    }
+    const nextBtn = root.querySelector('#ms2-next-btn');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', (e) => {
+        if (e) e.preventDefault();
+        if (typeof window.advanceMiracleStage2Cinema === 'function') {
+          window.advanceMiracleStage2Cinema();
+        }
+      });
+    }
+  }
+
+  if (!_miracleS2KeyBound) {
+    _miracleS2KeyBound = true;
+    window.addEventListener('keydown', (e) => {
+      if (typeof window.isMissionGuideBubbleBlockingAction === 'function' && window.isMissionGuideBubbleBlockingAction()) return;
+      if (miracleSubMode !== 'main2_loaves' || !miracleActiveMiniState || !isPlaying) return;
+      if ((e.code !== 'Space' && e.code !== 'Enter') || e.repeat) return;
+      const st = miracleActiveMiniState;
+      if (st.phase === 'prayer_cutscene' && st.prayerSubPhase === 'pray_wait_amen') {
+        e.preventDefault();
+        if (typeof window.triggerMiracleStage2Amen === 'function') window.triggerMiracleStage2Amen();
+      } else {
+        const nextBtn = document.getElementById('ms2-next-btn');
+        if (nextBtn && !nextBtn.classList.contains('hidden')) {
+          e.preventDefault();
+          if (typeof window.advanceMiracleStage2Cinema === 'function') window.advanceMiracleStage2Cinema();
+        }
+      }
+    });
+  }
+  return root;
+}
+
+function syncMiracleStage2UI() {
+  const root = ensureMiracleStage2UI();
+  const st = miracleActiveMiniState;
+  const showUi = Boolean(
+    miracleSubMode === 'main2_loaves' &&
+    st &&
+    (st.phase === 'prayer_cutscene' || st.phase === 'group_eating_cutscene' || st.phase === 'complete_showcase')
+  );
+  root.classList.toggle('hidden', !showUi);
+  if (!showUi) {
+    if (st) st._lastCinemaLineKey = '';
+    if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') {
+      window.MiracleAnimaleseTyper.stop();
+    }
+    return;
+  }
+
+  const spkEl = root.querySelector('#ms2-speaker');
+  const stepEl = root.querySelector('#ms2-step');
+  const txtEl = root.querySelector('#ms2-text');
+  const amenBtn = root.querySelector('#ms2-amen-btn');
+  const nextBtn = root.querySelector('#ms2-next-btn');
+
+  let speaker = '✨ 예수님';
+  let stepTag = '오병이어';
+  let bodyText = '';
+  let showAmen = false;
+  let showNext = false;
+  let nextLabel = '다음 ▶';
+  let lineKey = '';
+  let voiceKey = '';
+  let speakerKind = 'narrator';
+
+  if (st.phase === 'prayer_cutscene') {
+    if (st.prayerSubPhase === 'offer') {
+      speaker = '👦 도시락 소년과 친구';
+      stepTag = '감사히 드림';
+      bodyText = '"예수님, 제 보리떡 다섯 개와 물고기 두 마리 도시락이에요! 모두에게 나누어 주세요."';
+      lineKey = 'prayer_offer';
+      voiceKey = 'boy01';
+      speakerKind = 'boy';
+    } else if (st.prayerSubPhase === 'pray_wait_amen') {
+      speaker = '✨ 예수님 (축사 기도)';
+      stepTag = '함께 기도해요!';
+      bodyText = '"하늘에 계신 하나님 아버지, 이 작은 보리떡과 물고기를 주시니 감사합니다. 축복하여 주소서!"';
+      showAmen = true;
+      lineKey = 'prayer_wait_amen';
+      voiceKey = 'jesus01';
+      speakerKind = 'jesus';
+    } else {
+      speaker = '🌟 놀라운 기적!';
+      stepTag = '아멘! 기적의 시작';
+      bodyText = '"아멘!" 작은 도시락의 보리떡과 물고기가 끝없이 불어나기 시작했어요!';
+      showNext = (st.subTimer >= 1.8);
+      nextLabel = '🍽️ 함께 나누어 먹는 모습 보기 ▶';
+      lineKey = 'prayer_amen_miracle';
+      voiceKey = 'narration01';
+      speakerKind = 'narrator';
+    }
+  } else if (st.phase === 'group_eating_cutscene') {
+    speaker = '📖 복음서 이야기';
+    if ((st.eatingShot || 0) === 0) {
+      stepTag = '떼를 지어 앉은 무리';
+      bodyText = '제자들이 푸른 잔디 위에 떼를 지어 앉은 사람들에게 떡과 물고기를 아낌없이 나누어 주었어요!';
+      lineKey = 'eating_shot_0';
+      voiceKey = 'narration02';
+      speakerKind = 'narrator';
+    } else {
+      stepTag = '모두 배불리 먹었어요!';
+      bodyText = '와아! 오천 명이 넘는 모든 사람이 배불리 먹고도 음식이 넉넉하게 남았어요!';
+      showNext = true;
+      nextLabel = '🧺 남은 조각 12광주리 모으기 ▶';
+      lineKey = 'eating_shot_1';
+      voiceKey = 'narration03';
+      speakerKind = 'narrator';
+    }
+  } else if (st.phase === 'complete_showcase') {
+    speaker = '🎉 열두 광주리 완성!';
+    stepTag = '12 / 12 진열 완료';
+    bodyText = '모두가 배불리 먹고도 남은 조각 열두 광주리가 예수님 앞에 가득 쌓였어요! 할렐루야!';
+    showNext = true;
+    nextLabel = '✨ 기적 마무리하기 ▶';
+    lineKey = 'complete_showcase';
+    voiceKey = 'narration04';
+    speakerKind = 'narrator';
+  }
+
+  if (spkEl) spkEl.textContent = speaker;
+  if (stepEl) stepEl.textContent = stepTag;
+  if (st._lastCinemaLineKey !== lineKey) {
+    st._lastCinemaLineKey = lineKey;
+    playMiracleStage2CinemaLine(txtEl, bodyText, voiceKey, speakerKind);
+  }
+  if (amenBtn) amenBtn.classList.toggle('hidden', !showAmen);
+  if (nextBtn) {
+    nextBtn.classList.toggle('hidden', !showNext);
+    nextBtn.textContent = nextLabel;
+  }
+}
+
+function finishMiracleStage2ToModal() {
+  const st = miracleActiveMiniState;
+  stopMiracleStage2Voice();
+  if (st) {
+    st._lastCinemaLineKey = '';
+    st.cutsceneActive = false;
+    if (st._s2Timer) { clearTimeout(st._s2Timer); st._s2Timer = null; }
+    if (st._s2AutoTimer) { clearTimeout(st._s2AutoTimer); st._s2AutoTimer = null; }
+  }
+  const s2Ui = document.getElementById('miracle-s2-ui');
+  if (s2Ui) s2Ui.classList.add('hidden');
+  clearStage2LunchFromPlayerHands();
+
+  miracleMainStagesCleared[2] = true;
+  unlockMiracleNotebookEntry('mir_loaves', true);
+  saveMiracleNotebookProgress();
+  if (typeof window.recordMiracleMissionCompleted === 'function') {
+    window.recordMiracleMissionCompleted('main_2', { deferPopup: true });
+  }
+  openStageClearModal(2);
+}
+
+window.triggerMiracleStage2Amen = function () {
+  const st = miracleActiveMiniState;
+  if (miracleSubMode !== 'main2_loaves' || !st || st.phase !== 'prayer_cutscene' || st.prayerSubPhase !== 'pray_wait_amen') return;
+  st.prayerSubPhase = 'amen_miracle';
+  st.subTimer = 0;
+  playSfx('clear');
+
+  if (st.jesusLunchBasket && st.jesusLunchBasket.userData && st.jesusLunchBasket.userData.glowGroup) {
+    st.jesusLunchBasket.userData.glowGroup.visible = true;
+  }
+  const jY = getMiracleGroundHeight(0, -24, 2);
+  spawnStage2SparkleBurst(0, jY + 2.35, -23.5, 0xfde047, 22);
+  spawnStage2SparkleBurst(-1.2, jY + 1.4, -22.8, 0xffffff, 12);
+  spawnStage2SparkleBurst( 1.2, jY + 1.4, -22.8, 0xffffff, 12);
+
+  if (Array.isArray(st.miraclePreviewBaskets)) {
+    st.miraclePreviewBaskets.forEach((mb, idx) => {
+      mb.mesh.visible = true;
+      mb.popTimer = 0.001 + idx * 0.08;
+    });
+  }
+
+  syncMiracleStage2UI();
+};
+
+window.advanceMiracleStage2Cinema = function () {
+  const st = miracleActiveMiniState;
+  if (miracleSubMode !== 'main2_loaves' || !st) return;
+  if (st.phase === 'prayer_cutscene' && st.prayerSubPhase === 'amen_miracle') {
+    startMiracleStage2EatingCutscene();
+  } else if (st.phase === 'group_eating_cutscene') {
+    startMiracleStage2GatherBaskets();
+  } else if (st.phase === 'complete_showcase') {
+    finishMiracleStage2ToModal();
+  }
+};
+
+function startMiracleStage2PrayerCutscene() {
+  const st = miracleActiveMiniState;
+  if (!st) return;
+  stopMiracleStage2Voice();
+  clearStage2LunchFromPlayerHands();
+
+  st.phase = 'prayer_cutscene';
+  st.prayerSubPhase = 'offer';
+  st.phaseTimer = 0;
+  st.subTimer = 0;
+  st.cutsceneActive = true;
+  st._camSnapNext = true;
+  st._lastCinemaLineKey = '';
+
+  if (st.jesusLabel) st.jesusLabel.style.opacity = '0';
+  if (typeof setInGameHudControlsVisible === 'function') setInGameHudControlsVisible(false);
+  if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) guideArrowGroup.visible = false;
+
+  // 플레이어와 동행 소년을 예수님 앞 좌·우에 나란히 배치해 예수님을 공손히 바라보도록 연출
+  const pX = -1.05, pZ = -21.2;
+  const pY = sampleStage2SurfaceY(pX, pZ, st.hillMesh);
+  playerPos.set(pX, pY, pZ);
+  lastGroundedY = pY;
+  playerVelY = 0;
+  isGrounded = true;
+  playerFacing = Math.atan2(0 - pX, -24 - pZ);
+  if (typeof playerGroup !== 'undefined' && playerGroup) {
+    playerGroup.position.copy(playerPos);
+    playerGroup.rotation.set(0, playerFacing, 0);
+  }
+
+  if (st.boyCompanion && st.boyCompanion.mesh) {
+    const bX = 0.95, bZ = -21.35;
+    const bY = sampleStage2SurfaceY(bX, bZ, st.hillMesh);
+    st.boyCompanion.active = true;
+    st.boyCompanion.mesh.visible = true;
+    if (st.boyCompanion.basketGroup) st.boyCompanion.basketGroup.visible = false;
+    st.boyCompanion.mesh.position.set(bX, bY, bZ);
+    setStage2FlatYaw(st.boyCompanion.mesh, 0, -24);
+  }
+
+  if (st.jesusLunchBasket) {
+    st.jesusLunchBasket.visible = true;
+    if (st.jesusLunchBasket.userData && st.jesusLunchBasket.userData.glowGroup) {
+      st.jesusLunchBasket.userData.glowGroup.visible = false;
+    }
+  }
+  if (st.blessingBeam) {
+    st.blessingBeam.visible = true;
+  }
+
+  syncMiracleStage2UI();
+  if (typeof updateStageHUD === 'function') updateStageHUD();
+  if (typeof updateMiracleNotebookHudBadge === 'function') updateMiracleNotebookHudBadge();
+}
+
+function arrangeStage2CrowdIntoEatingGroups() {
+  const st = miracleActiveMiniState;
+  if (!st) return;
+
+  if (Array.isArray(st.feastPlatters)) {
+    st.feastPlatters.forEach(fp => {
+      if (fp) {
+        fp.visible = true;
+        if (fp.userData && fp.userData.foodGroup) fp.userData.foodGroup.visible = true;
+      }
+    });
+  }
+
+  // 기존 무리(crowdList) + 함정 어린이(decoy_child) 모두 6개 식사 그룹에 고루 둘러앉히기
+  const seatTargets = [];
+  if (Array.isArray(st.crowdList)) {
+    st.crowdList.forEach(c => seatTargets.push(c));
+  }
+  miracleStageObjects.forEach(dc => {
+    if (dc.kind === 'decoy_child' && dc.mesh) {
+      if (dc.label) dc.label.style.opacity = '0';
+      seatTargets.push({ mesh: dc.mesh, baseX: dc.pos.x, baseZ: dc.pos.z, phase: Math.random() * 6.28, _isDecoy: true });
+    }
+  });
+
+  const groups = MIRACLE_STAGE2_EAT_GROUPS;
+  const gCount = groups.length;
+  const buckets = Array.from({ length: gCount }, () => []);
+  seatTargets.forEach((c, idx) => {
+    buckets[idx % gCount].push(c);
+  });
+
+  st.seatedCrowdList = [];
+  buckets.forEach((members, gi) => {
+    const g = groups[gi];
+    const mCount = Math.max(1, members.length);
+    members.forEach((c, mi) => {
+      const ang = (mi / mCount) * Math.PI * 2 + gi * 0.35;
+      const sx = g.cx + Math.cos(ang) * g.rad;
+      const sz = g.cz + Math.sin(ang) * g.rad;
+      const sy = sampleStage2SurfaceY(sx, sz, st.hillMesh);
+      const seatY = sy - 0.34;
+
+      c.mesh.visible = true;
+      c.mesh.position.set(sx, seatY, sz);
+      setStage2FlatYaw(c.mesh, g.cx, g.cz);
+
+      const u = c.mesh.userData;
+      if (u) {
+        if (u.lLeg) u.lLeg.rotation.set(-1.35, 0.22, 0.16);
+        if (u.rLeg) u.rLeg.rotation.set(-1.35, -0.22, -0.16);
+        if (u.lKnee) u.lKnee.rotation.x = 1.38;
+        if (u.rKnee) u.rKnee.rotation.x = 1.38;
+        if (u.torsoPivot) u.torsoPivot.rotation.set(0.08, 0, 0);
+
+        const handAnchor = u.rGrip || u.rWrist || u.rArm;
+        if (handAnchor && !u._hasStage2FoodProp) {
+          const piece = createLowPolyMesh(new THREE.DodecahedronGeometry(0.072, 0), (mi % 3 === 0) ? '#d97706' : '#eab056', 0, -0.04, 0.04, false);
+          piece.scale.set(1.15, 0.65, 0.95);
+          piece.userData.isStage2FoodProp = true;
+          handAnchor.add(piece);
+          u._hasStage2FoodProp = true;
+          u._stage2FoodPropMesh = piece;
+        } else if (u._stage2FoodPropMesh) {
+          u._stage2FoodPropMesh.visible = true;
+        }
+      }
+      c.seated = true;
+      c.groupIdx = gi;
+      c.seatY = seatY;
+      st.seatedCrowdList.push(c);
+    });
+  });
+
+  // 동행 소년도 그룹 0 옆 잔디에 기쁘게 둘러앉도록 배치 (제자 이동 경로와 겹치지 않도록 여유 확보)
+  if (st.boyCompanion && st.boyCompanion.mesh) {
+    const bx = 3.55, bz = -16.85;
+    const by = sampleStage2SurfaceY(bx, bz, st.hillMesh);
+    st.boyCompanion.mesh.visible = true;
+    st.boyCompanion.mesh.position.set(bx, by - 0.26, bz);
+    setStage2FlatYaw(st.boyCompanion.mesh, 6.8, -13.5);
+    const bu = st.boyCompanion.boyMesh ? st.boyCompanion.boyMesh.userData : st.boyCompanion.mesh.userData;
+    if (bu) {
+      if (bu.lLeg) bu.lLeg.rotation.set(-1.35, 0.22, 0.16);
+      if (bu.rLeg) bu.rLeg.rotation.set(-1.35, -0.22, -0.16);
+      if (bu.lKnee) bu.lKnee.rotation.x = 1.38;
+      if (bu.rKnee) bu.rKnee.rotation.x = 1.38;
+    }
+  }
+
+  // 제자 2명 바구니 들고 그룹으로 이동 준비
+  if (Array.isArray(st.hillDisciples)) {
+    st.hillDisciples.forEach((d, di) => {
+      const sx = di === 0 ? -2.3 : 2.3;
+      const sz = -24.4;
+      const sy = sampleStage2SurfaceY(sx, sz, st.hillMesh);
+      d.mesh.position.set(sx, sy, sz);
+      d.startX = sx; d.startZ = sz;
+      d.targetX = di === 0 ? -4.8 : 4.8;
+      d.targetZ = -15.2;
+      if (d.carryBasket) d.carryBasket.visible = true;
+    });
+  }
+}
+
+function startMiracleStage2EatingCutscene() {
+  const st = miracleActiveMiniState;
+  if (!st) return;
+  stopMiracleStage2Voice();
+
+  st.phase = 'group_eating_cutscene';
+  st.phaseTimer = 0;
+  st.subTimer = 0;
+  st.eatingShot = 0;
+  st.cutsceneActive = true;
+  st._camSnapNext = true;
+  st._lastCinemaLineKey = '';
+
+  if (st.jesusLunchBasket) st.jesusLunchBasket.visible = false;
+  if (st.blessingBeam) st.blessingBeam.visible = false;
+  if (Array.isArray(st.miraclePreviewBaskets)) {
+    st.miraclePreviewBaskets.forEach(mb => { mb.mesh.visible = false; });
+  }
+
+  arrangeStage2CrowdIntoEatingGroups();
+  playSfx('rescue');
+  syncMiracleStage2UI();
+  if (typeof updateStageHUD === 'function') updateStageHUD();
+  if (typeof updateMiracleNotebookHudBadge === 'function') updateMiracleNotebookHudBadge();
+}
+
+function registerStage2GatherColliders(st) {
+  if (!st || st._gatherCollidersRegistered) return;
+  st._gatherCollidersRegistered = true;
+  st.stage2CrowdColliders = [];
+  if (typeof colliders === 'undefined' || !Array.isArray(colliders)) return;
+  const addBox = (cx, cz, half) => {
+    if (!Number.isFinite(cx) || !Number.isFinite(cz)) return;
+    const box = { minX: cx - half, maxX: cx + half, minZ: cz - half, maxZ: cz + half };
+    colliders.push(box);
+    st.stage2CrowdColliders.push(box);
+  };
+  if (Array.isArray(st.seatedCrowdList)) {
+    st.seatedCrowdList.forEach(c => {
+      if (c && c.mesh) addBox(c.mesh.position.x, c.mesh.position.z, 0.56);
+    });
+  }
+  MIRACLE_STAGE2_EAT_GROUPS.forEach(g => {
+    addBox(g.cx, g.cz, 1.55);
+  });
+  if (st.boyCompanion && st.boyCompanion.mesh) {
+    addBox(st.boyCompanion.mesh.position.x, st.boyCompanion.mesh.position.z, 0.52);
+  }
+  if (st.jesusMesh) {
+    addBox(st.jesusMesh.position.x, st.jesusMesh.position.z, 0.65);
+  }
+  if (Array.isArray(st.hillDisciples)) {
+    st.hillDisciples.forEach(d => {
+      if (d && d.mesh) addBox(d.mesh.position.x, d.mesh.position.z, 0.58);
+    });
+  }
+}
+
+function startMiracleStage2GatherBaskets() {
+  const st = miracleActiveMiniState;
+  if (!st) return;
+  stopMiracleStage2Voice();
+  st._lastCinemaLineKey = '';
+
+  st.phase = 'gather_baskets';
+  st.phaseTimer = 0;
+  st.subTimer = 0;
+  st.cutsceneActive = false;
+
+  const s2Ui = document.getElementById('miracle-s2-ui');
+  if (s2Ui) s2Ui.classList.add('hidden');
+
+  if (Array.isArray(st.feastPlatters)) {
+    st.feastPlatters.forEach(fp => {
+      if (fp && fp.userData && fp.userData.foodGroup) {
+        fp.userData.foodGroup.visible = false;
+      }
+    });
+  }
+  if (Array.isArray(st.seatedCrowdList)) {
+    st.seatedCrowdList.forEach(c => {
+      const u = c && c.mesh && c.mesh.userData;
+      if (u && u._stage2FoodPropMesh) {
+        u._stage2FoodPropMesh.visible = false;
+      }
+    });
+  }
+
+  if (Array.isArray(st.hillDisciples)) {
+    st.hillDisciples.forEach((d, di) => {
+      const sx = di === 0 ? -2.3 : 2.3;
+      const sz = -24.6;
+      const sy = getMiracleGroundHeight(sx, sz, 2);
+      d.mesh.position.set(sx, sy, sz);
+      d.mesh.rotation.y = 0;
+      if (d.carryBasket) d.carryBasket.visible = false;
+    });
+  }
+
+  // 플레이어를 중앙 보행 통로에 깔끔하게 복귀시키고 포즈·카메라 복원
+  const px = 0, pz = -10.5;
+  const py = getMiracleGroundHeight(px, pz, 2);
+  playerPos.set(px, py, pz);
+  lastGroundedY = py;
+  playerVelY = 0;
+  isGrounded = true;
+  playerFacing = 0;
+  cameraYaw = 0;
+  cameraTargetYaw = 0;
+  if (typeof playerLimbs !== 'undefined' && playerLimbs) {
+    if (playerLimbs.lArm) playerLimbs.lArm.rotation.set(0, 0, 0);
+    if (playerLimbs.rArm) playerLimbs.rArm.rotation.set(0, 0, 0);
+    if (playerLimbs.lElbow) playerLimbs.lElbow.rotation.x = 0;
+    if (playerLimbs.rElbow) playerLimbs.rElbow.rotation.x = 0;
+    if (playerLimbs.head) playerLimbs.head.rotation.set(0, 0, 0);
+  }
+  if (typeof setInGameHudControlsVisible === 'function') setInGameHudControlsVisible(true);
+  if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) {
+    const isEffSenior = (typeof isEffectiveSeniorMode === 'function')
+      ? isEffectiveSeniorMode('miracle', currentMode)
+      : (currentMode === 'senior' || currentMode === 'timeattack');
+    guideArrowGroup.visible = !isEffSenior;
+  }
+  if (typeof snapCameraToPlayer === 'function') snapCameraToPlayer();
+
+  registerStage2GatherColliders(st);
+  spawnTwelveLeftoverBaskets(st.reqBaskets);
+  playSfx('switch');
+  if (typeof updateStageHUD === 'function') updateStageHUD();
+  if (typeof updateMiracleNotebookHudBadge === 'function') updateMiracleNotebookHudBadge();
+  showToast('🧺 모두가 배불리 먹었어요! 각 그룹 옆에 남은 조각 12광주리를 모아 예수님 앞에 진열하세요!');
+}
+
+function startMiracleStage2CompleteShowcase() {
+  const st = miracleActiveMiniState;
+  if (!st) return;
+  stopMiracleStage2Voice();
+  st.phase = 'complete_showcase';
+  st.phaseTimer = 0;
+  st.cutsceneActive = true;
+  st._camSnapNext = true;
+  st._lastCinemaLineKey = '';
+
+  if (typeof setInGameHudControlsVisible === 'function') setInGameHudControlsVisible(false);
+  if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) guideArrowGroup.visible = false;
+  if (st.displayLabel) st.displayLabel.style.opacity = '0';
+
+  const jY = sampleStage2SurfaceY(0, -24, st.hillMesh);
+  spawnStage2SparkleBurst(-3.2, jY + 1.0, -22.2, 0xfde047, 16);
+  spawnStage2SparkleBurst( 3.2, jY + 1.0, -22.2, 0xfde047, 16);
+  spawnStage2SparkleBurst( 0.0, jY + 2.2, -23.5, 0xffffff, 14);
+  playSfx('clear');
+
+  syncMiracleStage2UI();
+  if (typeof updateStageHUD === 'function') updateStageHUD();
+  if (typeof updateMiracleNotebookHudBadge === 'function') updateMiracleNotebookHudBadge();
+}
+
+window.applyMiracleStage2Camera = function (cam, aspect) {
+  const st = miracleActiveMiniState;
+  if (miracleSubMode !== 'main2_loaves' || !st || !st.cutsceneActive || !cam) return false;
+
+  const isPortrait = aspect < 1.0;
+  const distScale = isPortrait ? Math.min(1.38, 0.92 + 0.30 / aspect) : 1.0;
+  const jY = getMiracleGroundHeight(0, -24, 2);
+  const t = st.phaseTimer || 0;
+
+  if (!st._s2CamPos) st._s2CamPos = new THREE.Vector3();
+  if (!st._s2CamLook) st._s2CamLook = new THREE.Vector3();
+
+  const desiredPos = new THREE.Vector3();
+  const desiredLook = new THREE.Vector3();
+  let alpha = 0.08;
+
+  if (st.phase === 'prayer_cutscene') {
+    const isAmen = (st.prayerSubPhase === 'amen_miracle');
+    const orb = Math.sin(t * 0.38) * 0.42;
+    const rad = (isAmen ? 5.6 : 4.4) * distScale;
+    const camH = isAmen ? 2.15 : 1.80;
+    desiredPos.set(Math.sin(orb) * rad, jY + camH, -24 + Math.cos(orb) * rad);
+    desiredLook.set(0, jY + (isAmen ? 2.05 : 1.65), -24);
+    alpha = isAmen ? 0.065 : 0.085;
+  } else if (st.phase === 'group_eating_cutscene') {
+    if ((st.eatingShot || 0) === 0) {
+      const g0 = MIRACLE_STAGE2_EAT_GROUPS[0];
+      const g0Y = getMiracleGroundHeight(g0.cx, g0.cz, 2);
+      desiredPos.set(
+        g0.cx - 2.6 * distScale + Math.sin(t * 0.38) * 1.6,
+        g0Y + 2.35 * distScale,
+        g0.cz + 4.4 * distScale
+      );
+      desiredLook.set(g0.cx, g0Y + 0.72, g0.cz);
+      alpha = 0.085;
+    } else {
+      const wt = Math.max(0, t - 3.8);
+      desiredPos.set(
+        Math.sin(wt * 0.24) * 8.5,
+        jY + 7.2 * distScale,
+        3.2 * distScale
+      );
+      desiredLook.set(0, jY - 2.4, -15.5);
+      alpha = 0.045;
+    }
+  } else if (st.phase === 'complete_showcase') {
+    desiredPos.set(
+      Math.sin(t * 0.45) * 2.2,
+      jY + 3.0 * distScale,
+      -15.8 + (distScale - 1.0) * 3.0
+    );
+    desiredLook.set(0, jY + 1.15, -22.8);
+    alpha = 0.08;
+  } else {
+    return false;
+  }
+
+  if (st._camSnapNext) {
+    st._s2CamPos.copy(desiredPos);
+    st._s2CamLook.copy(desiredLook);
+    st._camSnapNext = false;
+  } else {
+    st._s2CamPos.lerp(desiredPos, alpha);
+    st._s2CamLook.lerp(desiredLook, alpha);
+  }
+  cam.position.copy(st._s2CamPos);
+  cam.lookAt(st._s2CamLook);
+  return true;
+};
+
 function buildMiracleMainStage2Loaves() {
   clearWorld();
   resetMiracleBoatRockingTransform();
@@ -4463,10 +5684,35 @@ function buildMiracleMainStage2Loaves() {
     basketsGathered: 0,
     reqBaskets,
     jesusPos: new THREE.Vector3(0, getMiracleGroundHeight(0, -24, 2), -24),
+    jesusMesh: null,
     jesusLabel: null,
+    hillDisciples: [],
+    boyCompanion: null,
+    jesusLunchBasket: null,
+    blessingBeam: null,
+    miraclePreviewBaskets: [],
+    feastPlatters: [],
+    displayedBaskets: [],
+    displayLabel: null,
+    fxParticles: [],
     crowdList: [],
+    seatedCrowdList: [],
+    stage2CrowdColliders: [],
+    _gatherCollidersRegistered: false,
+    hillMesh: null,
+    _lastCinemaLineKey: '',
+    cutsceneActive: false,
+    prayerSubPhase: '',
+    phaseTimer: 0,
+    subTimer: 0,
+    eatingShot: 0,
+    _camSnapNext: false,
     introFlyover: { active: true, timer: 0, duration: 3.4 }
   };
+  stopMiracleStage2Voice();
+  clearStage2LunchFromPlayerHands();
+  const s2UiInit = document.getElementById('miracle-s2-ui');
+  if (s2UiInit) s2UiInit.classList.add('hidden');
   if (typeof setInGameHudControlsVisible === 'function') setInGameHudControlsVisible(false);
 
   currentMapRectBounds = { minX: -32, maxX: 32, minZ: -38, maxZ: 34 };
@@ -4501,6 +5747,8 @@ function buildMiracleMainStage2Loaves() {
       }, 0.78)
     : new THREE.Mesh(new THREE.PlaneGeometry(180, 180, 48, 48), new THREE.MeshLambertMaterial({ color: '#9ec164', flatShading: true }));
   worldGroup.add(hillMesh);
+  hillMesh.updateMatrixWorld(true);
+  miracleActiveMiniState.hillMesh = hillMesh;
 
   if (typeof buildStageDryStoneTerraceWalls === 'function') {
     buildStageDryStoneTerraceWalls(
@@ -4635,12 +5883,79 @@ function buildMiracleMainStage2Loaves() {
     worldGroup.add(cl);
   });
 
-  const jY = getMiracleGroundHeight(0, -24, 2);
+  const jY = sampleStage2SurfaceY(0, -24, hillMesh);
+  miracleActiveMiniState.jesusPos.set(0, jY, -24);
   const jesusMesh = createLowPolyPersonMesh('jesus', 0);
   jesusMesh.position.set(0, jY, -24);
   worldGroup.add(jesusMesh);
+  miracleActiveMiniState.jesusMesh = jesusMesh;
   miracleActiveMiniState.jesusLabel = createWorldLabel('✨ 무리를 불쌍히 여기시는 예수님');
   miracleActiveMiniState.jesusLabel.style.opacity = '0';
+
+  // 언덕 정상 예수님 양옆 제자 2명 (식사 컷신에서 떡 광주리를 들고 무리에게 나눠 주러 이동!)
+  [[-2.3, -24.6], [2.3, -24.6]].forEach(([dx, dz], di) => {
+    const dMesh = createLowPolyPersonMesh('disciple', 20 + di);
+    const dy = sampleStage2SurfaceY(dx, dz, hillMesh);
+    dMesh.position.set(dx, dy, dz);
+    dMesh.rotation.y = 0;
+    const carryBasket = createOverflowingLeftoverBasketMesh(0.72, { withRing: false });
+    carryBasket.position.set(0, 0.92, 0.44);
+    carryBasket.visible = false;
+    dMesh.add(carryBasket);
+    worldGroup.add(dMesh);
+    miracleActiveMiniState.hillDisciples.push({
+      mesh: dMesh,
+      carryBasket,
+      startX: dx,
+      startZ: dz,
+      targetX: di === 0 ? -4.8 : 4.8,
+      targetZ: -15.2
+    });
+  });
+
+  // 축사 컷신용 예수님 손 위의 오병이어 도시락 & 하늘 축복 빛기둥 & 미리 불어나는 광주리 4개
+  const jesusLunchBasket = createFiveLoavesTwoFishBasketMesh(0.96, { withGlow: true });
+  jesusLunchBasket.position.set(0, jY + 2.0, -23.6);
+  jesusLunchBasket.visible = false;
+  worldGroup.add(jesusLunchBasket);
+  miracleActiveMiniState.jesusLunchBasket = jesusLunchBasket;
+
+  const blessingBeam = createHeavenlyBlessingBeamGroup();
+  blessingBeam.position.set(0, jY, -24);
+  worldGroup.add(blessingBeam);
+  miracleActiveMiniState.blessingBeam = blessingBeam;
+
+  [[-1.65, -23.2], [1.65, -23.2], [-2.55, -22.8], [2.55, -22.8]].forEach(([bx, bz]) => {
+    const mb = createOverflowingLeftoverBasketMesh(0.88, { withRing: false });
+    mb.position.set(bx, sampleStage2SurfaceY(bx, bz, hillMesh), bz);
+    mb.visible = false;
+    mb.scale.set(0.01, 0.01, 0.01);
+    worldGroup.add(mb);
+    miracleActiveMiniState.miraclePreviewBaskets.push({ mesh: mb, popTimer: 0 });
+  });
+
+  // 식사 컷신용 6개 돗자리 & 공용 음식 광주리 (초기 숨김 → 그룹 식사 컷신에서 일제히 등장!)
+  MIRACLE_STAGE2_EAT_GROUPS.forEach((g) => {
+    const fp = createGroupFeastPlatterMesh(g.cx, g.cz, hillMesh);
+    const gy = sampleStage2SurfaceY(g.cx, g.cz, hillMesh);
+    fp.position.set(g.cx, gy, g.cz);
+    fp.visible = false;
+    worldGroup.add(fp);
+    miracleActiveMiniState.feastPlatters.push(fp);
+  });
+
+  // 12광주리 수거 진열대 (예수님 앞 양옆 12슬롯, 수거할 때마다 1개씩 팡! 쌓여감)
+  MIRACLE_STAGE2_DISPLAY_SLOTS.forEach(([sx, sz]) => {
+    const db = createOverflowingLeftoverBasketMesh(0.90, { withRing: false });
+    db.position.set(sx, sampleStage2SurfaceY(sx, sz, hillMesh), sz);
+    db.visible = false;
+    db.scale.set(0.01, 0.01, 0.01);
+    worldGroup.add(db);
+    miracleActiveMiniState.displayedBaskets.push({ mesh: db, popTimer: 0 });
+  });
+  const displayLbl = createWorldLabel('🧺 모은 광주리 진열 (0/12)');
+  displayLbl.style.opacity = '0';
+  miracleActiveMiniState.displayLabel = displayLbl;
 
   // 많은 인파(52명)가 언덕에 둘러앉아 말씀을 듣는 장관 연출 (중앙 보행 통로 확보)
   const crowdRows = [
@@ -4659,11 +5974,11 @@ function buildMiracleMainStage2Loaves() {
       const cz = -22 + Math.sin(ang) * (row.rad + jitterR) * 0.86;
       // 예수님 앞 중앙 오르막 통로(폭 약 3m)는 비워 두어 쾌적하게 이동
       if (Math.abs(cx) < 1.9 && cz > -21 && cz < -4) { crowdIdx++; continue; }
-      const cy = getMiracleGroundHeight(cx, cz, 2);
+      const cy = sampleStage2SurfaceY(cx, cz, hillMesh);
       const preset = (crowdIdx % 3 === 0) ? 'woman' : (crowdIdx % 7 === 0 ? 'disciple' : 'villager');
       const pMesh = createLowPolyPersonMesh(preset, crowdIdx);
       pMesh.position.set(cx, cy, cz);
-      pMesh.lookAt(0, cy, -24);
+      setStage2FlatYaw(pMesh, 0, -24);
       worldGroup.add(pMesh);
       miracleActiveMiniState.crowdList.push({ mesh: pMesh, baseX: cx, baseZ: cz, phase: crowdIdx * 0.65 });
       crowdIdx++;
@@ -4685,31 +6000,31 @@ function buildMiracleMainStage2Loaves() {
     boyZ = Number(czCand.toFixed(2));
     break;
   }
-  const boyY = getMiracleGroundHeight(boyX, boyZ, 2);
+  const boyY = sampleStage2SurfaceY(boyX, boyZ, hillMesh);
   const boyGrp = new THREE.Group();
   const boyMesh = createLowPolyPersonMesh('child', 7);
-  const lunchBasketGrp = new THREE.Group();
-  const basketMesh = createLowPolyMesh(new THREE.CylinderGeometry(0.32, 0.25, 0.32, 8), '#d97706', 0, 0.80, 0.40);
-  const bread1 = createLowPolyMesh(new THREE.IcosahedronGeometry(0.11, 0), '#f59e0b', -0.09, 0.98, 0.42, false);
-  const bread2 = createLowPolyMesh(new THREE.IcosahedronGeometry(0.11, 0), '#fbbf24',  0.09, 0.98, 0.38, false);
-  const tinyFish = (typeof createLowPolyFishMesh === 'function')
-    ? createLowPolyFishMesh('#38bdf8', 0.34)
-    : createLowPolyMesh(new THREE.ConeGeometry(0.08, 0.24, 4), '#38bdf8', 0, 1.02, 0.44, false);
-  tinyFish.position.set(0.02, 1.02, 0.44);
-  tinyFish.rotation.y = 0.7;
-  lunchBasketGrp.add(basketMesh, bread1, bread2, tinyFish);
-  lunchBasketGrp.visible = false; // 멀리서 눈에 띄지 않도록 숨김 -> 가까이 다가갈 때 노출!
+  const lunchBasketGrp = createFiveLoavesTwoFishBasketMesh(0.82);
+  lunchBasketGrp.position.set(0, 0.70, 0.36);
+  lunchBasketGrp.visible = false; // 탐색 중에는 숨김 유지 -> 발견 시 소년이 두 손으로 들어 표시!
   boyGrp.add(boyMesh, lunchBasketGrp);
   boyGrp.position.set(boyX, boyY, boyZ);
-  boyGrp.lookAt(0, boyY, -24);
+  setStage2FlatYaw(boyGrp, 0, -24);
   boyGrp.visible = true;
   worldGroup.add(boyGrp);
+
+  miracleActiveMiniState.boyCompanion = {
+    mesh: boyGrp,
+    boyMesh,
+    basketGroup: lunchBasketGrp,
+    active: false
+  };
 
   const boyLbl = createWorldLabel('🍱 보리떡 5개와 물고기 2마리 도시락이 여기 있어요!');
   boyLbl.style.opacity = '0';
   miracleStageObjects.push({
     kind: 'lunch_boy',
     mesh: boyGrp,
+    boyMesh,
     basketGroup: lunchBasketGrp,
     pos: new THREE.Vector3(boyX, boyY + 0.5, boyZ),
     done: false,
@@ -4743,10 +6058,10 @@ function buildMiracleMainStage2Loaves() {
       break;
     }
     placedKids.push({ x: fx, z: fz });
-    const dy = getMiracleGroundHeight(fx, fz, 2);
+    const dy = sampleStage2SurfaceY(fx, fz, hillMesh);
     const dMesh = createLowPolyPersonMesh('child', idx + 12);
     dMesh.position.set(fx, dy, fz);
-    dMesh.lookAt(0, dy, -24);
+    setStage2FlatYaw(dMesh, 0, -24);
     dMesh.visible = true;
     worldGroup.add(dMesh);
 
@@ -4786,33 +6101,71 @@ function buildMiracleMainStage2Loaves() {
 }
 
 function spawnTwelveLeftoverBaskets(count) {
-  for (let i = 0; i < count; i++) {
-    const ang = (i / count) * Math.PI * 2;
-    const rad = 6.5 + (i % 3) * 4.2;
-    const bx = Math.cos(ang) * rad;
-    const bz = -18 + Math.sin(ang) * (rad * 0.75);
-    const by = getMiracleGroundHeight(bx, bz, 2);
+  const st = miracleActiveMiniState;
+  const total = Math.max(1, count || 12);
+  const groups = MIRACLE_STAGE2_EAT_GROUPS;
+  for (let i = 0; i < total; i++) {
+    const g = groups[i % groups.length];
+    const pairIdx = Math.floor(i / groups.length);
+    const baseOutAng = Math.atan2(g.cz - (-24), g.cx);
+    const sideOffset = (pairIdx % 2 === 0 ? -0.78 : 0.78);
+    const ang = baseOutAng + sideOffset;
+    const rad = g.rad + 1.65;
+    let bx = g.cx + Math.cos(ang) * rad;
+    let bz = g.cz + Math.sin(ang) * rad;
+    // 모든 식사 그룹·NPC 콜라이더·중앙 보행 통로·바위 회피 보정 (6패스)
+    const npcAvoidPts = [[3.55, -16.85], [0, -24], [-2.3, -24.6], [2.3, -24.6]];
+    for (let pass = 0; pass < 6; pass++) {
+      for (let gi = 0; gi < groups.length; gi++) {
+        const og = groups[gi];
+        const dx = bx - og.cx;
+        const dz = bz - og.cz;
+        const d = Math.hypot(dx, dz);
+        const minR = og.rad + 1.50;
+        if (d < minR) {
+          const nx = d > 0.01 ? dx / d : Math.cos(ang);
+          const nz = d > 0.01 ? dz / d : Math.sin(ang);
+          bx = og.cx + nx * minR;
+          bz = og.cz + nz * minR;
+        }
+      }
+      for (let ni = 0; ni < npcAvoidPts.length; ni++) {
+        const [npx, npz] = npcAvoidPts[ni];
+        const dx = bx - npx;
+        const dz = bz - npz;
+        const d = Math.hypot(dx, dz);
+        if (d < 1.65) {
+          const nx = d > 0.01 ? dx / d : 1;
+          const nz = d > 0.01 ? dz / d : 0;
+          bx = npx + nx * 1.65;
+          bz = npz + nz * 1.65;
+        }
+      }
+      if (Math.abs(bx) < 2.1 && bz > -22 && bz < -3) bx = (bx >= 0 ? 2.4 : -2.4);
+      if (Math.hypot(bx + 12, bz - 6) < 2.8) { bx += 2.6; bz -= 1.4; }
+      if (Math.hypot(bx - 14, bz + 4) < 3.0) { bx -= 2.6; bz -= 1.2; }
+      bx = Math.max(-25.5, Math.min(25.5, bx));
+      bz = Math.max(-29.0, Math.min(13.5, bz));
+    }
+    bx = Number(bx.toFixed(2));
+    bz = Number(bz.toFixed(2));
+    const by = sampleStage2SurfaceY(bx, bz, st && st.hillMesh);
 
-    const bGrp = new THREE.Group();
-    const basket = createLowPolyMesh(new THREE.CylinderGeometry(0.48, 0.36, 0.45, 8), '#d97706', 0, 0.25, 0);
-    const breadCap = createLowPolyMesh(new THREE.IcosahedronGeometry(0.38, 0), '#fde047', 0, 0.52, 0, false);
-    breadCap.scale.set(1.1, 0.6, 1.1);
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.85, 1.25, 18),
-      new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.06;
-    bGrp.add(basket, breadCap, ring);
+    const bGrp = createOverflowingLeftoverBasketMesh(1.0, { withRing: true });
     bGrp.position.set(bx, by, bz);
+    if (bGrp.userData && bGrp.userData.ringMesh) {
+      alignRingToStage2Slope(bGrp.userData.ringMesh, bx, bz, st && st.hillMesh);
+    }
     worldGroup.add(bGrp);
 
-    const lbl = createWorldLabel(`🧺 남은 떡 광주리 (${i + 1}/${count})`);
+    const lbl = createWorldLabel(`🧺 남은 조각 광주리 (${i + 1}/${total})`);
     lbl.style.opacity = '0';
     miracleStageObjects.push({
       kind: 'leftover_basket',
       mesh: bGrp,
-      pos: new THREE.Vector3(bx, by + 0.4, bz),
+      baseY: by,
+      bobPhase: i * 0.75,
+      pos: new THREE.Vector3(bx, by + 0.5, bz),
       done: false,
       label: lbl
     });
@@ -4824,7 +6177,52 @@ function updateMiracleMainStage2Frame(dt, now) {
     updateMiracleDynamicSun(dt, now);
   }
   const st = miracleActiveMiniState;
+  const tSec = now * 0.001;
   let nextGuidePos = null;
+
+  // 임시 반짝이 파티클 업데이트
+  if (Array.isArray(st.fxParticles) && st.fxParticles.length > 0) {
+    for (let i = st.fxParticles.length - 1; i >= 0; i--) {
+      const p = st.fxParticles[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh);
+        if (p.mesh && p.mesh.geometry && typeof p.mesh.geometry.dispose === 'function') p.mesh.geometry.dispose();
+        if (p.mat && typeof p.mat.dispose === 'function') p.mat.dispose();
+        st.fxParticles.splice(i, 1);
+        continue;
+      }
+      const u = p.age / p.life;
+      p.vy -= 4.2 * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      p.mesh.rotation.y += dt * 5.0;
+      p.mesh.scale.setScalar(Math.max(0.05, 1.0 - u * 0.85));
+      p.mat.opacity = Math.max(0, 1.0 - u);
+    }
+  }
+
+  // 진열 광주리 & 기적 미리보기 광주리 팝인 애니메이션
+  const tickPopList = (list) => {
+    if (!Array.isArray(list)) return;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (!item || !item.popTimer || !item.mesh || !item.mesh.visible) continue;
+      item.popTimer += dt;
+      const u = Math.min(1, item.popTimer / 0.42);
+      const easeOut = 1 - Math.pow(1 - u, 3);
+      const bounce = u < 0.7 ? (easeOut * 1.16) : (1.16 - ((u - 0.7) / 0.3) * 0.16);
+      const s = Math.max(0.05, bounce);
+      item.mesh.scale.set(s, s, s);
+      if (u >= 1) {
+        item.mesh.scale.set(1, 1, 1);
+        item.popTimer = 0;
+      }
+    }
+  };
+  tickPopList(st.miraclePreviewBaskets);
+  tickPopList(st.displayedBaskets);
 
   // 시작 버드뷰 언덕 스윕 인트로 진행 (끝나면 자동으로 캐릭터 기본 시점으로 착륙!)
   if (st.introFlyover && st.introFlyover.active) {
@@ -4843,13 +6241,66 @@ function updateMiracleMainStage2Frame(dt, now) {
     }
   }
 
-  if (st.crowdList) {
+  // 무리 애니메이션 (서서 듣기 / 기도 경청 / 그룹별 착석 식사 / 기쁨의 환호)
+  const isEatingCut = (st.phase === 'group_eating_cutscene');
+  const isSeatedGather = (st.phase === 'gather_baskets' || st.phase === 'complete_showcase');
+  if (isEatingCut || isSeatedGather) {
+    const seatedArr = (Array.isArray(st.seatedCrowdList) && st.seatedCrowdList.length > 0) ? st.seatedCrowdList : st.crowdList;
+    if (seatedArr) {
+      seatedArr.forEach(c => {
+        const u = c.mesh && c.mesh.userData;
+        if (!u) return;
+        if (isEatingCut) {
+          // 떡을 손에 들고 입으로 가져가 먹으며 고개 끄덕이는 자연스러운 식사 모션
+          const eatCycle = Math.sin(now * 0.0042 + c.phase * 1.4);
+          const eatLift = Math.max(0, eatCycle);
+          if (u.rArm) {
+            u.rArm.rotation.x = -0.72 - eatLift * 0.78;
+            u.rArm.rotation.z = -0.18 - eatLift * 0.14;
+          }
+          if (u.rElbow) u.rElbow.rotation.x = -0.58 - eatLift * 0.78;
+          if (u.lArm) {
+            u.lArm.rotation.x = -0.45 + Math.sin(now * 0.0028 + c.phase) * 0.22;
+            u.lArm.rotation.z = 0.20;
+          }
+          if (u.lElbow) u.lElbow.rotation.x = -0.52;
+          if (u.head) {
+            u.head.rotation.x = 0.08 + eatLift * 0.16 + Math.sin(now * 0.011 + c.phase) * 0.06 * eatLift;
+            u.head.rotation.y = Math.sin(now * 0.0020 + c.phase * 1.7) * 0.22;
+          }
+        } else {
+          const cheer = Math.sin(now * 0.0048 + c.phase) * 0.26;
+          if (u.lArm) u.lArm.rotation.x = -0.55 + cheer;
+          if (u.rArm) u.rArm.rotation.x = -0.55 - cheer;
+          if (u.lElbow) u.lElbow.rotation.x = -0.35;
+          if (u.rElbow) u.rElbow.rotation.x = -0.35;
+          if (u.head) {
+            u.head.rotation.x = -0.05;
+            u.head.rotation.y = Math.sin(now * 0.0018 + c.phase) * 0.18;
+          }
+        }
+      });
+    }
+  } else if (st.crowdList) {
+    const isPraying = (st.phase === 'prayer_cutscene' && st.prayerSubPhase === 'pray_wait_amen');
+    const isAmenCheer = (st.phase === 'prayer_cutscene' && st.prayerSubPhase === 'amen_miracle');
     st.crowdList.forEach(c => {
-      const u = c.mesh.userData;
-      if (u && u.lArm && u.rArm) {
+      const u = c.mesh && c.mesh.userData;
+      if (!u || !u.lArm || !u.rArm) return;
+      if (isPraying) {
+        u.lArm.rotation.x = -0.78;
+        u.rArm.rotation.x = -0.78;
+        if (u.head) u.head.rotation.x = 0.28;
+      } else if (isAmenCheer) {
+        const w = Math.sin(now * 0.008 + c.phase) * 0.22;
+        u.lArm.rotation.x = -2.25 + w;
+        u.rArm.rotation.x = -2.25 - w;
+        if (u.head) u.head.rotation.x = -0.15;
+      } else {
         const wave = Math.sin(now * 0.005 + c.phase) * 0.25;
         u.lArm.rotation.x = -0.35 + wave;
         u.rArm.rotation.x = -0.35 - wave;
+        if (u.head) u.head.rotation.x = 0;
       }
     });
   }
@@ -4876,22 +6327,26 @@ function updateMiracleMainStage2Frame(dt, now) {
 
     if (boyObj && !boyObj.done) {
       const d = Math.hypot(playerPos.x - boyObj.pos.x, playerPos.z - boyObj.pos.z);
-      // 아주 가까이(4.2m 이내) 다가갔을 때만 도시락 에셋과 머리 위 태그 함께 노출!
+      // 탐색 중에는 소년의 3D 도시락을 숨기고, 플레이어가 드는 순간(bring_to_jesus)부터 표시!
       if (boyObj.basketGroup) {
-        boyObj.basketGroup.visible = (d < 4.2);
+        boyObj.basketGroup.visible = false;
       }
       updateWorldLabelPos(boyObj.label, boyObj.pos, d < 4.2);
 
       if (d < 2.4) {
         boyObj.done = true;
-        boyObj.mesh.visible = false;
+        // 소년이 도시락을 두 손으로 들고 플레이어 곁을 따라 예수님 앞까지 함께 동행!
+        if (boyObj.basketGroup) boyObj.basketGroup.visible = true;
         boyObj.label.style.opacity = '0';
         miracleStageObjects.forEach(dc => {
           if (dc.kind === 'decoy_child' && dc.label) dc.label.style.opacity = '0';
         });
+        clearStage2LunchFromPlayerHands();
+        if (st.boyCompanion) st.boyCompanion.active = true;
         st.phase = 'bring_to_jesus';
         playSfx('rescue');
-        if (st.jesusLabel) st.jesusLabel.innerHTML = '🍞 예수님께 어린아이의 오병이어 도시락 드리기!';
+        showToast('🍱 도시락을 가진 소년을 찾았어요! 도시락을 든 소년과 함께 언덕 위 예수님께 가세요!');
+        if (st.jesusLabel) st.jesusLabel.innerHTML = '🍞 소년과 함께 예수님께 오병이어 도시락 드리기!';
         updateStageHUD();
       }
     }
@@ -4900,43 +6355,288 @@ function updateMiracleMainStage2Frame(dt, now) {
     const jd = Math.hypot(playerPos.x - st.jesusPos.x, playerPos.z - st.jesusPos.z);
     if (st.jesusLabel) updateWorldLabelPos(st.jesusLabel, st.jesusPos, jd < MIRACLE_STAGE_TAG_DIST);
 
+    // 예수님께서 따뜻하게 환영하며 기다리시는 모션
+    if (st.jesusMesh && typeof window.updateDiscipleSmoothPose === 'function') {
+      window.updateDiscipleSmoothPose(st.jesusMesh, dt, now, 'bless');
+    }
+
+    // 동행 소년이 플레이어 우측 뒤에서 부드럽게 따라 걸어옴!
+    if (st.boyCompanion && st.boyCompanion.active && st.boyCompanion.mesh) {
+      const bm = st.boyCompanion.mesh;
+      const sideAng = playerFacing + Math.PI * 0.72;
+      const tx = playerPos.x + Math.sin(sideAng) * 1.65;
+      const tz = playerPos.z + Math.cos(sideAng) * 1.65;
+      const dx = tx - bm.position.x;
+      const dz = tz - bm.position.z;
+      const dist = Math.hypot(dx, dz);
+      let isMoving = false;
+      let moveSpd = 0;
+      bm.rotation.x = 0;
+      bm.rotation.z = 0;
+      if (dist > 0.35) {
+        moveSpd = Math.min(8.2, Math.max(2.2, dist * 3.4));
+        const step = Math.min(dist, moveSpd * dt);
+        bm.position.x += (dx / dist) * step;
+        bm.position.z += (dz / dist) * step;
+        const desiredYaw = Math.atan2(dx, dz);
+        let diff = desiredYaw - bm.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        bm.rotation.y += diff * Math.min(1, dt * 9.0);
+        isMoving = true;
+      } else {
+        const faceJesusYaw = Math.atan2(0 - bm.position.x, -24 - bm.position.z);
+        let diff = faceJesusYaw - bm.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        bm.rotation.y += diff * Math.min(1, dt * 5.0);
+      }
+      bm.position.y = sampleStage2SurfaceY(bm.position.x, bm.position.z, st.hillMesh);
+      const carryBob = isMoving ? Math.sin(now * 0.011) * 0.04 : Math.sin(now * 0.0025) * 0.015;
+      if (st.boyCompanion.boyMesh && typeof window.applyMiracleNpcLimbAnimation === 'function') {
+        window.applyMiracleNpcLimbAnimation(
+          st.boyCompanion.boyMesh,
+          {
+            speed: moveSpd,
+            isMoving,
+            lArmX: -0.82 + carryBob,
+            rArmX: -0.82 + carryBob,
+            lArmZ: 0.22,
+            rArmZ: -0.22,
+            lElbowX: -0.68,
+            rElbowX: -0.68,
+            lWristX: 0.18,
+            rWristX: 0.18
+          },
+          dt
+        );
+      }
+      if (st.boyCompanion.basketGroup && st.boyCompanion.boyMesh) {
+        st.boyCompanion.basketGroup.visible = true;
+        bm.updateMatrixWorld(true);
+        const bu = st.boyCompanion.boyMesh.userData;
+        const lG = bu && (bu.lGrip || bu.lWrist);
+        const rG = bu && (bu.rGrip || bu.rWrist);
+        if (lG && rG) {
+          lG.getWorldPosition(_s2BoyHandL);
+          rG.getWorldPosition(_s2BoyHandR);
+          _s2BoyHandMid.addVectors(_s2BoyHandL, _s2BoyHandR).multiplyScalar(0.5);
+          bm.worldToLocal(_s2BoyHandMid);
+          st.boyCompanion.basketGroup.position.set(_s2BoyHandMid.x, _s2BoyHandMid.y - 0.05, _s2BoyHandMid.z + 0.11);
+        } else {
+          st.boyCompanion.basketGroup.position.set(0, 0.70 + carryBob * 0.25, 0.38);
+        }
+      }
+    }
+
     if (jd < 3.0) {
-      st.phase = 'gather_baskets';
-      if (st.jesusLabel) st.jesusLabel.style.opacity = '0';
-      spawnTwelveLeftoverBaskets(st.reqBaskets);
-      playSfx('clear');
-      updateStageHUD();
+      startMiracleStage2PrayerCutscene();
+      return;
+    }
+  } else if (st.phase === 'prayer_cutscene') {
+    window.__ep4SkipArmAnimThisFrame = true;
+    st.phaseTimer += dt;
+    st.subTimer += dt;
+
+    if (st.prayerSubPhase === 'offer' && st.subTimer >= 2.8) {
+      st.prayerSubPhase = 'pray_wait_amen';
+      st.subTimer = 0;
+      syncMiracleStage2UI();
+    } else if (st.prayerSubPhase === 'amen_miracle') {
+      if (st.subTimer >= 1.8 && !st._amenNextShown) {
+        st._amenNextShown = true;
+        syncMiracleStage2UI();
+      }
+      if (st.subTimer >= 5.2) {
+        st._amenNextShown = false;
+        startMiracleStage2EatingCutscene();
+        return;
+      }
+    }
+
+    // 예수님 팔 & 고개 축사 기도 애니메이션
+    const ju = st.jesusMesh && st.jesusMesh.userData;
+    const isOffer = (st.prayerSubPhase === 'offer');
+    const isWaitAmen = (st.prayerSubPhase === 'pray_wait_amen');
+    const isAmen = (st.prayerSubPhase === 'amen_miracle');
+    const targetArmX = isOffer ? -1.18 : (isWaitAmen ? -2.28 : -2.42 + Math.sin(tSec * 3.0) * 0.06);
+    const targetElbowX = isOffer ? -0.46 : -0.26;
+    const targetHeadX = isOffer ? 0.08 : -0.42;
+    const targetTorsoP = isOffer ? 0.08 : -0.06;
+    if (ju) {
+      const k = Math.min(1, dt * 4.5);
+      if (ju.lArm) {
+        ju.lArm.rotation.x = THREE.MathUtils.lerp(ju.lArm.rotation.x, targetArmX, k);
+        ju.lArm.rotation.z = THREE.MathUtils.lerp(ju.lArm.rotation.z, 0.22, k);
+      }
+      if (ju.rArm) {
+        ju.rArm.rotation.x = THREE.MathUtils.lerp(ju.rArm.rotation.x, targetArmX, k);
+        ju.rArm.rotation.z = THREE.MathUtils.lerp(ju.rArm.rotation.z, -0.22, k);
+      }
+      if (ju.lElbow) ju.lElbow.rotation.x = THREE.MathUtils.lerp(ju.lElbow.rotation.x, targetElbowX, k);
+      if (ju.rElbow) ju.rElbow.rotation.x = THREE.MathUtils.lerp(ju.rElbow.rotation.x, targetElbowX, k);
+      if (ju.head) {
+        ju.head.rotation.x = THREE.MathUtils.lerp(ju.head.rotation.x, targetHeadX, k);
+        ju.head.rotation.y = THREE.MathUtils.lerp(ju.head.rotation.y, 0, k);
+      }
+      if (ju.torsoPivot) {
+        ju.torsoPivot.rotation.x = THREE.MathUtils.lerp(ju.torsoPivot.rotation.x, targetTorsoP, k);
+      }
+    }
+
+    // 예수님 두 손 사이에 오병이어 도시락 바구니 밀착 배치 + 축복 글로우
+    if (st.jesusLunchBasket && st.jesusMesh) {
+      st.jesusMesh.updateMatrixWorld(true);
+      const lGrip = ju && (ju.lGrip || ju.lWrist || ju.lArm);
+      const rGrip = ju && (ju.rGrip || ju.rWrist || ju.rArm);
+      if (lGrip && rGrip) {
+        const pL = new THREE.Vector3();
+        const pR = new THREE.Vector3();
+        lGrip.getWorldPosition(pL);
+        rGrip.getWorldPosition(pR);
+        st.jesusLunchBasket.position.set(
+          (pL.x + pR.x) * 0.5,
+          (pL.y + pR.y) * 0.5 - 0.04,
+          (pL.z + pR.z) * 0.5 + 0.08
+        );
+      } else {
+        const jY = getMiracleGroundHeight(0, -24, 2);
+        st.jesusLunchBasket.position.set(0, jY + (isOffer ? 1.38 : 2.32), -23.45);
+      }
+      const glowGrp = st.jesusLunchBasket.userData && st.jesusLunchBasket.userData.glowGroup;
+      if (glowGrp && glowGrp.visible && glowGrp.userData) {
+        const gp = 1.0 + Math.sin(tSec * 6.0) * 0.14;
+        if (glowGrp.userData.orb) glowGrp.userData.orb.scale.setScalar(gp);
+        if (Array.isArray(glowGrp.userData.sparkles)) {
+          glowGrp.userData.sparkles.forEach((sp, si) => {
+            const a = sp.ang + tSec * 2.4;
+            sp.mesh.position.set(Math.cos(a) * 0.56, 0.34 + Math.sin(tSec * 4.0 + si) * 0.14, Math.sin(a) * 0.56);
+            sp.mesh.rotation.y = tSec * 4.0 + si;
+          });
+        }
+      }
+    }
+
+    // 하늘 황금 축복 빛기둥
+    if (st.blessingBeam && st.blessingBeam.userData && typeof st.blessingBeam.userData.update === 'function') {
+      const targetIntensity = isOffer ? 0.18 : (isWaitAmen ? 0.42 : 1.0);
+      st._beamIntensity = THREE.MathUtils.lerp(st._beamIntensity || 0, targetIntensity, Math.min(1, dt * 3.2));
+      st.blessingBeam.userData.update(tSec, st._beamIntensity);
+    }
+
+    // 플레이어 & 소년 경건한 기도/기쁨 포즈
+    if (typeof playerLimbs !== 'undefined' && playerLimbs) {
+      if (isAmen) {
+        const wave = Math.sin(tSec * 7.5) * 0.22;
+        if (playerLimbs.lArm) playerLimbs.lArm.rotation.x = -2.28 + wave;
+        if (playerLimbs.rArm) playerLimbs.rArm.rotation.x = -2.28 - wave;
+        if (playerLimbs.head) playerLimbs.head.rotation.x = -0.18;
+      } else {
+        if (playerLimbs.lArm) playerLimbs.lArm.rotation.x = -0.82;
+        if (playerLimbs.rArm) playerLimbs.rArm.rotation.x = -0.82;
+        if (playerLimbs.head) playerLimbs.head.rotation.x = isWaitAmen ? 0.22 : -0.10;
+      }
+    }
+    if (st.boyCompanion && st.boyCompanion.boyMesh && typeof window.updateDiscipleSmoothPose === 'function') {
+      window.updateDiscipleSmoothPose(st.boyCompanion.boyMesh, dt, now, isAmen ? 'celebrate' : 'idle');
+    }
+  } else if (st.phase === 'group_eating_cutscene') {
+    st.phaseTimer += dt;
+    if ((st.eatingShot || 0) === 0 && st.phaseTimer >= 3.8) {
+      st.eatingShot = 1;
+      syncMiracleStage2UI();
+    }
+
+    if (st.jesusMesh && typeof window.updateDiscipleSmoothPose === 'function') {
+      window.updateDiscipleSmoothPose(st.jesusMesh, dt, now, 'bless');
+    }
+
+    // 제자 2명이 바구니를 들고 그룹 0·1 방향으로 나눠 주러 걸어감
+    if (Array.isArray(st.hillDisciples)) {
+      const walkU = Math.min(1, st.phaseTimer / 3.4);
+      const smoothU = walkU * walkU * (3 - 2 * walkU);
+      st.hillDisciples.forEach((d) => {
+        const nx = d.startX + (d.targetX - d.startX) * smoothU;
+        const nz = d.startZ + (d.targetZ - d.startZ) * smoothU;
+        const ny = getMiracleGroundHeight(nx, nz, 2);
+        d.mesh.position.set(nx, ny, nz);
+        d.mesh.rotation.y = Math.atan2(d.targetX - d.startX, d.targetZ - d.startZ);
+        if (typeof window.applyMiracleNpcLimbAnimation === 'function') {
+          window.applyMiracleNpcLimbAnimation(
+            d.mesh,
+            { speed: walkU < 0.98 ? 2.6 : 0, isMoving: walkU < 0.98, lArmX: -0.82, rArmX: -0.82, lElbowX: -0.62, rElbowX: -0.62 },
+            dt
+          );
+        }
+      });
+    }
+
+    // 기쁨의 황금 반짝이 간헐 분출
+    if (!st._lastFeastSparkle || now - st._lastFeastSparkle > 850) {
+      st._lastFeastSparkle = now;
+      const g = MIRACLE_STAGE2_EAT_GROUPS[Math.floor(Math.random() * MIRACLE_STAGE2_EAT_GROUPS.length)];
+      spawnStage2SparkleBurst(g.cx, getMiracleGroundHeight(g.cx, g.cz, 2) + 0.9, g.cz, 0xfde047, 5);
     }
   } else if (st.phase === 'gather_baskets') {
+    if (st.jesusMesh && typeof window.updateDiscipleSmoothPose === 'function') {
+      window.updateDiscipleSmoothPose(st.jesusMesh, dt, now, 'bless');
+    }
+    if (st.displayLabel && st.basketsGathered > 0) {
+      st.displayLabel.innerHTML = `🧺 모은 광주리 진열 (${st.basketsGathered}/${st.reqBaskets})`;
+      updateWorldLabelPos(st.displayLabel, new THREE.Vector3(0, getMiracleGroundHeight(0, -22.2, 2) + 1.2, -22.2), true);
+    }
+
+    let closestDist = Infinity;
     miracleStageObjects.forEach(obj => {
       if (obj.kind !== 'leftover_basket' || obj.done) return;
-      obj.mesh.rotation.y += dt * 1.8;
+      obj.mesh.position.y = obj.baseY + Math.sin(now * 0.0035 + (obj.bobPhase || 0)) * 0.05;
+      if (obj.mesh.userData && obj.mesh.userData.ringMesh) {
+        const rp = 0.95 + Math.sin(now * 0.0045 + (obj.bobPhase || 0)) * 0.08;
+        obj.mesh.userData.ringMesh.scale.set(rp, 1, rp);
+      }
       const d = Math.hypot(playerPos.x - obj.pos.x, playerPos.z - obj.pos.z);
       updateWorldLabelPos(obj.label, obj.pos, d < MIRACLE_STAGE_TAG_DIST);
-      if (!nextGuidePos) nextGuidePos = obj.pos;
+      if (d < closestDist) {
+        closestDist = d;
+        nextGuidePos = obj.pos;
+      }
 
       if (d < 2.3) {
         obj.done = true;
         obj.mesh.visible = false;
         obj.label.style.opacity = '0';
+        const gatheredIdx = st.basketsGathered;
         st.basketsGathered++;
         playSfx('rescue');
+        spawnStage2SparkleBurst(obj.pos.x, obj.pos.y + 0.35, obj.pos.z, 0x4ade80, 10);
+
+        // 예수님 앞 12광주리 진열대에 1개씩 차곡차곡 팡! 나타나게 연출
+        if (Array.isArray(st.displayedBaskets) && st.displayedBaskets[gatheredIdx]) {
+          const slot = st.displayedBaskets[gatheredIdx];
+          slot.mesh.visible = true;
+          slot.popTimer = 0.001;
+          spawnStage2SparkleBurst(slot.mesh.position.x, slot.mesh.position.y + 0.65, slot.mesh.position.z, 0xfde047, 8);
+        }
 
         if (st.basketsGathered >= st.reqBaskets) {
-          miracleMainStagesCleared[2] = true;
-          unlockMiracleNotebookEntry('mir_loaves', true);
-          saveMiracleNotebookProgress();
-          if (typeof window.recordMiracleMissionCompleted === 'function') {
-            window.recordMiracleMissionCompleted('main_2', { deferPopup: true });
-          }
-          openStageClearModal(2);
+          startMiracleStage2CompleteShowcase();
           return;
         } else {
           updateStageHUD();
-          showToast(`🧺 남은 조각 광주리 수거! (${st.basketsGathered}/${st.reqBaskets})`);
+          showToast(`🧺 남은 조각 광주리 수거 & 진열! (${st.basketsGathered}/${st.reqBaskets})`);
         }
       }
     });
+  } else if (st.phase === 'complete_showcase') {
+    window.__ep4SkipArmAnimThisFrame = true;
+    st.phaseTimer += dt;
+    if (st.jesusMesh && typeof window.updateDiscipleSmoothPose === 'function') {
+      window.updateDiscipleSmoothPose(st.jesusMesh, dt, now, 'open_arms');
+    }
+    if (st.phaseTimer >= 3.6) {
+      finishMiracleStage2ToModal();
+      return;
+    }
   }
 
   if (typeof guideArrowGroup !== 'undefined' && guideArrowGroup) {
@@ -4945,7 +6645,8 @@ function updateMiracleMainStage2Frame(dt, now) {
       : (currentMode === 'senior' || currentMode === 'timeattack');
     const dialogOpen = (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active);
     const introActive = Boolean(st.introFlyover && st.introFlyover.active);
-    guideArrowGroup.visible = Boolean(nextGuidePos && !isEffSenior && !dialogOpen && !introActive);
+    const cutsceneActive = Boolean(st.cutsceneActive);
+    guideArrowGroup.visible = Boolean(nextGuidePos && !isEffSenior && !dialogOpen && !introActive && !cutsceneActive);
     if (guideArrowGroup.visible && nextGuidePos) {
       const baseFacing = (window.globalCameraViewMode === 'fps') ? (cameraYaw + Math.PI) : playerFacing;
       guideArrowGroup.rotation.y = Math.atan2(nextGuidePos.x - playerPos.x, nextGuidePos.z - playerPos.z) - baseFacing;
@@ -5826,6 +7527,20 @@ if (!window.__ep4Stage3JumpLockInstalled) {
   const _ep4StagesOrigJumpLock = window.isPlayerJumpLocked;
   window.isPlayerJumpLocked = function () {
     if (typeof _ep4StagesOrigJumpLock === 'function' && _ep4StagesOrigJumpLock()) return true;
+    if (
+      typeof currentEpisode !== 'undefined' &&
+      currentEpisode === 'miracle' &&
+      typeof miracleSubMode !== 'undefined' &&
+      miracleSubMode === 'main2_loaves' &&
+      typeof miracleActiveMiniState !== 'undefined' &&
+      miracleActiveMiniState &&
+      (
+        miracleActiveMiniState.cutsceneActive ||
+        (miracleActiveMiniState.introFlyover && miracleActiveMiniState.introFlyover.active)
+      )
+    ) {
+      return true;
+    }
     if (
       typeof currentEpisode !== 'undefined' &&
       currentEpisode === 'miracle' &&
@@ -8502,6 +10217,8 @@ function clearMiracleStageTimersAndFades() {
     if (miracleActiveMiniState._beachFadeTimer) { clearTimeout(miracleActiveMiniState._beachFadeTimer); miracleActiveMiniState._beachFadeTimer = null; }
     if (miracleActiveMiniState._whiteOutFadeTimer) { clearTimeout(miracleActiveMiniState._whiteOutFadeTimer); miracleActiveMiniState._whiteOutFadeTimer = null; }
     if (miracleActiveMiniState._narrationAutoTimer) { clearTimeout(miracleActiveMiniState._narrationAutoTimer); miracleActiveMiniState._narrationAutoTimer = null; }
+    if (miracleActiveMiniState._s2Timer) { clearTimeout(miracleActiveMiniState._s2Timer); miracleActiveMiniState._s2Timer = null; }
+    if (miracleActiveMiniState._s2AutoTimer) { clearTimeout(miracleActiveMiniState._s2AutoTimer); miracleActiveMiniState._s2AutoTimer = null; }
     miracleActiveMiniState._narrationToken = (miracleActiveMiniState._narrationToken || 0) + 1;
     miracleActiveMiniState._beachTransitioning = false;
   }
@@ -8551,12 +10268,17 @@ REGISTER_EPISODE('miracle', {
     return createMiracleHeroMesh();
   },
   onCloseScreen: function () {
-    stopMiracleStage1TTS();
+    if (typeof stopMiracleStage2Voice === 'function') stopMiracleStage2Voice();
+    else stopMiracleStage1TTS();
     if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
     if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
     clearMiracleStageTimersAndFades();
     if (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI) MiracleGuideUI.suppressedDuringIntro = false;
+    window.__ep4PlayerTwoHandCarry = false;
+    if (typeof clearStage2LunchFromPlayerHands === 'function') clearStage2LunchFromPlayerHands();
     hideAllMiracleCustomUI();
+    const s2UiClose = document.getElementById('miracle-s2-ui');
+    if (s2UiClose) s2UiClose.classList.add('hidden');
     if (typeof window.restoreCoreDirLightDefaults === 'function') window.restoreCoreDirLightDefaults();
     miracleSubMode = 'openworld';
     miracleActiveMiniState = {};
@@ -8566,7 +10288,8 @@ REGISTER_EPISODE('miracle', {
     _isEnteringMiracleStage = false;
   },
   clearState: function () {
-    stopMiracleStage1TTS();
+    if (typeof stopMiracleStage2Voice === 'function') stopMiracleStage2Voice();
+    else stopMiracleStage1TTS();
     if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
     if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
     clearMiracleStageTimersAndFades();
@@ -8574,6 +10297,10 @@ REGISTER_EPISODE('miracle', {
       MiracleGuideUI.suppressedDuringIntro = false;
     }
     hideAllMiracleCustomUI();
+    const s2UiClear = document.getElementById('miracle-s2-ui');
+    if (s2UiClear) s2UiClear.classList.add('hidden');
+    window.__ep4PlayerTwoHandCarry = false;
+    if (typeof clearStage2LunchFromPlayerHands === 'function') clearStage2LunchFromPlayerHands();
     clearMiracleFieldEventObjects();
     miracleSubMode = 'openworld';
     miracleActiveMiniState = {};
@@ -8699,17 +10426,29 @@ REGISTER_EPISODE('miracle', {
         missionText.textContent = '예수님의 부르심을 받고 배와 그물을 뒤로한 채 새로운 여정을 시작해요!';
       }
     } else if (miracleSubMode === 'main2_loaves') {
-      const ms = miracleActiveMiniState;
+      const ms = miracleActiveMiniState || {};
+      const ph2 = ms.phase || 'find_boy';
       badge.textContent = '오병이어 · 스테이지 2';
       countIcon.textContent = '🍞';
-      countText.textContent = ms.phase === 'gather_baskets'
-        ? `광주리 ${ms.basketsGathered}/${ms.reqBaskets}`
-        : (ms.phase === 'bring_to_jesus' ? '예수님께 전달' : '도시락 찾기');
-      missionText.textContent = ms.phase === 'find_boy'
-        ? '많은 인파 속에서 보리떡 5개와 물고기 2마리 도시락을 가진 어린아이를 가까이 다가가 찾아보세요!'
-        : (ms.phase === 'bring_to_jesus'
-          ? '어린아이의 오병이어 도시락을 언덕 위 예수님께 가져다드리세요!'
-          : `모두가 배불리 먹었습니다! 언덕 곳곳에 남은 조각 ${ms.reqBaskets}광주리를 모두 거두세요!`);
+      if (ph2 === 'find_boy') {
+        countText.textContent = '도시락 찾기';
+        missionText.textContent = '많은 인파 속에서 보리떡 5개와 물고기 2마리 도시락을 가진 어린아이를 찾아보세요!';
+      } else if (ph2 === 'bring_to_jesus') {
+        countText.textContent = '예수님께 전달';
+        missionText.textContent = '오병이어 도시락을 두 손으로 든 소년과 함께 언덕 위 예수님께 가세요!';
+      } else if (ph2 === 'prayer_cutscene') {
+        countText.textContent = '예수님의 축사 기도';
+        missionText.textContent = '예수님께서 오병이어 도시락을 하늘로 높이 들고 감사 기도하고 계세요!';
+      } else if (ph2 === 'group_eating_cutscene') {
+        countText.textContent = '함께 나누는 잔치';
+        missionText.textContent = '사람들이 푸른 잔디 위에 떼를 지어 앉아 떡과 물고기를 맛있게 나누어 먹고 있어요!';
+      } else if (ph2 === 'complete_showcase') {
+        countText.textContent = `광주리 ${ms.reqBaskets || 12}/${ms.reqBaskets || 12}`;
+        missionText.textContent = '와아! 남은 조각 열두 광주리가 예수님 앞에 가득 쌓였어요!';
+      } else {
+        countText.textContent = `광주리 ${ms.basketsGathered || 0}/${ms.reqBaskets || 12}`;
+        missionText.textContent = '모두가 배불리 먹었어요! 식사 그룹 옆에 남은 조각 12광주리를 모아 예수님 앞에 진열하세요!';
+      }
     } else if (miracleSubMode === 'main3_cross') {
       const ms = miracleActiveMiniState;
       badge.textContent = '십자가의 길 · 스테이지 3';
@@ -8752,6 +10491,10 @@ REGISTER_EPISODE('miracle', {
     if (timerBox) timerBox.classList.add('hidden');
     const s1Ui = document.getElementById('miracle-s1-ui');
     if (s1Ui) s1Ui.classList.add('hidden');
+    const s2UiNext = document.getElementById('miracle-s2-ui');
+    if (s2UiNext) s2UiNext.classList.add('hidden');
+    window.__ep4PlayerTwoHandCarry = false;
+    if (typeof clearStage2LunchFromPlayerHands === 'function') clearStage2LunchFromPlayerHands();
     const wf = document.getElementById('white-fade');
     if (wf) wf.style.opacity = '0';
     buildMiracleOpenWorld(true);

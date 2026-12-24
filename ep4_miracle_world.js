@@ -8780,28 +8780,15 @@ function startMiracleFieldEvent(evSpot) {
     miracleWorldMissionObjects.push(targetObj);
     miracleActiveFieldEvent.targetZone = targetObj;
 
-    // [어린이 축복 미션] 예수님 주변 360° 다중 동심원 순찰 제자단 (12~16명 · 레벨별 밀집도 차별화)
+    // [어린이 축복 미션] 예수님 주변 동심원 순찰 제자단 (전 레벨 유치 기준 12명 2겹 통일)
     if (evSpot.id === 'ev_children') {
-      const modeNow = (typeof currentMode !== 'undefined') ? currentMode : 'junior';
-      const isKinder = (modeNow === 'kinder');
-      const isSenior = (modeNow === 'senior' || modeNow === 'timeattack');
-      const ringConfigs = isKinder
-        ? [
-            { r: 6.2, count: 5, dir:  1, omega: 0.34, wobbleAmp: 0.45 },
-            { r: 12.2, count: 7, dir: -1, omega: 0.30, wobbleAmp: 0.65 }
-          ]
-        : isSenior
-          ? [
-              { r: 5.2, count: 5, dir:  1, omega: 0.60, wobbleAmp: 0.45 },
-              { r: 9.4, count: 6, dir: -1, omega: 0.56, wobbleAmp: 0.60 },
-              { r: 13.6, count: 5, dir:  1, omega: 0.52, wobbleAmp: 0.75 }
-            ]
-          : [
-              { r: 5.8, count: 6, dir:  1, omega: 0.46, wobbleAmp: 0.50 },
-              { r: 11.2, count: 8, dir: -1, omega: 0.42, wobbleAmp: 0.70 }
-            ];
-      const bRad = isKinder ? 1.85 : (isSenior ? 2.25 : 2.10);
-      const pushDist = isKinder ? 5.5 : (isSenior ? 9.5 : 7.5);
+      const modeNow = 'kinder';
+      const ringConfigs = [
+        { r: 6.2, count: 5, dir:  1, omega: 0.34, wobbleAmp: 0.45 },
+        { r: 12.2, count: 7, dir: -1, omega: 0.30, wobbleAmp: 0.65 }
+      ];
+      const bRad = 1.85;
+      const pushDist = 5.5;
       const namedPresets = ['peter', 'james', 'john'];
       const blockers = [];
       let globalIdx = 0;
@@ -15024,8 +15011,8 @@ function updateMiracleFieldEventFrame(dt, now) {
           const baseAwayAng = (curDistJ > 0.1)
             ? Math.atan2(playerPos.x - gx, playerPos.z - gz)
             : Math.atan2(playerPos.x - bx, playerPos.z - bz);
-          const minOuter = (cs.modeNow === 'kinder' ? 14.5 : (cs.modeNow === 'junior' ? 14.8 : 16.5));
-          const targetDistJ = Math.max(curDistJ + (cs.pushDist || 7.5), minOuter);
+          const minOuter = 14.5;
+          const targetDistJ = Math.max(curDistJ + (cs.pushDist || 5.5), minOuter);
 
           let pushPt = null;
           const angOffs = [0, 0.45, -0.45, 0.90, -0.90];

@@ -5923,7 +5923,7 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
   if (!u._smoothPose) {
     u._smoothPose = {
       lLegX: 0, rLegX: 0, lKneeX: 0, rKneeX: 0, lAnkleX: 0, rAnkleX: 0,
-      lArmX: 0, rArmX: 0, lArmZ: 0, rArmZ: 0,
+      lArmX: 0, rArmX: 0, lArmY: 0, rArmY: 0, lArmZ: 0, rArmZ: 0,
       lElbowX: 0, rElbowX: 0, lWristX: 0, rWristX: 0,
       torsoPitch: 0, torsoYaw: 0, torsoRoll: 0,
       headX: 0, headY: 0,
@@ -5934,7 +5934,7 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
   const p = u._smoothPose;
 
   let tlLegX = 0, trLegX = 0, tlKneeX = 0, trKneeX = 0, tlAnkleX = 0, trAnkleX = 0;
-  let tlArmX = 0, trArmX = 0, tlArmZ = 0, trArmZ = 0;
+  let tlArmX = 0, trArmX = 0, tlArmY = 0, trArmY = 0, tlArmZ = 0, trArmZ = 0;
   let tlElbowX = -0.10, trElbowX = -0.10, tlWristX = 0, trWristX = 0;
   let tTorsoPitch = 0, tTorsoYaw = 0, tTorsoRoll = 0;
   let tHeadX = 0, tHeadY = 0;
@@ -6157,6 +6157,24 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
     tHeadY = (opts.headYaw !== undefined) ? opts.headYaw : (Math.sin(tSec * 1.1) * 0.12);
     tBodyY = gentle * 0.015;
     dampRate = 7.5;
+  } else if (mode === 'open_arms') {
+    // 두 발을 지면에 차분히 고정하고 양팔을 좌우로 활짝 벌려 환영·축복하는 온화한 포즈 (점프 0)
+    const sway = Math.sin(tSec * 1.9 + phaseOff);
+    tlArmX = -0.18 + sway * 0.04;
+    trArmX = -0.18 + sway * 0.04;
+    tlArmY =  0.24 + sway * 0.03;
+    trArmY = -0.24 - sway * 0.03;
+    tlArmZ = -1.16 + sway * 0.05;
+    trArmZ =  1.16 - sway * 0.05;
+    tlElbowX = -0.16;
+    trElbowX = -0.16;
+    tlWristX = -0.12;
+    trWristX = -0.12;
+    tTorsoPitch = -0.04;
+    tHeadX = 0.04 + sway * 0.03;
+    tHeadY = (opts.headYaw !== undefined) ? opts.headYaw : (Math.sin(tSec * 0.9 + phaseOff) * 0.14);
+    tBodyY = 0;
+    dampRate = 7.0;
   } else {
     // idle: 잔잔한 호흡과 자연스러운 시선
     const br = Math.sin(tSec * 2.1 + phaseOff);
@@ -6181,6 +6199,8 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
   p.rAnkleX    = THREE.MathUtils.damp(p.rAnkleX,    trAnkleX,    dampRate, safeDt);
   p.lArmX      = THREE.MathUtils.damp(p.lArmX,      tlArmX,      dampRate, safeDt);
   p.rArmX      = THREE.MathUtils.damp(p.rArmX,      trArmX,      dampRate, safeDt);
+  p.lArmY      = THREE.MathUtils.damp(p.lArmY || 0,   tlArmY,      dampRate, safeDt);
+  p.rArmY      = THREE.MathUtils.damp(p.rArmY || 0,   trArmY,      dampRate, safeDt);
   p.lArmZ      = THREE.MathUtils.damp(p.lArmZ,      tlArmZ,      dampRate, safeDt);
   p.rArmZ      = THREE.MathUtils.damp(p.rArmZ,      trArmZ,      dampRate, safeDt);
   p.lElbowX    = THREE.MathUtils.damp(p.lElbowX,    tlElbowX,    dampRate, safeDt);
@@ -6204,8 +6224,8 @@ window.updateDiscipleSmoothPose = function (mesh, dt, now, mode = 'idle', opts =
     if (u.rKnee) u.rKnee.rotation.x = p.rKneeX;
     if (u.lAnkle) u.lAnkle.rotation.x = p.lAnkleX;
     if (u.rAnkle) u.rAnkle.rotation.x = p.rAnkleX;
-  if (u.lArm) { u.lArm.rotation.x = p.lArmX; u.lArm.rotation.z = p.lArmZ; }
-  if (u.rArm) { u.rArm.rotation.x = p.rArmX; u.rArm.rotation.z = p.rArmZ; }
+  if (u.lArm) { u.lArm.rotation.x = p.lArmX; u.lArm.rotation.y = p.lArmY; u.lArm.rotation.z = p.lArmZ; }
+  if (u.rArm) { u.rArm.rotation.x = p.rArmX; u.rArm.rotation.y = p.rArmY; u.rArm.rotation.z = p.rArmZ; }
   if (u.lElbow) u.lElbow.rotation.x = p.lElbowX;
   if (u.rElbow) u.rElbow.rotation.x = p.rElbowX;
   if (u.lWrist) u.lWrist.rotation.x = p.lWristX;

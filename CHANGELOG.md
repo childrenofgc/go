@@ -11,8 +11,8 @@
 | `1.2.3` | **Patch (수 버전)** | 오디오·카메라·UI 미세 보정, 용어 정비, 버그 수정 및 폴리싱 |
 
 > **버전 업데이트 시 동기화 체크리스트**
-> 1. `index.html`: `window.GAME_VERSION`, `window.GAME_BUILD_DATE`, 14개 `<script src="...?v=X.Y.Z">` (`game_catalog.js`·`ep1_noah_hidden.js`·`ep4_mp_village.js` 포함), `verifyScriptBuildConsistency()`의 `EXPECTED`
-> 2. 전체 14개 JS 파일 상단: `window.__GAME_BUILD_VERSIONS__.<key> = 'X.Y.Z';`
+> 1. `index.html`: `window.GAME_VERSION`, `window.GAME_BUILD_DATE`, 15개 `<script src="...?v=X.Y.Z">` (`game_catalog.js`·`ep1_noah_hidden.js`·`ep2_exodus_hidden.js`·`ep4_mp_village.js` 포함), `verifyScriptBuildConsistency()`의 `EXPECTED`
+> 2. 전체 15개 JS 파일 상단: `window.__GAME_BUILD_VERSIONS__.<key> = 'X.Y.Z';`
 > 3. `admin.html`: `<script src="game_catalog.js?v=X.Y.Z">`, `ADMIN_GAME_VERSION` 및 버전 배지 (`#admin-version-badge`, `#admin-login-version-badge`)
 > 4. `index.html` 내 `#changelog-modal` 및 본 `CHANGELOG.md` 릴리즈 노트 추가
 
@@ -20,14 +20,17 @@
 
 ## 🚀 최신 업데이트 (v1.0.0)
 
-### [v1.0.0] - 2026-12-05 (`정식 출시`)
+### [v1.0.0] - 2026-12-24 (`정식 출시`)
+- **🔥 에피소드 2 숨겨진 스테이지 「모세, 부르심을 받다」 및 전용 BGM 5곡 이식 (`ep2_exodus_hidden.js`, `core.js`, `index.html`, `assets/music/exodus_hidden_*.mp3/.ogg`)**:
+  - PART 1(나일강·갈대상자·미리암 은신/숙이기 버튼·공주 발견 컷신), PART 2(이집트 왕궁·2층 발코니·1/2층 외벽 벽화 분리·솔리드 그림자극·밤 탈출 기둥/수풀 엄폐·경비병 17명 시야 차폐), PART 3(미디안 광야 40년·양 인도·불타는 떨기나무·신발 벗기 엔딩) 전 구간을 `v1.0.0`에 통합했습니다.
+  - 에피소드 2 메인 멜로디(`EXODUS_EPIC_MELODY`) 기반 상황별 변주 배경음악 5곡(나일강 자장가·왕궁 낮·야간 추격·미디안 광야·불타는 떨기나무, MP3/OGG 총 10파일)과 크로스페이드·음성 덕킹·거리 페이드아웃·Web Audio 자동 폴백을 연동했습니다.
 - **🎮 에피소드 4 미션 · 미니게임 6종 전면 개편 및 편의성·연출 이식 (`core.js`, `ep4_miracle_assets.js`, `ep4_miracle_base.js`, `ep4_miracle_stages.js`, `ep4_miracle_world.js`, `ep4_mp_village.js`)**:
   - **반석 위의 집(`par_builder`)**: 서쪽 갈릴리 바닷가 언덕 반석과 해변 모래 터로 무대를 옮기고, 4단계 도구 건축(망치질 → 톱질 → 못질 → 미장)·단계별 빛기둥 화음 효과음·깊은 암석 기단 평탄화·바다 쪽 정면 주택·양쪽 집이 모두 보이는 강풍 폭풍 컷신·미션 완료 후 반석 집과 모래 집 잔해 영구 보존(충돌체 포함)을 적용했습니다.
   - **호산나 예루살렘 입성(`ev_palm`)**: 나귀 위에 앉아 계신 예수님 자세와 다리 가림 정비를 적용하고, 박자에 맞춰 앞으로 나아가는 리듬 진행 방식(미스 시 초기화 없음)·종려가지/겉옷 길 연출·콤보 배지를 반영했습니다.
   - **섬김의 다락방(`ev_washfeet`)**: 두 손 수건 이동, 허리 아마포 수건 띠, 발을 향해 물줄기를 붓는 토기 물주전자, 아담한 청동 대야, 두 사람 투샷 카메라, 끊김 없는 단일 긴 수건 문지르기, 신발 벗은 맨발 제자 표현, 의자·대야 간격 및 입장/퇴장 보행을 적용했습니다.
   - **선한 사마리아인(`ev_samaritan`)**: 길가에 누운 환자와 3단계 응급 처치(상처 닦기 → 기름 바르기 → 붕대 감기) 3D 액션, 팔로 등을 감싸 부축해 여관 병상까지 걷는 보행(조이스틱·키를 밀고 놓으며 속도 조절, 과속 시 `"빠르게 걸으면 환자가 힘들어해요!"` 휴식 안내), 여관 4벽 실내 판정 및 병상 안착 전환을 적용했습니다.
   - **열 명의 나병환자(`ev_lepers`)**: 고침 받은 열 사람 가운데 하나님께 감사하러 돌아온 사마리아인을 찾아 예수님께 동행하는 감사 컷신 미션을 적용했습니다.
-  - **어린이들을 축복하시는 예수님(`ev_children`)**: 탁 트인 나무 주변에 난이도별(유치 12명·유년 14명·소년/타임어택 16명) 제자들이 둘러서 순찰하고, 제자 반경 진입 시 부드럽게 밀려나는 패널티와 예수님께 도착했을 때 머리 쓰다듬기 축복 컷신 후 말씀이 이어지도록 개편했습니다.
+  - **어린이들을 축복하시는 예수님(`ev_children`)**: 탁 트인 나무 주변에 전 레벨 유치 난이도 기준(12명 2겹)으로 통일된 제자들이 둘러서 순찰하고, 제자 반경 진입 시 부드럽게 밀려나는 패널티와 예수님께 도착했을 때 머리 쓰다듬기 축복 컷신 후 말씀이 이어지도록 개편했습니다.
   - **기타 개선**: 가나 혼인잔치(`ev_cana`) 난이도별 수량 조정 및 다중 운반 안내, 메인 스테이지 1 그물 붙잡기 체크포인트 재도전·유지 피로 완화, 메인 스테이지 3 넘어짐 PC 키보드 기상 보정, 배포용 아마포 천막 안내 문구 정비를 반영했습니다.
 - **📜 에피소드 4 탐험수첩 「말씀」 10종 가시성·지역 힌트 & 승천 말씀 자동 보정 반영 (`game_catalog.js`, `ep4_miracle_base.js`, `ep4_miracle_world.js`, `ep4_miracle_stages.js`)**:
   - 여리고 여관 앞 `[비유 체험] 선한 사마리아인`(`ev_samaritan`, `wd_luke1037`)의 미완료 발밑 빛 색상이 완료 색상(`0x10b981`)과 같았던 문제를 로즈 레드(`0xf43f5e`)로 분리해 미완료 상태를 명확히 구분할 수 있도록 수정했습니다.
