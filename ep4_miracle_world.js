@@ -4,7 +4,7 @@
 // - 계단으로 건물 2층 등반 후 인접한 옆 건물 옥상·2층으로 점프 이동할 수 있는 근접 마을 배치
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_world = '1.1.0';
+window.__GAME_BUILD_VERSIONS__.ep4_world = '1.1.2';
 
 window.miracleOpenWorldIntroFlyover = {
   active: false,
@@ -5714,6 +5714,82 @@ function detachSamaritanTreatmentProps(ss) {
   ss.treatProps = null;
 }
 
+function updateMiracleSamaritanUIScale() {
+  const vw = Math.max(280, window.innerWidth || document.documentElement.clientWidth || 390);
+  const vh = Math.max(260, window.innerHeight || document.documentElement.clientHeight || 844);
+  const clampVal = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const isLandscape = vw > vh;
+  const isCompactLand = isLandscape && vh <= 560;
+  const isUltraShortLand = isLandscape && vh <= 410;
+  const layout = isUltraShortLand ? 'land-xs' : (isCompactLand ? 'land' : (isLandscape ? 'desk' : 'port'));
+
+  let treatScale;
+  let escortScale;
+  if (isCompactLand) {
+    treatScale = clampVal(Math.min(vw / 700, vh / 430), 0.72, 1.0);
+    escortScale = clampVal(Math.min(vw / 720, vh / 430), 0.72, 0.96);
+  } else if (isLandscape) {
+    treatScale = clampVal(Math.min(vw / 960, vh / 680), 0.84, 1.04);
+    escortScale = clampVal(Math.min(vw / 960, vh / 680), 0.84, 1.0);
+  } else {
+    treatScale = clampVal(Math.min(vw / 410, vh / 760), 0.74, 1.0);
+    escortScale = clampVal(Math.min(vw / 400, vh / 760), 0.76, 1.0);
+  }
+
+  const treatBox = document.getElementById('miracle-samaritan-ui');
+  if (treatBox) {
+    treatBox.style.setProperty('--sam-s', treatScale.toFixed(3));
+    treatBox.dataset.samLayout = layout;
+  }
+  const escortBox = document.getElementById('miracle-samaritan-escort-ui');
+  if (escortBox) {
+    escortBox.style.setProperty('--sam-es', escortScale.toFixed(3));
+    escortBox.dataset.samLayout = layout;
+    const minBottom = isUltraShortLand ? 66 : (isCompactLand ? 70 : (isLandscape ? 76 : 112));
+    let computedBottom = minBottom;
+    const camBar = document.getElementById('cam-bottom-bar');
+    if (camBar && camBar.style.display !== 'none') {
+      const camRect = camBar.getBoundingClientRect();
+      if (camRect && camRect.height > 0 && camRect.top < vh) {
+        const camOccupied = Math.ceil(vh - camRect.top);
+        const gap = isUltraShortLand ? 8 : (isCompactLand ? 10 : 12);
+        computedBottom = Math.max(computedBottom, camOccupied + gap);
+      }
+    }
+    if (!isLandscape) {
+      const joyEl = document.getElementById('joystick-zone');
+      if (joyEl && joyEl.style.display !== 'none') {
+        const joyRect = joyEl.getBoundingClientRect();
+        if (joyRect && joyRect.height > 0 && joyRect.top < vh) {
+          const joyOccupied = Math.ceil(vh - joyRect.top);
+          computedBottom = Math.max(computedBottom, joyOccupied + 8);
+        }
+      }
+    }
+    const maxSafeBottom = Math.max(64, Math.floor(vh * 0.48));
+    computedBottom = Math.min(computedBottom, maxSafeBottom);
+    escortBox.style.setProperty('--sam-escort-bottom', `${computedBottom}px`);
+  }
+}
+window.updateMiracleSamaritanUIScale = updateMiracleSamaritanUIScale;
+
+if (!window.__miracleSamaritanScaleBound) {
+  window.__miracleSamaritanScaleBound = true;
+  const onSamViewportChange = () => {
+    const t = document.getElementById('miracle-samaritan-ui');
+    const e = document.getElementById('miracle-samaritan-escort-ui');
+    if ((t && !t.classList.contains('hidden')) || (e && !e.classList.contains('hidden'))) {
+      updateMiracleSamaritanUIScale();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(updateMiracleSamaritanUIScale);
+    }
+  };
+  window.addEventListener('resize', onSamViewportChange, { passive: true });
+  window.addEventListener('orientationchange', onSamViewportChange, { passive: true });
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+    window.visualViewport.addEventListener('resize', onSamViewportChange, { passive: true });
+  }
+}
+
 function syncMiracleSamaritanEscortUI(fe) {
   const root = document.getElementById('miracle-p1-minigame-root');
   const box = document.getElementById('miracle-samaritan-escort-ui');
@@ -5726,6 +5802,7 @@ function syncMiracleSamaritanEscortUI(fe) {
   }
   if (root) root.classList.remove('hidden');
   box.classList.remove('hidden');
+  updateMiracleSamaritanUIScale();
 
   const meter = Math.min(100, Math.max(0, Math.round(ss.paceMeter || 0)));
   const badge = document.getElementById('miracle-sam-pace-badge');
@@ -5767,6 +5844,7 @@ function syncMiracleSamaritanUI(fe) {
   }
   if (root) root.classList.remove('hidden');
   box.classList.remove('hidden');
+  updateMiracleSamaritanUIScale();
 
   const guideBlocked = isSamaritanGuideBlocking();
   if (guideBlocked && !ss._guideSyncRegistered && typeof window.runAfterMissionGuideBubble === 'function') {

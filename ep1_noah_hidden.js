@@ -6,7 +6,7 @@
 // - 5단계 흐름: 방주 건설 현장 -> 마을 소식 전하기(4유형 6주민) -> 보고 -> 마지막 준비 -> 방주 배경 엔딩
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep1_noah_hidden = '1.1.0';
+window.__GAME_BUILD_VERSIONS__.ep1_noah_hidden = '1.1.2';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.noah = {

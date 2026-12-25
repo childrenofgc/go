@@ -5,7 +5,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.core = '1.1.0';
+window.__GAME_BUILD_VERSIONS__.core = '1.1.2';
 
 function installEp4MattePhongSpecGuard() {
   if (typeof THREE !== 'undefined' && THREE.ShaderChunk && THREE.ShaderChunk.lights_phong_pars_fragment) {
@@ -10797,9 +10797,20 @@ function setupControls() {
       }
       return;
     }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (typeof window.handleExodusHiddenPart1SpaceKey === 'function' && window.handleExodusHiddenPart1SpaceKey(Boolean(e.repeat))) {
+        keys['Space'] = false;
+        if (window.__rawHeldKeys) window.__rawHeldKeys['Space'] = false;
+        return;
+      }
+      keys[e.code] = true;
+      if (window.__rawHeldKeys) window.__rawHeldKeys[e.code] = true;
+      playerJump();
+      return;
+    }
     keys[e.code] = true;
     if (window.__rawHeldKeys) window.__rawHeldKeys[e.code] = true;
-    if (e.code === 'Space') { e.preventDefault(); playerJump(); }
     if (e.code === 'KeyQ') rotateCameraDeg(-15);
     if (e.code === 'KeyE') rotateCameraDeg(15);
   });
@@ -11046,6 +11057,7 @@ function updateEp4LadderClimbing(dt, rawX, rawZ, inputMag, locked) {
 }
 
 function playerJump() {
+  if (typeof window.isExodusHiddenPart1CrouchModeActive === 'function' && window.isExodusHiddenPart1CrouchModeActive()) return;
   if (isAnyOverlayModalBlockingControls()) return;
   if (typeof window.isMissionGuideBubbleBlockingAction === 'function' && window.isMissionGuideBubbleBlockingAction()) return;
   if (!isPlaying || stage2CountdownActive || doveCutscene.active || pillarCutscene.active || seaPartingCutscene.active || sinaiCutscene.active) return;

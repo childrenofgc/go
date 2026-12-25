@@ -4,7 +4,7 @@
 // - 확장된 오픈월드 지형 고도 계산기(넓어진 골고다 언덕 포함) 및 소프트 로우 폴리곤 자연물 팩토리
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_base = '1.1.0';
+window.__GAME_BUILD_VERSIONS__.ep4_base = '1.1.2';
 window.EP4_VOICE_VOLUME = 0.75;
 window.EP4_VOICE_CONFIG = window.EP4_VOICE_CONFIG || {
   mode: 'auto', // 'auto' | 'manifest'
@@ -6440,24 +6440,32 @@ let currentNotebookTab = 'all';
 
 const EP4_OPENING_WATCHED_STORAGE_KEY = 'bible_ep4_opening_video_watched_v1';
 
+function getEp4OpeningWatchedPlayerKey(playerId) {
+  const raw = String(playerId || (typeof explorerName !== 'undefined' ? explorerName : '') || 'guest').trim();
+  return 'bible_ep4_opening_video_watched_v2_' + (raw || 'guest');
+}
+
 function _parseEp4YouTubeId(url) {
   const s = String(url || '').trim();
   const m1 = s.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
   return m1 ? m1[1] : null;
 }
 
-window.getEp4OpeningVideoWatchCount = function () {
+window.getEp4OpeningVideoWatchCount = function (playerId) {
   try {
-    return Math.max(0, parseInt(localStorage.getItem(EP4_OPENING_WATCHED_STORAGE_KEY) || '0', 10) || 0);
+    return Math.max(0, parseInt(localStorage.getItem(getEp4OpeningWatchedPlayerKey(playerId)) || '0', 10) || 0);
   } catch (e) {
     return 0;
   }
 };
 
-window.markEp4OpeningVideoWatched = function () {
+window.markEp4OpeningVideoWatched = function (playerId) {
   try {
-    const prev = window.getEp4OpeningVideoWatchCount();
-    localStorage.setItem(EP4_OPENING_WATCHED_STORAGE_KEY, String(prev + 1));
+    const pKey = getEp4OpeningWatchedPlayerKey(playerId);
+    const prevPlayer = window.getEp4OpeningVideoWatchCount(playerId);
+    localStorage.setItem(pKey, String(prevPlayer + 1));
+    const prevDev = Math.max(0, parseInt(localStorage.getItem(EP4_OPENING_WATCHED_STORAGE_KEY) || '0', 10) || 0);
+    localStorage.setItem(EP4_OPENING_WATCHED_STORAGE_KEY, String(prevDev + 1));
   } catch (e) {}
 };
 
@@ -6465,7 +6473,11 @@ window.markEp4OpeningVideoWatched = function () {
 
 function bindEp4VideoAutoplayFallback(video, playFallbackBtn, skipBtn, labels, finishOnce) {
   const showSkipFallback = () => {
-    if (skipBtn) skipBtn.classList.remove('hidden');
+    if (skipBtn) {
+      skipBtn.classList.remove('hidden');
+      skipBtn.style.display = '';
+      skipBtn.onclick = () => finishOnce(true);
+    }
     if (!playFallbackBtn) return;
     playFallbackBtn.textContent = labels.skipText;
     playFallbackBtn.classList.remove('hidden');
@@ -6557,8 +6569,10 @@ window.playEp4OpeningVideoThen = function (onComplete) {
   };
 
   if (skipBtn) {
+    skipBtn.textContent = '⏭️ 건너뛰기';
     skipBtn.classList.toggle('hidden', !canSkipNow);
-    skipBtn.onclick = () => finishOnce(true);
+    skipBtn.style.display = canSkipNow ? '' : 'none';
+    skipBtn.onclick = canSkipNow ? () => finishOnce(true) : null;
   }
   if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
   
@@ -6704,7 +6718,8 @@ window.playEp4EndingVideoThen = function (onComplete, opts = null) {
   if (skipBtn) {
     skipBtn.textContent = '⏭️ 건너뛰기';
     skipBtn.classList.toggle('hidden', !canSkipNow);
-    skipBtn.onclick = () => finishOnce(true);
+    skipBtn.style.display = canSkipNow ? '' : 'none';
+    skipBtn.onclick = canSkipNow ? () => finishOnce(true) : null;
   }
   if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
   
@@ -7115,12 +7130,12 @@ function ensureMiracleCustomUI() {
 
         <!-- 4) 선한 사마리아인: 3단계 응급 처치 퍼즐 -->
         <div id="miracle-samaritan-ui" class="hidden pointer-events-auto fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-[420px] bg-slate-900/92 border-2 border-rose-300 rounded-2xl p-3.5 text-white shadow-2xl backdrop-blur-sm flex flex-col gap-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-jua text-sm text-rose-300">🏺 선한 사마리아인 응급 처치</span>
+          <div class="sam-header-row flex items-center justify-between gap-2">
+            <span class="sam-header-title font-jua text-sm text-rose-300 truncate">🏺 선한 사마리아인 응급 처치</span>
             <span id="miracle-sam-step" class="px-2.5 py-0.5 rounded-full bg-rose-400 text-slate-950 font-jua text-xs shrink-0">1 / 3단계</span>
           </div>
           <p id="miracle-sam-hint" class="text-[11px] sm:text-xs text-amber-100 text-center leading-snug">길가에 다친 이웃을 순서에 맞게 돌보아 주세요! (1️⃣ 닦기 → 2️⃣ 기름 → 3️⃣ 붕대)</p>
-          <div class="grid grid-cols-3 gap-1.5 text-center font-jua text-[11px]">
+          <div class="sam-chips-row grid grid-cols-3 gap-1.5 text-center font-jua text-[11px]">
             <span id="miracle-sam-chip-0" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-300">1️⃣ 상처 닦기</span>
             <span id="miracle-sam-chip-1" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-300">2️⃣ 기름 바르기</span>
             <span id="miracle-sam-chip-2" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-300">3️⃣ 붕대 감기</span>
@@ -7130,11 +7145,11 @@ function ensureMiracleCustomUI() {
 
         <!-- 4-2) 선한 사마리아인: 부축 보행 속도·페이스 게이지 (비차단 오버레이) -->
         <div id="miracle-samaritan-escort-ui" class="hidden pointer-events-none fixed bottom-24 sm:bottom-8 left-1/2 -translate-x-1/2 w-[88%] max-w-[360px] bg-slate-900/88 border-2 border-emerald-300/85 rounded-2xl px-3.5 py-2.5 text-white shadow-xl backdrop-blur-sm flex flex-col gap-1.5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="sam-escort-header flex items-center justify-between gap-2">
             <span id="miracle-sam-pace-badge" class="font-jua text-xs sm:text-sm text-emerald-300">💚 편안한 부축 속도</span>
             <span id="miracle-sam-pace-pct" class="px-2 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-300/60 text-emerald-100 font-jua text-[11px]">안정</span>
           </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-800 border border-slate-600/80 overflow-hidden relative">
+          <div class="sam-pace-track w-full h-2.5 rounded-full bg-slate-800 border border-slate-600/80 overflow-hidden relative">
             <div class="absolute top-0 bottom-0 w-0.5 bg-amber-200/70" style="left: 65%;"></div>
             <div id="miracle-sam-pace-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-75" style="width: 0%;"></div>
           </div>

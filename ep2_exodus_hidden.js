@@ -7,7 +7,7 @@
 //   * PART 3. 불타는 떨기나무 (출애굽기 3:1~12) — 목자 모세 (양 인도·BGM 페이드아웃·빛과 음성 임재·신발 벗기)
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.1.0';
+window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.1.2';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.exodus = {
@@ -220,10 +220,22 @@ window.exodusHiddenCutsceneActive = false;
     btn.classList.add(accentClass);
   }
 
+  function isExodusHiddenPart1CrouchModeActive() {
+    return Boolean(
+      typeof currentEpisode !== 'undefined' &&
+      currentEpisode === 'exodus_hidden' &&
+      hs &&
+      hs.activePart === 1 &&
+      !window.exodusHiddenCutsceneActive &&
+      (hs.phase === 'p1_find_basket' || hs.phase === 'p1_escort_basket')
+    );
+  }
+  window.isExodusHiddenPart1CrouchModeActive = isExodusHiddenPart1CrouchModeActive;
+
   function toggleExodusHiddenCrouch() {
-    if (!hs || hs.activePart !== 1 || window.exodusHiddenCutsceneActive) return;
-    if (hs.phase !== 'p1_find_basket' && hs.phase !== 'p1_escort_basket') return;
+    if (!isExodusHiddenPart1CrouchModeActive()) return;
     if (typeof isAnyOverlayModalBlockingControls === 'function' && isAnyOverlayModalBlockingControls()) return;
+    if (typeof window.isMissionGuideBubbleBlockingAction === 'function' && window.isMissionGuideBubbleBlockingAction()) return;
     if (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active) return;
     hs.p1Crouching = !hs.p1Crouching;
     playSfx('switch');
@@ -231,33 +243,31 @@ window.exodusHiddenCutsceneActive = false;
     updateExodusHiddenHudUI();
   }
 
+  window.handleExodusHiddenPart1SpaceKey = function (isRepeat = false) {
+    if (!isExodusHiddenPart1CrouchModeActive()) return false;
+    if (!isRepeat) {
+      toggleExodusHiddenCrouch();
+    }
+    return true;
+  };
+
   function ensureExodusCrouchButton() {
     let btn = document.getElementById('exodus-crouch-btn');
     if (!btn) {
       const jumpBtn = document.getElementById('jump-action-btn');
       const actionZone = document.getElementById('action-zone');
       if (jumpBtn && actionZone) {
-        let row = document.getElementById('exodus-jump-crouch-row');
-        if (!row) {
-          row = document.createElement('div');
-          row.id = 'exodus-jump-crouch-row';
-          row.className = 'flex items-end gap-2 pointer-events-none';
-          actionZone.appendChild(row);
-        }
-        if (jumpBtn.parentNode !== row) {
-          row.appendChild(jumpBtn);
-        }
         btn = document.createElement('button');
         btn.id = 'exodus-crouch-btn';
         btn.type = 'button';
-        btn.className = 'hidden relative z-[2] translucent-control-btn ingame-touch pointer-events-auto mc-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-sky-500/55 hover:bg-sky-400/70 text-slate-950/90 font-jua text-xs sm:text-sm flex flex-col items-center justify-center transition-all';
-        btn.innerHTML = '<span id="exodus-crouch-icon" class="text-lg sm:text-xl leading-none pointer-events-none">🙇</span><span id="exodus-crouch-label" class="pointer-events-none">숙이기</span>';
+        btn.className = 'hidden relative z-[1] translucent-control-btn ingame-touch pointer-events-auto mc-btn w-20 h-20 rounded-full bg-sky-500/55 hover:bg-sky-400/70 border-white/75 text-slate-950/90 font-jua text-sm flex flex-col items-center justify-center transition-all';
+        btn.innerHTML = '<span id="exodus-crouch-icon" class="text-xl leading-none pointer-events-none">🙇</span><span id="exodus-crouch-label" class="pointer-events-none whitespace-nowrap">숙이기</span>';
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           e.stopPropagation();
           toggleExodusHiddenCrouch();
         });
-        row.insertBefore(btn, jumpBtn);
+        actionZone.insertBefore(btn, jumpBtn.nextSibling);
       }
     }
     if (typeof window !== 'undefined' && !window.__exodusHiddenCrouchKeyBound) {
@@ -275,19 +285,15 @@ window.exodusHiddenCutsceneActive = false;
 
   function updateExodusCrouchButtonUI() {
     const btn = ensureExodusCrouchButton();
-    if (!btn) return;
-    const show = Boolean(
-      hs &&
-      hs.activePart === 1 &&
-      !window.exodusHiddenCutsceneActive &&
-      (hs.phase === 'p1_find_basket' || hs.phase === 'p1_escort_basket')
-    );
-    btn.classList.toggle('hidden', !show);
-    if (!show) return;
+    const jumpBtn = document.getElementById('jump-action-btn');
+    const show = isExodusHiddenPart1CrouchModeActive();
+    if (btn) btn.classList.toggle('hidden', !show);
+    if (jumpBtn) jumpBtn.classList.toggle('hidden', show);
+    if (!btn || !show) return;
     const iconEl = document.getElementById('exodus-crouch-icon');
     const lblEl = document.getElementById('exodus-crouch-label');
     btn.classList.remove(
-      'bg-sky-500/55', 'hover:bg-sky-400/70', 'text-slate-950/90',
+      'bg-sky-500/55', 'hover:bg-sky-400/70', 'text-slate-950/90', 'border-white/75',
       'bg-emerald-500/85', 'border-2', 'border-emerald-200', 'ring-4', 'ring-emerald-300/60',
       'bg-teal-500/80', 'border-amber-200', 'ring-2', 'ring-amber-200/70',
       'ring-emerald-300', 'animate-pulse', 'text-white'
@@ -301,7 +307,7 @@ window.exodusHiddenCutsceneActive = false;
       if (iconEl) iconEl.textContent = '🙇';
       if (lblEl) lblEl.textContent = '일어서기';
     } else {
-      btn.classList.add('bg-sky-500/55', 'hover:bg-sky-400/70', 'text-slate-950/90');
+      btn.classList.add('bg-sky-500/55', 'hover:bg-sky-400/70', 'border-white/75', 'text-slate-950/90');
       if (hs.p1InReedZone) btn.classList.add('ring-2', 'ring-emerald-300', 'animate-pulse');
       if (iconEl) iconEl.textContent = '🙇';
       if (lblEl) lblEl.textContent = '숙이기';
@@ -7458,6 +7464,8 @@ window.exodusHiddenCutsceneActive = false;
     hideContextActionButton();
     const crouchBtn = document.getElementById('exodus-crouch-btn');
     if (crouchBtn) crouchBtn.classList.add('hidden');
+    const jumpBtn = document.getElementById('jump-action-btn');
+    if (jumpBtn) jumpBtn.classList.remove('hidden');
     if (typeof window.resetCoreSceneLighting === 'function') window.resetCoreSceneLighting();
     partWaterMeshes = [];
     partRipples = [];
