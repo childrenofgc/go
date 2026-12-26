@@ -4707,10 +4707,10 @@
           <span class="text-[10px] opacity-80">이동 ▶</span>
         </button>
 
-        <!-- 3. 유치반, 유년반, 소년반 등 레벨 정보 -->
+        <!-- 3. 아주쉬움, 쉬움, 보통 등 레벨 정보 -->
         <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl bg-slate-800/85 border border-slate-700/80">
           <span class="text-[10px] text-slate-300 font-bold shrink-0">🎖️ 레벨</span>
-          <span id="hud-level-badge" class="font-jua text-emerald-300 text-xs truncate">🌱 유년반</span>
+          <span id="hud-level-badge" class="font-jua text-emerald-300 text-xs truncate">🌱 쉬움</span>
         </div>
 
         <!-- 4. 모험의 증표 (에피소드별 수집한 인증 카드 횡스크롤 컬렉션) -->
@@ -5113,7 +5113,7 @@
                   onclick="if(typeof openGameChangelogModal==='function') openGameChangelogModal();"
                   title="버전 정보 보기"
                   class="absolute left-0 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-amber-900/10 hover:bg-amber-900/20 text-amber-900/80 hover:text-amber-950 font-jua text-[10px] sm:text-[11px] leading-none transition-colors cursor-pointer">
-            v1.1.0
+            v1.1.2
           </button>
           <p class="opening-footer font-jua text-amber-900/75 tracking-wide">
             광릉내 재림교회 어린이부
@@ -5136,16 +5136,16 @@
 
       <div class="grid grid-cols-2 gap-2.5 mb-3 text-left">
         <button type="button" onclick="requestGameFullscreen(); selectClassAndShowMap('kinder');" class="mc-btn p-3 rounded-2xl bg-yellow-100 hover:bg-yellow-200 border-amber-400">
-          <div class="font-jua text-base text-amber-900">🐣 유치반</div>
-          <p class="text-[11px] text-slate-600 mt-0.5">미취학 · 쉬운 길 안내 & 퀴즈 면제</p>
+          <div class="font-jua text-base text-amber-900">🐣 아주쉬움</div>
+          <p class="text-[11px] text-slate-600 mt-0.5">유치반(미취학) 추천 · 쉬운 길 안내 & 퀴즈 면제</p>
         </button>
         <button type="button" onclick="requestGameFullscreen(); selectClassAndShowMap('junior');" class="mc-btn p-3 rounded-2xl bg-emerald-100 hover:bg-emerald-200 border-emerald-500">
-          <div class="font-jua text-base text-emerald-950">🌱 유년반</div>
-          <p class="text-[11px] text-slate-600 mt-0.5">초등 1~3학년 · 표준 모험 & 말씀 퀴즈</p>
+          <div class="font-jua text-base text-emerald-950">🌱 쉬움</div>
+          <p class="text-[11px] text-slate-600 mt-0.5">유년반(초등 1~3학년) 추천 · 표준 모험 & 말씀 퀴즈</p>
         </button>
         <button type="button" onclick="requestGameFullscreen(); selectClassAndShowMap('senior');" class="mc-btn p-3 rounded-2xl bg-sky-100 hover:bg-sky-200 border-sky-500">
-          <div class="font-jua text-base text-sky-950">🍎 소년반</div>
-          <p class="text-[11px] text-slate-600 mt-0.5">초등 4~6학년 · 화살표 숨김 & 심화 코스</p>
+          <div class="font-jua text-base text-sky-950">🍎 보통</div>
+          <p class="text-[11px] text-slate-600 mt-0.5">소년반(초등 4~6학년) 추천 · 화살표 숨김 & 심화 코스</p>
         </button>
         <button type="button" onclick="requestGameFullscreen(); selectClassAndShowMap('timeattack');" class="mc-btn p-3 rounded-2xl bg-rose-100 hover:bg-rose-200 border-rose-500">
           <div class="font-jua text-base text-rose-950">⚡ 타임어택</div>
@@ -5184,9 +5184,9 @@
           <button id="map-return-game-btn" type="button" onclick="resumeGameFromWorldMap()" class="hidden mc-btn px-2.5 py-0.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-[10px] sm:text-xs shadow">
             ◀ 돌아가기
           </button>
-          <span id="map-selected-badge" class="px-2 py-0.5 rounded-full bg-amber-200 border border-amber-500 font-jua text-amber-950 text-[10px] sm:text-xs">🌱 유년반</span>
+          <span id="map-selected-badge" class="px-2 py-0.5 rounded-full bg-amber-200 border border-amber-500 font-jua text-amber-950 text-[10px] sm:text-xs">🌱 쉬움</span>
           <button type="button" onclick="openScreen('screen-class')" class="mc-btn px-2.5 py-0.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-[10px] sm:text-xs">
-            ◀ 반 변경
+            ◀ 난이도 변경
           </button>
           <button type="button" onclick="toggleGameFullscreen()" class="mc-btn px-2 py-0.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-jua text-[10px] sm:text-xs" title="전체화면 전환">
             ⛶

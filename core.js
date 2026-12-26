@@ -3071,10 +3071,10 @@ let explorerDisplayName = '';
 let explorerBirth = '';
 let currentMode = 'junior';
 const MODE_META = {
-  kinder: { badge: '🐣 유치반', dept: '🐣 유치반(미취학)', quizCount: 0 },
-  junior: { badge: '🌱 유년반', dept: '🌱 유년반(초등 1-3학년)', quizCount: 1 },
-  senior: { badge: '🍎 소년반', dept: '🍎 소년반(초등 4-6학년)', quizCount: 2 },
-  timeattack: { badge: '⚡ 타임어택', dept: '⚡ 타임어택(스피드 도전)', quizCount: 1 }
+  kinder: { badge: '🐣 아주쉬움', dept: '🐣 아주쉬움 (유치반)', quizCount: 0 },
+  junior: { badge: '🌱 쉬움', dept: '🌱 쉬움 (유년반)', quizCount: 1 },
+  senior: { badge: '🍎 보통', dept: '🍎 보통 (소년반)', quizCount: 2 },
+  timeattack: { badge: '⚡ 타임어택', dept: '⚡ 타임어택 (스피드 도전)', quizCount: 1 }
 };
 
 // 에피소드 4에서는 타임어택도 시간 제한 없이 소년반(senior)과 동일한 구성으로 운영
@@ -3187,9 +3187,9 @@ function normalizeClearedModesList(list) {
 function mapModeTextToKey(rawText) {
   const s = String(rawText || '').trim().toLowerCase();
   if (!s) return '';
-  if (s === 'kinder' || s.includes('유치')) return 'kinder';
-  if (s === 'junior' || s.includes('유년')) return 'junior';
-  if (s === 'senior' || s.includes('소년')) return 'senior';
+  if (s === 'kinder' || s.includes('유치') || s.includes('아주쉬움') || s.includes('아주 쉬움')) return 'kinder';
+  if (s === 'junior' || s.includes('유년') || s.includes('쉬움')) return 'junior';
+  if (s === 'senior' || s.includes('소년') || s.includes('보통')) return 'senior';
   if (s === 'timeattack' || s.includes('타임')) return 'timeattack';
   return '';
 }
@@ -4892,6 +4892,7 @@ function openEpisodeStageSelectModal(epKey) {
 
   btnsEl.innerHTML = '';
   if (epKey === 'miracle') {
+    if (typeof window.preloadEp4Video === 'function') window.preloadEp4Video('opening');
     const miracleItems = [
       { id: 'openworld', label: '🌿 오픈월드 탐험 시작', stageNum: 0, isEnding: false, unlocked: true, cleared: allMiracleUnlocked },
       { id: 'main1_galilee', label: '⛵ 스테이지 1 : 깊은 곳으로!', stageNum: 1, isEnding: false, unlocked: true, cleared: (prog.maxClearedStage >= 1) || allMiracleUnlocked },
@@ -7713,6 +7714,9 @@ function startVoxelGame(mode, targetStage = 1, fromMapSelect = false) {
   const compassHintEl = document.getElementById('hud-compass-hint');
   if (compassHintEl) compassHintEl.classList.toggle('hidden', hideGuideForSenior);
 
+  if (runEp4Opening && typeof window.preloadEp4Video === 'function') {
+    window.preloadEp4Video('opening');
+  }
   if (runEp4Opening && window.MiracleGuideUI) {
     window.MiracleGuideUI.suppressedDuringIntro = true;
     window.MiracleGuideUI.lastAutoKey = '';
@@ -9973,7 +9977,7 @@ function showEndingCertificate(opts = {}) {
   const frontImg = document.getElementById('ending-card-front-img');
 
   if (certNameEl) certNameEl.textContent = (cert && cert.playerName) || explorerName || '믿음의용사';
-  if (certDeptEl) certDeptEl.textContent = (MODE_META[currentMode] && MODE_META[currentMode].dept) || '🌱 유년반';
+  if (certDeptEl) certDeptEl.textContent = (MODE_META[currentMode] && MODE_META[currentMode].dept) || '🌱 쉬움 (유년반)';
   if (certLevelsEl) certLevelsEl.innerHTML = renderClearedLevelPillsHTML(cert ? cert.clearedModes : [currentMode]);
   if (certDateEl) certDateEl.textContent = (cert && cert.updatedAt) || formatAdventureCertDate();
   if (badgeEl) badgeEl.textContent = meta.badge;

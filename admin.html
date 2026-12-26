@@ -25,7 +25,7 @@
       <div class="text-5xl mb-3">🔐</div>
       <div class="flex items-center justify-center gap-2 mb-1">
         <h1 class="font-jua text-2xl text-amber-300">어린이부 관리자 페이지</h1>
-        <span id="admin-login-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-[11px]">v1.1.0</span>
+        <span id="admin-login-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-[11px]">v1.1.2</span>
       </div>
       <p class="text-xs text-slate-300 mb-4">광릉내 재림교회 어린이부 · 선생님 전용 비밀번호를 입력하세요</p>
       <input id="admin-pw-input" type="password" placeholder="비밀번호 입력" autocomplete="current-password"
@@ -53,7 +53,7 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="font-jua text-xl sm:text-2xl text-amber-300">출발! 탐험대! 관리자 시스템</h1>
-            <span id="admin-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-xs">v1.1.0</span>
+            <span id="admin-version-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-jua text-xs">v1.1.2</span>
           </div>
           <p class="text-xs text-slate-400">광릉내 재림교회 어린이부 · 스테이지 즉시 이동, 탐험수첩·발자취 조회/수정 및 접속 기록 관리</p>
         </div>
@@ -70,7 +70,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-slate-700 pb-3">
         <div>
           <h2 class="font-jua text-lg sm:text-xl text-cyan-300">🚀 레벨 및 스테이지 바로가기 (테스트 런처)</h2>
-          <p class="text-xs text-slate-400">원하는 에피소드, 반(레벨), 스테이지를 클릭하면 오프닝 없이 즉시 해당 구간으로 진입합니다.</p>
+          <p class="text-xs text-slate-400">원하는 에피소드, 난이도(반), 스테이지를 클릭하면 오프닝 없이 즉시 해당 구간으로 진입합니다.</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="text-xs font-bold text-slate-300">테스트 이름:</label>
@@ -373,10 +373,11 @@
           <option value="miracle">🕊️ 에피소드 4 (예수님의 기적)</option>
         </select>
         <select id="filter-mode" onchange="renderRecordsTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
-          <option value="all">모든 반(레벨)</option>
-          <option value="kinder">🐣 유치반</option>
-          <option value="junior">🌱 유년반</option>
-          <option value="senior">🍎 소년반</option>
+          <option value="all">모든 난이도(반)</option>
+          <option value="kinder">🐣 아주쉬움 (유치반)</option>
+          <option value="junior">🌱 쉬움 (유년반)</option>
+          <option value="senior">🍎 보통 (소년반)</option>
+          <option value="timeattack">⚡ 타임어택</option>
         </select>
         <select id="filter-status" onchange="renderRecordsTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
           <option value="all">모든 상태</option>
@@ -394,7 +395,7 @@
             <tr>
               <th class="p-3">일시 (한국시간 KST)</th>
               <th class="p-3">이름</th>
-              <th class="p-3">반(레벨)</th>
+              <th class="p-3">난이도(반)</th>
               <th class="p-3">에피소드</th>
               <th class="p-3">스테이지</th>
               <th class="p-3">상태/결과</th>
@@ -1455,7 +1456,7 @@ function doPost(e) {
     </div>
   </div>
 
-  <script src="game_catalog.js?v=1.1.0"></script>
+  <script src="game_catalog.js?v=1.1.2"></script>
   <script>
     const ADMIN_TOKEN_STORAGE_KEY = 'bible_admin_token_v2';
     const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxAcGwFLUxFM-BLZGQpUjWMRhQklklXFXdGILvD-SbMgvGulElPgJ0ynyabd-tsC5ex/exec';
@@ -1760,12 +1761,12 @@ function doPost(e) {
       { key: 'miracle', title: '🕊️ 에피소드 4 : 예수님의 기적과 부활', color: 'border-rose-500/60', btnBg: 'bg-rose-400 hover:bg-rose-300 text-slate-950' }
     ];
     const MODES = [
-      { key: 'kinder', label: '🐣 유치반' },
-      { key: 'junior', label: '🌱 유년반' },
-      { key: 'senior', label: '🍎 소년반' }
+      { key: 'kinder', label: '🐣 아주쉬움 (유치반)' },
+      { key: 'junior', label: '🌱 쉬움 (유년반)' },
+      { key: 'senior', label: '🍎 보통 (소년반)' }
     ];
 
-    const ADMIN_GAME_VERSION = '1.1.0';
+    const ADMIN_GAME_VERSION = '1.1.2';
     (function syncAdminVersionBadges() {
       const label = 'v' + ADMIN_GAME_VERSION;
       const b1 = document.getElementById('admin-version-badge');
@@ -2215,9 +2216,9 @@ function doPost(e) {
     function normalizeModeKeyFromRaw(raw) {
       const s = String(raw || '').trim().toLowerCase();
       if (!s) return '';
-      if (s === 'kinder' || s.includes('유치')) return 'kinder';
-      if (s === 'junior' || s.includes('유년')) return 'junior';
-      if (s === 'senior' || s.includes('소년')) return 'senior';
+      if (s === 'kinder' || s.includes('유치') || s.includes('아주쉬움') || s.includes('아주 쉬움')) return 'kinder';
+      if (s === 'junior' || s.includes('유년') || s.includes('쉬움')) return 'junior';
+      if (s === 'senior' || s.includes('소년') || s.includes('보통')) return 'senior';
       if (s === 'timeattack' || s.includes('타임')) return 'timeattack';
       return '';
     }
@@ -2601,10 +2602,10 @@ function doPost(e) {
       const prog = eps.progress || {};
       const certs = eps.certs || {};
       const allModes = [
-        { key: 'kinder', label: '🐣유치' },
-        { key: 'junior', label: '🌱유년' },
-        { key: 'senior', label: '🍎소년' },
-        { key: 'timeattack', label: '⚡타임' }
+        { key: 'kinder', label: '🐣아주쉬움(유치)' },
+        { key: 'junior', label: '🌱쉬움(유년)' },
+        { key: 'senior', label: '🍎보통(소년)' },
+        { key: 'timeattack', label: '⚡타임어택' }
       ];
 
       grid.innerHTML = ADMIN_EPISODE_CATALOG.map(ep => {
@@ -2649,7 +2650,7 @@ function doPost(e) {
               class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-mono text-slate-300 w-24" />
           </div>
           <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800">
-            <span class="text-[11px] text-slate-400">클리어 반:</span>
+            <span class="text-[11px] text-slate-400">클리어 난이도:</span>
             ${allModes.map(m => `
               <label class="inline-flex items-center gap-1 text-[11px] cursor-pointer">
                 <input type="checkbox" class="pe-ep-mode-${ep.key} accent-cyan-400" value="${m.key}" ${modes.includes(m.key) ? 'checked' : ''} />
@@ -3241,7 +3242,7 @@ function doPost(e) {
       const modeQ = document.getElementById('filter-mode').value;
       const statusQ = document.getElementById('filter-status').value;
 
-      const modeMap = { kinder: '🐣유치반', junior: '🌱유년반', senior: '🍎소년반', timeattack: '⚡타임어택' };
+      const modeMap = { kinder: '🐣아주쉬움(유치반)', junior: '🌱쉬움(유년반)', senior: '🍎보통(소년반)', timeattack: '⚡타임어택' };
       const epMap = { noah: '⛵노아의방주', noah_hidden: '✨EP1 숨겨진', exodus: '🌊출애굽·시내산', exodus_hidden: '🔥EP2 숨겨진', david: '👑다윗이야기', miracle: '🕊️예수님의기적' };
 
       const filtered = getVisibleRecords().filter(r => {
@@ -3285,7 +3286,7 @@ function doPost(e) {
     function downloadCsv() {
       const visible = getVisibleRecords();
       if (visible.length === 0) return;
-      const header = ['일시(한국시간 KST)', '이름', '반', '에피소드', '스테이지', '상태', '누적플레이횟수', '인증코드'];
+      const header = ['일시(한국시간 KST)', '이름', '난이도', '에피소드', '스테이지', '상태', '누적플레이횟수', '인증코드'];
       const rows = visible.map(r => [formatKoreanTime(r.time), r.name, r.mode, r.episode, r.stage, r.status, r.playCount, r.certCode]);
       const csvContent = '\uFEFF' + [header, ...rows].map(e => e.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

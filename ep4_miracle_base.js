@@ -6471,8 +6471,193 @@ window.markEp4OpeningVideoWatched = function (playerId) {
 
 // (정중앙 타이핑 말풍선 안내 및 우측 상단 발광 [미션 안내] 버튼 제어는 전체 에피소드 공통으로 core.js로 통합되었습니다.)
 
-function bindEp4VideoAutoplayFallback(video, playFallbackBtn, skipBtn, labels, finishOnce) {
+function disposeSingleEp4Video(v) {
+  if (!v) return;
+  try {
+    v.onended = null;
+    v.onerror = null;
+    v.onplaying = null;
+    v.oncanplay = null;
+    v.onwaiting = null;
+    v.onstalled = null;
+    v.ontimeupdate = null;
+    v.onclick = null;
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+  } catch (e) {}
+  try {
+    if (v.parentElement) v.parentElement.removeChild(v);
+  } catch (e) {}
+}
+
+function disposeEp4VideoSlot(slot) {
+  if (!slot) return;
+  try {
+    const vids = slot.querySelectorAll('video');
+    vids.forEach(v => disposeSingleEp4Video(v));
+  } catch (e) {}
+  slot.innerHTML = '';
+}
+
+function ensureEp4VideoLoader(modal) {
+  let el = document.getElementById('ep4-opening-video-loader');
+  if (!el && modal) {
+    el = document.createElement('div');
+    el.id = 'ep4-opening-video-loader';
+    el.className = 'hidden pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 bg-black/45';
+    el.innerHTML = `
+      <div class="w-10 h-10 rounded-full border-4 border-amber-300/35 border-t-amber-300 animate-spin"></div>
+      <p id="ep4-opening-video-loader-text" class="font-jua text-xs sm:text-sm text-amber-100 drop-shadow">🎬 영상을 불러오는 중이에요...</p>
+    `;
+    modal.appendChild(el);
+  }
+  return el;
+}
+
+function setEp4VideoLoaderVisible(loaderEl, visible, text = '') {
+  if (!loaderEl) return;
+  loaderEl.classList.toggle('hidden', !visible);
+  if (text) {
+    const tEl = loaderEl.querySelector('#ep4-opening-video-loader-text');
+    if (tEl) tEl.textContent = text;
+  }
+}
+
+window.__ep4PreloadedVideos = window.__ep4PreloadedVideos || { opening: null, ending: null };
+
+function ensureEp4VideoPreloadHolder() {
+  let holder = document.getElementById('ep4-video-preload-holder');
+  if (!holder && document.body) {
+    holder = document.createElement('div');
+    holder.id = 'ep4-video-preload-holder';
+    holder.setAttribute('aria-hidden', 'true');
+    holder.style.cssText = 'position:fixed;width:1px;height:1px;left:-9999px;top:0;opacity:0.001;pointer-events:none;overflow:hidden;';
+    document.body.appendChild(holder);
+  }
+  return holder;
+}
+
+window.clearEp4PreloadedVideos = function (keepKind = null) {
+  const cache = window.__ep4PreloadedVideos;
+  if (!cache) return;
+  ['opening', 'ending'].forEach(k => {
+    if (k === keepKind) return;
+    if (cache[k]) {
+      disposeSingleEp4Video(cache[k]);
+      cache[k] = null;
+    }
+  });
+};
+
+window.preloadEp4Video = function (kind = 'opening') {
+  const k = (kind === 'ending') ? 'ending' : 'opening';
+  const url = String(k === 'ending' ? (window.EP4_ENDING_VIDEO_URL || '') : (window.EP4_OPENING_VIDEO_URL || '')).trim();
+  if (!url || _parseEp4YouTubeId(url)) return null;
+  const cache = window.__ep4PreloadedVideos || (window.__ep4PreloadedVideos = { opening: null, ending: null });
+  const existing = cache[k];
+  if (existing && existing.dataset && existing.dataset.ep4PreloadUrl === url && !existing.error) {
+    return existing;
+  }
+  window.clearEp4PreloadedVideos(k);
+  if (existing) {
+    disposeSingleEp4Video(existing);
+    cache[k] = null;
+  }
+  const holder = ensureEp4VideoPreloadHolder();
+  if (!holder) return null;
+  try {
+    const v = document.createElement('video');
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
+    v.setAttribute('x5-playsinline', 'true');
+    v.autoplay = false;
+    v.controls = false;
+    v.muted = true;
+    v.setAttribute('muted', '');
+    v.preload = 'auto';
+    v.dataset.ep4PreloadUrl = url;
+    v.dataset.ep4PreloadKind = k;
+    v.src = url;
+    holder.appendChild(v);
+    try { v.load(); } catch (e) {}
+    cache[k] = v;
+    return v;
+  } catch (e) {
+    return null;
+  }
+};
+
+function takeEp4PreloadedVideo(kind, url) {
+  const cache = window.__ep4PreloadedVideos;
+  if (!cache) return null;
+  const v = cache[kind];
+  if (!v) return null;
+  if (v.dataset && v.dataset.ep4PreloadUrl === url && !v.error) {
+    cache[kind] = null;
+    return v;
+  }
+  disposeSingleEp4Video(v);
+  cache[kind] = null;
+  return null;
+}
+
+function ensureEp4VideoUnmuteButton(modal) {
+  let btn = document.getElementById('ep4-opening-video-unmute-btn');
+  if (!btn && modal) {
+    btn = document.createElement('button');
+    btn.id = 'ep4-opening-video-unmute-btn';
+    btn.type = 'button';
+    btn.className = 'hidden absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-30 mc-btn px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-pulse';
+    btn.textContent = '🔊 소리 켜기';
+    modal.appendChild(btn);
+  }
+  return btn;
+}
+
+function bindEp4VideoAutoplayFallback(video, playFallbackBtn, unmuteBtn, skipBtn, labels, finishOnce, isClosedFn, setLoaderVisible) {
+  const closed = () => (typeof isClosedFn === 'function' ? isClosedFn() : false);
+  const hideLoader = () => { if (typeof setLoaderVisible === 'function') setLoaderVisible(false); };
+  const showLoader = (msg) => { if (typeof setLoaderVisible === 'function') setLoaderVisible(true, msg || labels.loadingText || '🎬 영상을 불러오는 중이에요...'); };
+  let retryCount = 0;
+
+  const enableSoundFromGesture = () => {
+    if (closed()) return;
+    try {
+      video.muted = false;
+      video.removeAttribute('muted');
+      video.volume = 0.3;
+      if (unmuteBtn) unmuteBtn.classList.add('hidden');
+      if (video.paused && !video.error) {
+        const pu = video.play();
+        if (pu && typeof pu.catch === 'function') {
+          pu.catch(() => {});
+        }
+      }
+    } catch (e) {}
+  };
+
+  const showUnmuteButton = () => {
+    if (closed()) return;
+    if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
+    if (unmuteBtn) {
+      unmuteBtn.textContent = '🔊 소리 켜기';
+      unmuteBtn.classList.remove('hidden');
+      unmuteBtn.onclick = (e) => {
+        if (e) e.stopPropagation();
+        enableSoundFromGesture();
+      };
+    }
+    video.onclick = () => {
+      if (video.muted) enableSoundFromGesture();
+    };
+  };
+
   const showSkipFallback = () => {
+    if (closed()) return;
+    hideLoader();
+    if (unmuteBtn) unmuteBtn.classList.add('hidden');
     if (skipBtn) {
       skipBtn.classList.remove('hidden');
       skipBtn.style.display = '';
@@ -6483,7 +6668,11 @@ function bindEp4VideoAutoplayFallback(video, playFallbackBtn, skipBtn, labels, f
     playFallbackBtn.classList.remove('hidden');
     playFallbackBtn.onclick = () => finishOnce(true);
   };
+
   const showPlayRetry = () => {
+    if (closed()) return;
+    hideLoader();
+    if (unmuteBtn) unmuteBtn.classList.add('hidden');
     if (!playFallbackBtn) {
       showSkipFallback();
       return;
@@ -6491,24 +6680,129 @@ function bindEp4VideoAutoplayFallback(video, playFallbackBtn, skipBtn, labels, f
     playFallbackBtn.textContent = labels.playText;
     playFallbackBtn.classList.remove('hidden');
     playFallbackBtn.onclick = () => {
+      if (closed()) return;
+      if (video.error) {
+        showSkipFallback();
+        return;
+      }
+      retryCount++;
       playFallbackBtn.classList.add('hidden');
+      if (video.readyState < 3) showLoader(labels.loadingText || '🎬 영상을 불러오는 중이에요...');
+      const fallbackMutedRetry = () => {
+        if (closed()) return;
+        if (video.error) {
+          showSkipFallback();
+          return;
+        }
+        try {
+          video.muted = true;
+          video.setAttribute('muted', '');
+          const pm = video.play();
+          if (pm && typeof pm.then === 'function') {
+            pm.then(() => {
+              if (!closed()) showUnmuteButton();
+            }).catch(() => {
+              if (retryCount >= 2) showSkipFallback();
+              else showPlayRetry();
+            });
+          } else {
+            showUnmuteButton();
+          }
+        } catch (em) {
+          if (retryCount >= 2) showSkipFallback();
+          else showPlayRetry();
+        }
+      };
       try {
+        video.muted = false;
+        video.removeAttribute('muted');
+        video.volume = 0.3;
         const p2 = video.play();
-        if (p2 && typeof p2.catch === 'function') {
-          p2.catch(() => showSkipFallback());
+        if (p2 && typeof p2.then === 'function') {
+          p2.then(() => {
+            if (!closed() && unmuteBtn) unmuteBtn.classList.add('hidden');
+          }).catch(fallbackMutedRetry);
         }
       } catch (e2) {
-        showSkipFallback();
+        fallbackMutedRetry();
       }
     };
   };
+
+  const tryMutedAutoplay = () => {
+    if (closed() || video.error) return;
+    try {
+      video.muted = true;
+      video.setAttribute('muted', '');
+      const pm = video.play();
+      if (pm && typeof pm.then === 'function') {
+        pm.then(() => {
+          if (closed()) return;
+          if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
+          if (video.muted) showUnmuteButton();
+        }).catch(() => showPlayRetry());
+      } else {
+        showUnmuteButton();
+      }
+    } catch (e) {
+      showPlayRetry();
+    }
+  };
+
+  video.oncanplay = () => {
+    if (!closed()) hideLoader();
+  };
+
+  video.onplaying = () => {
+    if (closed()) return;
+    hideLoader();
+    if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
+    if (video.muted) showUnmuteButton();
+    else if (unmuteBtn) unmuteBtn.classList.add('hidden');
+  };
+
+  video.ontimeupdate = () => {
+    if (!closed() && video.currentTime > 0.02) {
+      hideLoader();
+      video.ontimeupdate = null;
+    }
+  };
+
+  video.onwaiting = () => {
+    if (!closed() && !video.paused && !video.ended && !video.error) {
+      showLoader(labels.loadingText || '🎬 영상을 불러오는 중이에요...');
+    }
+  };
+
+  video.onstalled = () => {
+    if (!closed() && !video.paused && !video.ended && !video.error) {
+      showLoader(labels.loadingText || '🎬 영상을 불러오는 중이에요...');
+    }
+  };
+
   try {
+    video.muted = false;
+    video.removeAttribute('muted');
+    video.volume = 0.3;
     const p = video.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => showPlayRetry());
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        if (closed()) return;
+        if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
+        if (unmuteBtn) unmuteBtn.classList.add('hidden');
+      }).catch(() => {
+        if (closed()) return;
+        if (video.error) {
+          showSkipFallback();
+          return;
+        }
+        tryMutedAutoplay();
+      });
     }
   } catch (e) {
-    showPlayRetry();
+    if (closed()) return;
+    if (video.error) showSkipFallback();
+    else tryMutedAutoplay();
   }
 }
 
@@ -6519,11 +6813,15 @@ window.playEp4OpeningVideoThen = function (onComplete) {
     window.__ep4OpeningVideoActive = false;
     const modal = document.getElementById('ep4-opening-video-modal');
     const slot = document.getElementById('ep4-opening-video-slot');
-    if (slot) slot.innerHTML = '';
+    const unmuteBtnEl = document.getElementById('ep4-opening-video-unmute-btn');
+    if (unmuteBtnEl) unmuteBtnEl.classList.add('hidden');
+    setEp4VideoLoaderVisible(document.getElementById('ep4-opening-video-loader'), false);
+    disposeEp4VideoSlot(slot);
     if (modal) {
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
+    if (typeof syncOverlayModalBodyClass === 'function') syncOverlayModalBodyClass();
     if (typeof onComplete === 'function') onComplete();
   };
 
@@ -6575,11 +6873,16 @@ window.playEp4OpeningVideoThen = function (onComplete) {
     skipBtn.onclick = canSkipNow ? () => finishOnce(true) : null;
   }
   if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
+  const unmuteBtn = ensureEp4VideoUnmuteButton(modal);
+  if (unmuteBtn) unmuteBtn.classList.add('hidden');
+  const loaderEl = ensureEp4VideoLoader(modal);
+  const loadingText = '🎬 오프닝 영상을 불러오는 중이에요...';
   
   // [수정 2] "영상 재생중" 문구 삭제 및 상단 검은색 그라데이션 제거 (완벽한 전체화면)
   if (statusTxt) {
     statusTxt.textContent = ''; 
     statusTxt.style.display = 'none';
+    statusTxt.classList.add('hidden');
     if (statusTxt.parentElement) {
       // justify-between 속성을 같이 제거해야 버튼이 좌측으로 당겨지지 않습니다.
       statusTxt.parentElement.classList.remove('bg-gradient-to-b', 'from-black/80', 'to-transparent', 'justify-between');
@@ -6587,46 +6890,76 @@ window.playEp4OpeningVideoThen = function (onComplete) {
     }
   }
 
-  slot.innerHTML = '';
+  disposeEp4VideoSlot(slot);
+  // [Safari/WebKit 필수] 모달이 화면에 보이는 상태에서 video/iframe 삽입 및 play() 호출
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  void modal.offsetWidth;
+  if (typeof syncOverlayModalBodyClass === 'function') syncOverlayModalBodyClass();
+
   const ytId = _parseEp4YouTubeId(url);
   if (ytId) {
+    setEp4VideoLoaderVisible(loaderEl, true, loadingText);
     const iframe = document.createElement('iframe');
     iframe.className = 'w-full h-full border-0 bg-black';
     iframe.allow = 'autoplay; encrypted-media; fullscreen';
     iframe.allowFullscreen = true;
+    iframe.onload = () => setEp4VideoLoaderVisible(loaderEl, false);
     iframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
     slot.appendChild(iframe);
+    setTimeout(() => {
+      if (!finished) setEp4VideoLoaderVisible(loaderEl, false);
+    }, 2200);
     if (playFallbackBtn) {
       playFallbackBtn.textContent = '🎬 영상 시청 완료 · 탐험 시작 ▶';
       playFallbackBtn.classList.remove('hidden');
       playFallbackBtn.onclick = () => finishOnce(true);
     }
   } else {
-    const video = document.createElement('video');
+    const preloaded = takeEp4PreloadedVideo('opening', url);
+    const video = preloaded || document.createElement('video');
     video.className = 'w-full h-full object-contain bg-black'; 
-    video.src = url;
-    video.volume = 0.3;
     video.playsInline = true;
-    video.autoplay = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('x5-playsinline', 'true');
+    video.autoplay = false;
     video.controls = false;
     video.preload = 'auto';
+    video.muted = false;
+    video.removeAttribute('muted');
+    video.volume = 0.3;
+    if (!preloaded) {
+      video.src = url;
+    } else {
+      try { if (video.currentTime > 0.05) video.currentTime = 0; } catch (e) {}
+    }
+    setEp4VideoLoaderVisible(loaderEl, video.readyState < 3, loadingText);
     video.onended = () => finishOnce(true);
     video.onerror = () => {
-      setTimeout(() => finishOnce(false), 900);
+      setEp4VideoLoaderVisible(loaderEl, false);
+      const errCode = (video.error && video.error.code) || 0;
+      console.warn('[EP4 Video] 재생 오류:', { url, errCode, message: video.error && video.error.message });
+      if (statusTxt) {
+        statusTxt.textContent = `⚠️ 영상을 불러오지 못해 바로 오픈월드로 이동합니다. (코드: ${errCode || 'unknown'})`;
+        statusTxt.style.display = '';
+        statusTxt.classList.remove('hidden');
+      }
+      setTimeout(() => finishOnce(false), 1200);
     };
     slot.appendChild(video);
 
     bindEp4VideoAutoplayFallback(
       video,
       playFallbackBtn,
+      unmuteBtn,
       skipBtn,
-      { playText: '▶ 오프닝 영상 재생하기', skipText: '🎬 탐험 바로 시작하기 ▶' },
-      finishOnce
+      { playText: '▶ 오프닝 영상 재생하기', skipText: '🎬 탐험 바로 시작하기 ▶', loadingText },
+      finishOnce,
+      () => finished,
+      (v, t) => setEp4VideoLoaderVisible(loaderEl, v, t || loadingText)
     );
   }
-
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
 };
 
 const EP4_ENDING_WATCHED_STORAGE_KEY = 'bible_ep4_ending_video_watched_v1';
@@ -6664,11 +6997,15 @@ window.playEp4EndingVideoThen = function (onComplete, opts = null) {
     window.__ep4EndingVideoActive = false;
     const modal = document.getElementById('ep4-opening-video-modal');
     const slot = document.getElementById('ep4-opening-video-slot');
-    if (slot) slot.innerHTML = '';
+    const unmuteBtnEl = document.getElementById('ep4-opening-video-unmute-btn');
+    if (unmuteBtnEl) unmuteBtnEl.classList.add('hidden');
+    setEp4VideoLoaderVisible(document.getElementById('ep4-opening-video-loader'), false);
+    disposeEp4VideoSlot(slot);
     if (modal) {
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
+    if (typeof syncOverlayModalBodyClass === 'function') syncOverlayModalBodyClass();
     if (typeof onComplete === 'function') onComplete();
   };
 
@@ -6722,11 +7059,16 @@ window.playEp4EndingVideoThen = function (onComplete, opts = null) {
     skipBtn.onclick = canSkipNow ? () => finishOnce(true) : null;
   }
   if (playFallbackBtn) playFallbackBtn.classList.add('hidden');
+  const unmuteBtn = ensureEp4VideoUnmuteButton(modal);
+  if (unmuteBtn) unmuteBtn.classList.add('hidden');
+  const loaderEl = ensureEp4VideoLoader(modal);
+  const loadingText = '🎬 엔딩 영상을 불러오는 중이에요...';
   
   // [수정 2] "영상 재생중" 문구 삭제 및 상단 검은색 그라데이션 제거 (완벽한 전체화면)
   if (statusTxt) {
     statusTxt.textContent = ''; 
     statusTxt.style.display = 'none';
+    statusTxt.classList.add('hidden');
     if (statusTxt.parentElement) {
       // justify-between 속성을 같이 제거해야 버튼이 좌측으로 당겨지지 않습니다.
       statusTxt.parentElement.classList.remove('bg-gradient-to-b', 'from-black/80', 'to-transparent', 'justify-between');
@@ -6734,46 +7076,76 @@ window.playEp4EndingVideoThen = function (onComplete, opts = null) {
     }
   }
 
-  slot.innerHTML = '';
+  disposeEp4VideoSlot(slot);
+  // [Safari/WebKit 필수] 모달이 화면에 보이는 상태에서 video/iframe 삽입 및 play() 호출
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  void modal.offsetWidth;
+  if (typeof syncOverlayModalBodyClass === 'function') syncOverlayModalBodyClass();
+
   const ytId = _parseEp4YouTubeId(url);
   if (ytId) {
+    setEp4VideoLoaderVisible(loaderEl, true, loadingText);
     const iframe = document.createElement('iframe');
     iframe.className = 'w-full h-full border-0 bg-black';
     iframe.allow = 'autoplay; encrypted-media; fullscreen';
     iframe.allowFullscreen = true;
+    iframe.onload = () => setEp4VideoLoaderVisible(loaderEl, false);
     iframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
     slot.appendChild(iframe);
+    setTimeout(() => {
+      if (!finished) setEp4VideoLoaderVisible(loaderEl, false);
+    }, 2200);
     if (playFallbackBtn) {
       playFallbackBtn.textContent = '🎬 엔딩 영상 시청 완료 · 오픈월드로 이동 ▶';
       playFallbackBtn.classList.remove('hidden');
       playFallbackBtn.onclick = () => finishOnce(true);
     }
   } else {
-    const video = document.createElement('video');
+    const preloaded = takeEp4PreloadedVideo('ending', url);
+    const video = preloaded || document.createElement('video');
     video.className = 'w-full h-full object-contain bg-black';
-    video.src = url;
-    video.volume = 0.3;
     video.playsInline = true;
-    video.autoplay = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('x5-playsinline', 'true');
+    video.autoplay = false;
     video.controls = false;
     video.preload = 'auto';
+    video.muted = false;
+    video.removeAttribute('muted');
+    video.volume = 0.3;
+    if (!preloaded) {
+      video.src = url;
+    } else {
+      try { if (video.currentTime > 0.05) video.currentTime = 0; } catch (e) {}
+    }
+    setEp4VideoLoaderVisible(loaderEl, video.readyState < 3, loadingText);
     video.onended = () => finishOnce(true);
     video.onerror = () => {
-      setTimeout(() => finishOnce(true), 900);
+      setEp4VideoLoaderVisible(loaderEl, false);
+      const errCode = (video.error && video.error.code) || 0;
+      console.warn('[EP4 Video] 재생 오류:', { url, errCode, message: video.error && video.error.message });
+      if (statusTxt) {
+        statusTxt.textContent = `✨ 엔딩 여정을 마치고 오픈월드로 돌아갑니다... (코드: ${errCode || 'unknown'})`;
+        statusTxt.style.display = '';
+        statusTxt.classList.remove('hidden');
+      }
+      setTimeout(() => finishOnce(true), 1200);
     };
     slot.appendChild(video);
 
     bindEp4VideoAutoplayFallback(
       video,
       playFallbackBtn,
+      unmuteBtn,
       skipBtn,
-      { playText: '▶ 엔딩 영상 재생하기', skipText: '🎬 엔딩 영상 넘기고 계속하기 ▶' },
-      finishOnce
+      { playText: '▶ 엔딩 영상 재생하기', skipText: '🎬 엔딩 영상 넘기고 계속하기 ▶', loadingText },
+      finishOnce,
+      () => finished,
+      (v, t) => setEp4VideoLoaderVisible(loaderEl, v, t || loadingText)
     );
   }
-
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
 };
 
 window.runEp4OpeningSequence = function () {
@@ -6891,10 +7263,20 @@ function ensureMiracleCustomUI() {
         </div>
 
         <div id="ep4-opening-video-slot" class="w-full h-full bg-black flex items-center justify-center relative z-10"></div>
+
+        <div id="ep4-opening-video-loader" class="hidden pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 bg-black/45">
+          <div class="w-10 h-10 rounded-full border-4 border-amber-300/35 border-t-amber-300 animate-spin"></div>
+          <p id="ep4-opening-video-loader-text" class="font-jua text-xs sm:text-sm text-amber-100 drop-shadow">🎬 영상을 불러오는 중이에요...</p>
+        </div>
         
         <button id="ep4-opening-video-play-btn" type="button"
                 class="hidden absolute z-30 mc-btn px-6 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-sm sm:text-base shadow-xl">
           ▶ 오프닝 영상 재생하기
+        </button>
+
+        <button id="ep4-opening-video-unmute-btn" type="button"
+                class="hidden absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-30 mc-btn px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 border-2 border-white text-slate-950 font-jua text-sm sm:text-base shadow-2xl animate-pulse">
+          🔊 소리 켜기
         </button>
       </div>
 

@@ -9798,6 +9798,7 @@ function triggerMiracleAscensionSequence() {
     window.setPlayerMeshVisibilityForCamera(false);
   }
   miracleAscensionState.active = true;
+  if (typeof window.preloadEp4Video === 'function') window.preloadEp4Video('ending');
   miracleAscensionState.timer = 0;
   miracleAscensionState.angelsStarted = false;
   miracleAscensionState.camLookCurrent = new THREE.Vector3(0, miracleAscensionState.baseY + 1.3, -8.5);
@@ -10276,6 +10277,7 @@ REGISTER_EPISODE('miracle', {
     else stopMiracleStage1TTS();
     if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
     if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
+    if (typeof window.clearEp4PreloadedVideos === 'function') window.clearEp4PreloadedVideos();
     clearMiracleStageTimersAndFades();
     if (typeof MiracleGuideUI !== 'undefined' && MiracleGuideUI) MiracleGuideUI.suppressedDuringIntro = false;
     window.__ep4PlayerTwoHandCarry = false;
