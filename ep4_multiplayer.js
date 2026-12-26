@@ -5,7 +5,7 @@
 // - 멀티플레이 미션 1: 반석 위의 집 확장형 (돌 20 + 나무 20, 도끼질 5회 / 돌 캐기 5회, 완료 시 말씀 출력)
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_mp = '1.1.2';
+window.__GAME_BUILD_VERSIONS__.ep4_mp = '1.1.4';
 
 // [선택적 온라인 릴레이 설정] 무료 Firebase Realtime Database URL을 넣으면 서로 다른 기기 간 실시간 온라인 접속!
 // 예: window.MP_FIREBASE_DB_URL = 'https://your-church-game-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -14,6 +14,7 @@ window.MP_FIREBASE_DB_URL = window.MP_FIREBASE_DB_URL || 'https://gwangneung-bib
 // 멀티플레이 선택 가능 캐릭터 15종 (기존 패스파인더/어드벤처러 보존 + 업그레이드 V2 2종 · 베드로·야고보·요한 포함 · 예수님/천사 제외)
 const MP_FORBIDDEN_PRESETS = ['jesus', 'angel'];
 const MP_DEFAULT_ROOM_ID = '광릉내 어린이';
+const MP_ROOM_PLACEHOLDER = '예: 갈릴리 마을';
 const MP_SELECTABLE_CHARACTERS = [
   { id: 'hero',          preset: 'hero',          idx: 0, icon: '🧭', name: '갈릴리 탐험가',    desc: '청록 망토 · 아이보리 튜닉',      palette: { skyTop: '#3e648c', skyBot: '#5782ab', body: '#efe9d8', accent: '#1e6f7d', hair: '#4a3222' } },
   { id: 'pathfinder',    preset: 'pathfinder',    idx: 0, icon: '🏕️', name: '든든한 패스파인더 대원', desc: '파란 반팔 · 노란 스카프',        palette: { skyTop: '#355a82', skyBot: '#4c79a8', body: '#2563eb', accent: '#facc15', hair: '#261910' } },
@@ -124,13 +125,11 @@ const MiracleMultiplayer = {
     const room = String(opts.room || MP_DEFAULT_ROOM_ID).trim().slice(0, 16) || MP_DEFAULT_ROOM_ID;
     const charId = String(opts.charId || 'hero').trim() || 'hero';
     this.selectCharacter(charId, { silent: true });
-    const modal = this.ensureEntryModal();
-    const roomInput = modal ? modal.querySelector('#mp-room-input') : document.getElementById('mp-room-input');
-    if (roomInput) roomInput.value = room;
+    this.ensureEntryModal();
     if (opts.autoEnter !== false) {
       this.enterMultiplayerWorld(room, this.selectedCharId);
     } else {
-      this.openEntryModal();
+      this.openEntryModal({ initialRoom: room });
     }
   },
 
@@ -731,24 +730,19 @@ const MiracleMultiplayer = {
     return clean;
   },
 
-  getDefaultOrRecentRoomId() {
+  getRecentRoomId() {
     const data = this.loadVisitedRoomsLocal();
-    const last = String(data.lastRoomId || '').trim().slice(0, 16);
-    return last || MP_DEFAULT_ROOM_ID;
+    return String(data.lastRoomId || '').trim().slice(0, 16);
   },
 
-  getVisitedRoomListWithDefault() {
+  getVisitedRoomList() {
     const data = this.loadVisitedRoomsLocal();
-    const items = data.rooms.slice();
-    const hasDef = items.some(r => r && r.name === MP_DEFAULT_ROOM_ID);
-    if (!hasDef) {
-      items.push({ name: MP_DEFAULT_ROOM_ID, lastVisitedAt: 0, visitCount: 0, isDefaultPlaceholder: true });
-    }
-    return { lastRoomId: data.lastRoomId, items };
+    return { lastRoomId: data.lastRoomId, items: data.rooms.slice() };
   },
 
   recordVisitedRoom(roomName) {
-    const name = String(roomName || '').trim().slice(0, 16) || MP_DEFAULT_ROOM_ID;
+    const name = String(roomName || '').trim().slice(0, 16);
+    if (!name) return;
     const now = Date.now();
     const data = this.loadVisitedRoomsLocal();
     const existing = data.rooms.find(r => r.name === name);
@@ -777,7 +771,7 @@ const MiracleMultiplayer = {
 
   removeVisitedRoom(roomName) {
     const name = String(roomName || '').trim().slice(0, 16);
-    if (!name || name === MP_DEFAULT_ROOM_ID) return;
+    if (!name) return;
     const data = this.loadVisitedRoomsLocal();
     data.rooms = data.rooms.filter(r => r.name !== name);
     if (data.lastRoomId === name) {
@@ -785,6 +779,13 @@ const MiracleMultiplayer = {
     }
     this.saveVisitedRoomsLocal(data);
     this.updateVisitedRoomsCountBadge();
+    const roomInput = document.getElementById('mp-room-input');
+    if (roomInput && roomInput.value.trim().slice(0, 16) === name) {
+      roomInput.value = this.getRecentRoomId();
+      roomInput.classList.remove('mp-room-input-invalid');
+      this.updateRoomInputClearBtn();
+      this.updateEnterButtonLabel();
+    }
 
     const base = String(window.MP_FIREBASE_DB_URL || '').replace(/\/+$/, '');
     if (base && typeof fetch === 'function') {
@@ -832,13 +833,14 @@ const MiracleMultiplayer = {
         lastRoomId: local.lastRoomId,
         rooms: Array.from(map.values())
       });
-      if (merged.rooms.length > 0 && merged.rooms[0].name !== local.lastRoomId) {
+      if (merged.rooms.length > 0 && merged.rooms[0].name !== merged.lastRoomId) {
         merged.lastRoomId = merged.rooms[0].name;
         this.saveVisitedRoomsLocal(merged);
       }
       const roomInput = document.getElementById('mp-room-input');
       if (roomInput && !this._entryRoomUserEdited) {
-        roomInput.value = this.getDefaultOrRecentRoomId();
+        roomInput.value = this.getRecentRoomId();
+        this.updateRoomInputClearBtn();
         this.updateEnterButtonLabel();
       }
       this.updateVisitedRoomsCountBadge();
@@ -888,8 +890,17 @@ const MiracleMultiplayer = {
   updateVisitedRoomsCountBadge() {
     const badge = document.getElementById('mp-visited-rooms-count');
     if (!badge) return;
-    const { items } = this.getVisitedRoomListWithDefault();
-    badge.textContent = String(Math.max(1, items.length));
+    const { items } = this.getVisitedRoomList();
+    badge.textContent = String(items.length);
+    badge.classList.toggle('is-zero', items.length === 0);
+  },
+
+  updateRoomInputClearBtn() {
+    const clearBtn = document.getElementById('mp-room-clear-btn');
+    const roomInput = document.getElementById('mp-room-input');
+    if (!clearBtn) return;
+    const hasVal = Boolean(roomInput && roomInput.value.length > 0);
+    clearBtn.classList.toggle('hidden', !hasVal);
   },
 
   updateEnterButtonLabel() {
@@ -898,8 +909,13 @@ const MiracleMultiplayer = {
     const cfg = this.getCharConfig(this.selectedCharId);
     const roomInput = document.getElementById('mp-room-input');
     const typed = roomInput ? roomInput.value.trim().slice(0, 16) : '';
-    const targetRoom = typed || this.getDefaultOrRecentRoomId();
-    const safeRoom = this._escapeHtml(targetRoom);
+    if (!typed) {
+      enterBtn.classList.add('is-room-empty');
+      enterBtn.innerHTML = `<span class="mp-enter-char-tag">✏️ 방 이름을 입력해 주세요</span>`;
+      return;
+    }
+    enterBtn.classList.remove('is-room-empty');
+    const safeRoom = this._escapeHtml(typed);
     const safeChar = this._escapeHtml(cfg.name);
     const part = _getKoreanParticleRo(cfg.name);
     enterBtn.innerHTML = `<span class="mp-enter-room-tag">🌐 [${safeRoom}]</span> <span class="mp-enter-char-tag">${safeChar}${part} 입장!</span>`;
@@ -909,14 +925,16 @@ const MiracleMultiplayer = {
     const roomInput = document.getElementById('mp-room-input');
     if (!roomInput) return;
     roomInput.value = '';
+    roomInput.classList.remove('mp-room-input-invalid');
     this._entryRoomUserEdited = true;
+    this.updateRoomInputClearBtn();
     this.updateEnterButtonLabel();
     try { roomInput.focus(); } catch (e) {}
     if (typeof playSfx === 'function') playSfx('switch');
   },
 
-  _formatRelativeVisitTime(ts, isDefaultPlaceholder) {
-    if (isDefaultPlaceholder || !ts) return '기본 마을';
+  _formatRelativeVisitTime(ts) {
+    if (!ts) return '방문 기록';
     const diff = Math.max(0, Date.now() - ts);
     if (diff < 60000) return '방금 전';
     if (diff < 3600000) return `${Math.floor(diff / 60000)}분 전`;
@@ -927,9 +945,30 @@ const MiracleMultiplayer = {
   renderVisitedRoomsList() {
     const listEl = document.getElementById('mp-visited-rooms-list');
     if (!listEl) return;
-    const { lastRoomId, items } = this.getVisitedRoomListWithDefault();
+    const { lastRoomId, items } = this.getVisitedRoomList();
     this._lastVisitedRenderList = items;
     const loading = Boolean(this._visitedRoomsLoading);
+
+    if (items.length === 0) {
+      if (loading) {
+        listEl.innerHTML = `<div class="mp-visited-empty"><div class="text-2xl mb-1">⏳</div><div class="font-jua text-sm text-amber-950">기존 마을 기록을 확인하고 있어요...</div></div>`;
+      } else {
+        listEl.innerHTML = `
+          <div class="mp-visited-empty">
+            <div class="text-2xl sm:text-3xl mb-1">🏡</div>
+            <div class="font-jua text-sm sm:text-base text-amber-950">아직 들어갔던 마을이 없어요</div>
+            <p class="text-[11px] sm:text-xs font-bold text-amber-900/75 mt-1 leading-snug">
+              방 이름(${this._escapeHtml(MP_ROOM_PLACEHOLDER)})을 직접 입력해 첫 마을을 만들어 보세요!
+            </p>
+            <button type="button" onclick="window.MiracleMultiplayer.focusRoomInputFromVisitedOverlay()"
+                    class="mc-btn mt-2.5 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-jua text-xs sm:text-sm shadow">
+              ✏️ 방 이름 입력하러 가기
+            </button>
+          </div>
+        `;
+      }
+      return;
+    }
 
     listEl.innerHTML = items.map((item, idx) => {
       const liveCnt = Object.prototype.hasOwnProperty.call(this._roomLiveCounts, item.name)
@@ -948,19 +987,13 @@ const MiracleMultiplayer = {
         onlineHtml = `<span class="mp-visited-online-pill is-empty">⚠️ 오프라인</span>`;
       }
 
-      const isDefault = item.name === MP_DEFAULT_ROOM_ID;
       const isRecent = Boolean(lastRoomId && item.name === lastRoomId);
-      const defaultBadge = isDefault
-        ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-200 text-amber-950 font-jua text-[9px] shrink-0">기본</span>`
-        : '';
       const recentBadge = isRecent
         ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-200 text-emerald-950 font-jua text-[9px] shrink-0">최근</span>`
         : '';
-      const deleteBtn = !isDefault
-        ? `<button type="button" aria-label="기록 삭제" onclick="event.stopPropagation(); window.MiracleMultiplayer.onVisitedRoomDeleteClick(${idx});"
-                   class="w-5 h-5 rounded-full bg-slate-200/80 hover:bg-rose-200 text-slate-600 hover:text-rose-800 font-jua text-[10px] leading-none flex items-center justify-center shrink-0">✕</button>`
-        : '';
-      const timeText = this._formatRelativeVisitTime(item.lastVisitedAt, item.isDefaultPlaceholder);
+      const deleteBtn = `<button type="button" aria-label="기록 삭제" onclick="event.stopPropagation(); window.MiracleMultiplayer.onVisitedRoomDeleteClick(${idx});"
+                   class="w-5 h-5 rounded-full bg-slate-200/80 hover:bg-rose-200 text-slate-600 hover:text-rose-800 font-jua text-[10px] leading-none flex items-center justify-center shrink-0">✕</button>`;
+      const timeText = this._formatRelativeVisitTime(item.lastVisitedAt);
 
       return `
         <div role="button" tabindex="0" onclick="window.MiracleMultiplayer.onVisitedRoomCardClick(${idx}, false)"
@@ -970,7 +1003,7 @@ const MiracleMultiplayer = {
             <div class="flex items-center gap-1 min-w-0">
               <span class="text-sm shrink-0">🏠</span>
               <span class="font-jua text-xs sm:text-sm text-amber-950 truncate">${this._escapeHtml(item.name)}</span>
-              ${recentBadge}${defaultBadge}
+              ${recentBadge}
             </div>
             ${deleteBtn}
           </div>
@@ -989,6 +1022,15 @@ const MiracleMultiplayer = {
     }).join('');
   },
 
+  focusRoomInputFromVisitedOverlay() {
+    this.closeVisitedRoomsOverlay();
+    const roomInput = document.getElementById('mp-room-input');
+    if (roomInput) {
+      try { roomInput.focus(); } catch (e) {}
+    }
+    if (typeof playSfx === 'function') playSfx('switch');
+  },
+
   onVisitedRoomCardClick(idx, enterNow = false) {
     const item = this._lastVisitedRenderList && this._lastVisitedRenderList[idx];
     if (!item || !item.name) return;
@@ -1002,10 +1044,15 @@ const MiracleMultiplayer = {
   },
 
   selectVisitedRoom(roomName, enterNow = false) {
-    const cleanName = String(roomName || '').trim().slice(0, 16) || MP_DEFAULT_ROOM_ID;
+    const cleanName = String(roomName || '').trim().slice(0, 16);
+    if (!cleanName) return;
     const roomInput = document.getElementById('mp-room-input');
-    if (roomInput) roomInput.value = cleanName;
+    if (roomInput) {
+      roomInput.value = cleanName;
+      roomInput.classList.remove('mp-room-input-invalid');
+    }
     this._entryRoomUserEdited = true;
+    this.updateRoomInputClearBtn();
     this.updateEnterButtonLabel();
     this.closeVisitedRoomsOverlay();
     if (enterNow) {
@@ -1042,8 +1089,10 @@ const MiracleMultiplayer = {
     try {
       await this.syncVisitedRoomsFromCloud();
       if (seq !== this._visitedRoomsSeq) return;
-      const { items } = this.getVisitedRoomListWithDefault();
-      await this.fetchLivePlayerCountsForRooms(items.map(it => it.name));
+      const { items } = this.getVisitedRoomList();
+      if (items.length > 0) {
+        await this.fetchLivePlayerCountsForRooms(items.map(it => it.name));
+      }
     } finally {
       if (seq === this._visitedRoomsSeq) {
         this._visitedRoomsLoading = false;
@@ -1099,21 +1148,21 @@ const MiracleMultiplayer = {
 
         <div class="mp-room-row bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-2 mb-2 text-left shrink-0">
           <div class="mp-room-input-col min-w-0">
-            <label for="mp-room-input" class="mp-room-label block font-jua text-xs text-amber-900 mb-1">✨ 새 마을 만들기<span class="mp-room-label-extra"> (최근 마을 자동 표시 · 새 이름 입력 시 생성)</span></label>
+            <label for="mp-room-input" class="mp-room-label block font-jua text-xs text-amber-900 mb-1">🏠 방(마을) 이름<span class="mp-room-label-extra"> (직접 입력 · 최근 방문 방 자동 표시)</span></label>
             <div class="mp-room-input-wrap relative flex items-center">
-              <input id="mp-room-input" type="text" maxlength="16" value="${MP_DEFAULT_ROOM_ID}" placeholder="${MP_DEFAULT_ROOM_ID}"
+              <input id="mp-room-input" type="text" maxlength="16" value="" placeholder="${MP_ROOM_PLACEHOLDER}" autocomplete="off"
                      onkeydown="if(event.key==='Enter'){event.preventDefault(); window.MiracleMultiplayer.enterMultiplayerWorld();}"
                      style="user-select: text; -webkit-user-select: text; touch-action: auto;"
-                     class="w-full pl-3 pr-7 py-1.5 rounded-xl border-2 border-amber-400 bg-white font-bold text-slate-900 text-sm" />
-              <button type="button" aria-label="마을 이름 지우기"
+                     class="w-full pl-3 pr-7 py-1.5 rounded-xl border-2 border-amber-400 bg-white font-bold text-slate-900 text-sm placeholder:text-slate-400 placeholder:font-normal" />
+              <button id="mp-room-clear-btn" type="button" aria-label="마을 이름 지우기"
                       onclick="window.MiracleMultiplayer.clearRoomInput()"
-                      class="mp-room-clear-btn">✕</button>
+                      class="mp-room-clear-btn hidden">✕</button>
             </div>
           </div>
           <button id="mp-open-visited-btn" type="button" onclick="window.MiracleMultiplayer.openVisitedRoomsOverlay()"
                   class="mp-visited-btn mc-btn px-3 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 border-2 border-amber-500/80 text-amber-950 font-jua text-xs sm:text-sm shrink-0">
             <span class="mp-visited-btn-label">🏘️ 기존 마을 들어가기</span>
-            <span id="mp-visited-rooms-count" class="mp-visited-count-pill">1</span>
+            <span id="mp-visited-rooms-count" class="mp-visited-count-pill is-zero">0</span>
           </button>
         </div>
 
@@ -1145,8 +1194,8 @@ const MiracleMultiplayer = {
         </div>
 
         <button id="mp-enter-world-btn" type="button" onclick="window.MiracleMultiplayer.enterMultiplayerWorld()"
-                class="mp-enter-btn mc-btn w-full py-2 sm:py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-sm sm:text-lg shadow-lg shrink-0">
-          🌐 [${MP_DEFAULT_ROOM_ID}] 갈릴리 탐험가로 입장!
+                class="mp-enter-btn is-room-empty mc-btn w-full py-2 sm:py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-sm sm:text-lg shadow-lg shrink-0">
+          <span class="mp-enter-char-tag">✏️ 방 이름을 입력해 주세요</span>
         </button>
 
         <div id="mp-visited-rooms-overlay" class="mp-visited-overlay hidden absolute inset-0 z-30 flex-col bg-amber-50/98 backdrop-blur-md p-3 sm:p-4 text-left">
@@ -1175,6 +1224,8 @@ const MiracleMultiplayer = {
       roomInputEl._mpInputBound = true;
       roomInputEl.addEventListener('input', () => {
         this._entryRoomUserEdited = true;
+        roomInputEl.classList.remove('mp-room-input-invalid');
+        this.updateRoomInputClearBtn();
         this.updateEnterButtonLabel();
       });
     }
@@ -1405,16 +1456,24 @@ const MiracleMultiplayer = {
     }
   },
 
-  openEntryModal() {
+  openEntryModal(opts = {}) {
     const modal = this.ensureEntryModal();
-    this._entryRoomUserEdited = false;
     this.closeVisitedRoomsOverlay();
     const roomInput = document.getElementById('mp-room-input');
-    if (roomInput) {
-      roomInput.value = this.getDefaultOrRecentRoomId();
+    const forcedInitial = String((opts && opts.initialRoom) || '').trim().slice(0, 16);
+    if (forcedInitial) {
+      this._entryRoomUserEdited = true;
+      if (roomInput) roomInput.value = forcedInitial;
+    } else {
+      this._entryRoomUserEdited = false;
+      if (roomInput) {
+        roomInput.value = this.getRecentRoomId();
+      }
     }
+    if (roomInput) roomInput.classList.remove('mp-room-input-invalid');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    this.updateRoomInputClearBtn();
     this.updateVisitedRoomsCountBadge();
     this.refreshAllCharacterPortraits();
     this.updateEntryModalLayout();
@@ -1439,12 +1498,26 @@ const MiracleMultiplayer = {
   },
 
   enterMultiplayerWorld(forcedRoomId, forcedCharId) {
+    const roomInput = document.getElementById('mp-room-input');
+    const resolvedRoom = String(forcedRoomId || (roomInput ? roomInput.value : '') || '').trim().slice(0, 16);
+    if (!resolvedRoom) {
+      if (typeof playSfx === 'function') playSfx('wrong');
+      if (typeof showToast === 'function') {
+        showToast(`🏠 입장할 방 이름을 먼저 입력해 주세요! (${MP_ROOM_PLACEHOLDER})`);
+      }
+      if (roomInput) {
+        roomInput.classList.remove('mp-room-input-invalid');
+        void roomInput.offsetWidth;
+        roomInput.classList.add('mp-room-input-invalid');
+        try { roomInput.focus(); } catch (e) {}
+      }
+      return;
+    }
     if (typeof discardPausedGameSession === 'function') discardPausedGameSession(true);
     if (typeof setHudMenuOpen === 'function') setHudMenuOpen(false);
     if (typeof hideMissionGuideBubbleImmediately === 'function') hideMissionGuideBubbleImmediately();
     if (forcedCharId) this.selectCharacter(forcedCharId);
-    const roomInput = document.getElementById('mp-room-input');
-    this.roomId = (forcedRoomId || (roomInput ? roomInput.value.trim() : '') || MP_DEFAULT_ROOM_ID).slice(0, 16) || MP_DEFAULT_ROOM_ID;
+    this.roomId = resolvedRoom;
     this.recordVisitedRoom(this.roomId);
     this.closeEntryModal();
 
