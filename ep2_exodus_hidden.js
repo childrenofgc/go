@@ -7,7 +7,7 @@
 //   * PART 3. 불타는 떨기나무 (출애굽기 3:1~12) — 목자 모세 (양 인도·BGM 페이드아웃·빛과 음성 임재·신발 벗기)
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.1.4';
+window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.2.0';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.exodus = {

@@ -11,14 +11,22 @@
 | `1.2.3` | **Patch (수 버전)** | 오디오·카메라·UI 미세 보정, 용어 정비, 버그 수정 및 폴리싱 |
 
 > **버전 업데이트 시 동기화 체크리스트**
-> 1. `index.html`: `window.GAME_VERSION`, `window.GAME_BUILD_DATE`, 15개 `<script src="...?v=X.Y.Z">` (`game_catalog.js`·`ep1_noah_hidden.js`·`ep2_exodus_hidden.js`·`ep4_mp_village.js` 포함), `verifyScriptBuildConsistency()`의 `EXPECTED`
-> 2. 전체 15개 JS 파일 상단: `window.__GAME_BUILD_VERSIONS__.<key> = 'X.Y.Z';`
+> 1. `index.html`: `window.GAME_VERSION`, `window.GAME_BUILD_DATE`, 16개 `<script src="...?v=X.Y.Z">` (`game_catalog.js`·`ep1_noah_hidden.js`·`ep2_exodus_hidden.js`·`ep3_david_hidden.js`·`ep4_mp_village.js` 포함), `verifyScriptBuildConsistency()`의 `EXPECTED`
+> 2. 전체 16개 JS 파일 상단: `window.__GAME_BUILD_VERSIONS__.<key> = 'X.Y.Z';`
 > 3. `admin.html`: `<script src="game_catalog.js?v=X.Y.Z">`, `ADMIN_GAME_VERSION` 및 버전 배지 (`#admin-version-badge`, `#admin-login-version-badge`)
 > 4. `index.html` 내 `#changelog-modal` 및 본 `CHANGELOG.md` 릴리즈 노트 추가
 
 ---
 
-## 🚀 최신 업데이트 (v1.0.0 ~ v1.1.0)
+## 🚀 최신 업데이트 (v1.0.0 ~ v1.2.0)
+
+### [v1.2.0] - 2026-12-27 (`Minor`)
+- **🕯️ 에피소드 3 숨겨진 스테이지 「다윗 — 동굴 속의 선택」 정식 이식 및 전용 리마스터 BGM 3곡 탑재 (`ep3_david_hidden.js`, `assets/music/david_hidden_01~03.mp3/.ogg`, `core.js`, `index.html`, `admin.html`)**:
+  - **사무엘상 24장 전 구간 체험**: 엔게디 광야 배경 내레이션 2슬라이드 → 입구 관찰(사울 군대 36명·군기 4개·2단 폭포·오아시스) → 병사 탐색 피신(`stealth_move`) → 사울 왕 착석 대기(`freeze_saul_enter`) → 사울 등 뒤 접근 및 옷깃 자르기(`cut_robe`, PC 키보드/모바일 점선 스와이프·경고/실패 이월 차단) → 절제와 용서의 선택 → 동굴 밖 전망 바위 결백 선포(`escape_cave`) → 성구 3종(삼상 24:6·11·17) 엔딩 카드 및 자유 탐험.
+  - **순차 강조 체크포인트 빛기둥 & 상승 스파클**: 은신 거점 1→2→3(`8.2m`)과 최종 깊은 은신처(`9.2m`)에 볼류메트릭 이중 빛기둥·부유 크리스탈·회전 헤일로·확장 파동 링·상승 스파클(26개)을 장착해 진행 순서대로 점등·전환하며, 완료 거점은 낮은 에메랄드 잔광으로 축소하고 단계 종료 시 모든 비콘과 HTML 배지를 완전히 정리합니다.
+  - **다윗 부하 11명 바위 밀착 은신·실체 충돌·의복 리깅**: 횃불 없는 자연 동굴 깊은 은신처에 부하 11명 전원이 바위 뒤에 바짝 붙어 웅크리며, 골반·2단 치마자락 리깅과 속튜닉 재질·어깨 숄·둥근 천 허리띠로 피부 노출과 원통 느낌을 해소하고, 인물·군기 통과 방지 충돌 솔버(`resolveDavidHumanCollisions`)를 적용했습니다.
+  - **전용 리마스터 배경음악 3곡 탑재**: EP3 다윗 하프 테마 변주 BGM(`david_hidden_01_cave_stealth`, `david_hidden_02_choice_tension`, `david_hidden_03_engedi_peace`, MP3/OGG 총 6파일)과 디바이스별 포맷 자동 분기·크로스페이드·Web Audio 폴백을 연동했습니다.
+  - **월드맵 해금 강조 & 관리자 연동**: `core.js`의 `updateWorldMapEpisodePinsUI()` 분기 순서를 정비해 EP3 숨겨진 스테이지 해금 시 보라·황금 발광(`.map-pin-hidden-ready`)과 `EP 3 · 🕯️숨겨진 열림!` 배지가 항상 일관되게 표시되도록 하고, `admin.html`에 `david_hidden` 필터·`✨ 숨겨진` 직행 버튼·프로필 `✨ 숨겨진 완주` 체크박스를 연동했습니다.
 
 ### [v1.1.0] - 2026-12-24 (`Minor`)
 - **✨ 숨겨진 스테이지 해금 안내 3단계 시스템 (`core.js`, `index.html`)**:

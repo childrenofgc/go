@@ -5,7 +5,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.core = '1.1.4';
+window.__GAME_BUILD_VERSIONS__.core = '1.2.0';
 
 function installEp4MattePhongSpecGuard() {
   if (typeof THREE !== 'undefined' && THREE.ShaderChunk && THREE.ShaderChunk.lights_phong_pars_fragment) {
@@ -65,11 +65,12 @@ const EPISODE_META_INFO = {
   exodus:        { num: 2, title: '출애굽과 시내산', icon: '🌊' },
   exodus_hidden: { num: 2, title: '모세, 부르심을 받다', icon: '🔥', parentEp: 'exodus', isHidden: true },
   david:       { num: 3, title: '다윗과 골리앗', icon: '🪨' },
+  david_hidden: { num: 3, title: '동굴 속의 선택', icon: '🕯️', parentEp: 'david', isHidden: true },
   miracle:     { num: 4, title: '예수님의 기적', icon: '🍞' }
 };
 
 function isSoftLowPolyOpenWorldEpisode() {
-  return currentEpisode === 'miracle' || currentEpisode === 'noah_hidden' || currentEpisode === 'exodus_hidden';
+  return currentEpisode === 'miracle' || currentEpisode === 'noah_hidden' || currentEpisode === 'exodus_hidden' || currentEpisode === 'david_hidden';
 }
 
 // [신규 에피소드 3·4 전용 플러그인 등록 슬롯]
@@ -791,6 +792,7 @@ function startMenuAdventureBgm() {
     if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
     if (typeof window.stopNoahHiddenBgmAudio === 'function') window.stopNoahHiddenBgmAudio(true);
     if (typeof window.stopExodusHiddenBgmAudio === 'function') window.stopExodusHiddenBgmAudio(true);
+    if (typeof window.stopDavidHiddenBgmAudio === 'function') window.stopDavidHiddenBgmAudio(true);
     return;
   }
   stopStageBgm();
@@ -803,6 +805,9 @@ function startMenuAdventureBgm() {
   }
   if (typeof window.stopExodusHiddenBgmAudio === 'function') {
     window.stopExodusHiddenBgmAudio(true);
+  }
+  if (typeof window.stopDavidHiddenBgmAudio === 'function') {
+    window.stopDavidHiddenBgmAudio(true);
   }
   if (!bgmEnabled) return;
   if (_menuBgmAudioState.failedAll) {
@@ -838,6 +843,9 @@ function stopStageBgm() {
   if (typeof window.stopExodusHiddenBgmAudio === 'function' && (!isPlaying || isMenuBgmActive || !bgmEnabled || currentEpisode !== 'exodus_hidden')) {
     window.stopExodusHiddenBgmAudio(isMenuBgmActive || currentEpisode !== 'exodus_hidden');
   }
+  if (typeof window.stopDavidHiddenBgmAudio === 'function' && (!isPlaying || isMenuBgmActive || !bgmEnabled || currentEpisode !== 'david_hidden')) {
+    window.stopDavidHiddenBgmAudio(isMenuBgmActive || currentEpisode !== 'david_hidden');
+  }
 }
 
 let _coreBgmVisibilityBound = false;
@@ -866,6 +874,9 @@ function bindCoreBgmVisibilityHandlers() {
     }
     if (typeof window.pauseExodusHiddenBgmForBackground === 'function') {
       window.pauseExodusHiddenBgmForBackground();
+    }
+    if (typeof window.pauseDavidHiddenBgmForBackground === 'function') {
+      window.pauseDavidHiddenBgmForBackground();
     }
     if (window.MiracleAnimaleseTyper && typeof window.MiracleAnimaleseTyper.stop === 'function') {
       window.MiracleAnimaleseTyper.stop();
@@ -904,6 +915,9 @@ function bindCoreBgmVisibilityHandlers() {
     }
     if (typeof window.resumeExodusHiddenBgmFromBackground === 'function') {
       window.resumeExodusHiddenBgmFromBackground();
+    }
+    if (typeof window.resumeDavidHiddenBgmFromBackground === 'function') {
+      window.resumeDavidHiddenBgmFromBackground();
     }
   };
 
@@ -1294,7 +1308,7 @@ const GamePerfManager = {
 
     const dl = (typeof window !== 'undefined' && window.coreDirLight) ? window.coreDirLight : null;
     if (dl && dl.shadow && dl.shadow.mapSize) {
-      const isMiracleActive = (typeof currentEpisode !== 'undefined' && (currentEpisode === 'miracle' || currentEpisode === 'noah_hidden' || currentEpisode === 'exodus_hidden'));
+      const isMiracleActive = (typeof currentEpisode !== 'undefined' && (currentEpisode === 'miracle' || currentEpisode === 'noah_hidden' || currentEpisode === 'exodus_hidden' || currentEpisode === 'david_hidden'));
       const targetShadowSize = isMiracleActive ? prof.shadowRes : Math.min(prof.shadowRes, 1024);
       if (
         dl.shadow.mapSize.width !== targetShadowSize ||
@@ -1538,7 +1552,10 @@ function syncOverlayModalBodyClass() {
     'mp-craft-shop-modal',
     'mp-grain-shop-modal',
     'noah-hidden-ending-modal',
-    'exodus-hidden-ending-modal'
+    'exodus-hidden-ending-modal',
+    'david-hidden-ending-modal',
+    'david-choice-overlay',
+    'david-cut-robe-ui'
   ];
   let anyOpen = fullModalIds.some(id => {
     const el = document.getElementById(id);
@@ -1686,6 +1703,7 @@ function confirmExitBibleAdventureGame() {
     if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
     if (typeof window.stopNoahHiddenBgmAudio === 'function') window.stopNoahHiddenBgmAudio(true);
     if (typeof window.stopExodusHiddenBgmAudio === 'function') window.stopExodusHiddenBgmAudio(true);
+    if (typeof window.stopDavidHiddenBgmAudio === 'function') window.stopDavidHiddenBgmAudio(true);
     if (typeof window.stopAllEp4VoiceAudio === 'function') window.stopAllEp4VoiceAudio();
     if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
   } catch (e) {}
@@ -1766,6 +1784,9 @@ function toggleBgm() {
     }
     if (typeof window.stopExodusHiddenBgmAudio === 'function') {
       window.stopExodusHiddenBgmAudio(false);
+    }
+    if (typeof window.stopDavidHiddenBgmAudio === 'function') {
+      window.stopDavidHiddenBgmAudio(false);
     }
   }
 }
@@ -1885,7 +1906,7 @@ function setInGameHudControlsVisible(visible) {
     if (joy) joy.style.display = 'none';
     if (camBar) camBar.style.display = 'none';
     if (actZone) actZone.style.display = 'none';
-    ['miracle-hud-left', 'miracle-mini-nav', 'miracle-guide-btn', 'miracle-return-openworld-btn', 'david-st1-panel', 'david-st3-quest-tracker', 'noah-hidden-ark-hud', 'exodus-hidden-hud'].forEach(id => {
+    ['miracle-hud-left', 'miracle-mini-nav', 'miracle-guide-btn', 'miracle-return-openworld-btn', 'david-st1-panel', 'david-st3-quest-tracker', 'noah-hidden-ark-hud', 'exodus-hidden-hud', 'david-hidden-hud'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.add('hidden');
     });
@@ -1906,7 +1927,7 @@ function setInGameHudControlsVisible(visible) {
     if (currentEpisode === 'david') {
       if (currentStage === 1 && typeof updateDavidStage1UI === 'function') updateDavidStage1UI();
       if (currentStage === 3 && typeof updateDavidStage3QuestTrackerUI === 'function') updateDavidStage3QuestTrackerUI();
-    } else if (currentEpisode === 'noah_hidden' || currentEpisode === 'exodus_hidden') {
+    } else if (currentEpisode === 'noah_hidden' || currentEpisode === 'exodus_hidden' || currentEpisode === 'david_hidden') {
       const epPlug = getActiveEpisodePlugin();
       if (epPlug && typeof epPlug.updateHUD === 'function') epPlug.updateHUD();
     }
@@ -1938,6 +1959,7 @@ function isAnyGlobalIntroOrCutsceneBlockingGuide() {
   if (isSoftLowPolyOpenWorldEpisode() && typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active) return true;
   if (currentEpisode === 'noah_hidden' && window.noahHiddenCutsceneActive) return true;
   if (currentEpisode === 'exodus_hidden' && window.exodusHiddenCutsceneActive) return true;
+  if (currentEpisode === 'david_hidden' && window.davidHiddenCutsceneActive) return true;
   if (
     currentEpisode === 'miracle' &&
     typeof miracleSubMode !== 'undefined' && miracleSubMode === 'main2_loaves' &&
@@ -4623,13 +4645,13 @@ function updateWorldMapEpisodePinsUI() {
       if (pinEl) {
         pinEl.classList.remove('opacity-92', 'opacity-75');
       }
-      if (isEpCleared) {
-        if (showHiddenReady) {
-          const hMeta = (window.HIDDEN_STAGE_META && window.HIDDEN_STAGE_META[epKey]) || null;
-          const hIcon = (hMeta && hMeta.icon) ? hMeta.icon : '✨';
-          badgeEl.className = 'inline-block px-1.5 py-0.2 rounded bg-gradient-to-r from-violet-600 to-fuchsia-600 text-amber-200 border border-amber-300/80 font-jua text-[8px] sm:text-[9px] leading-tight';
-          badgeEl.textContent = `EP ${meta.num} · ${hIcon}숨겨진 열림!`;
-        } else if (allEp4Done && hasPlayableHidden && isHiddenCleared) {
+      if (showHiddenReady) {
+        const hMeta = (window.HIDDEN_STAGE_META && window.HIDDEN_STAGE_META[epKey]) || null;
+        const hIcon = (hMeta && hMeta.icon) ? hMeta.icon : '✨';
+        badgeEl.className = 'inline-block px-1.5 py-0.2 rounded bg-gradient-to-r from-violet-600 to-fuchsia-600 text-amber-200 border border-amber-300/80 font-jua text-[8px] sm:text-[9px] leading-tight';
+        badgeEl.textContent = `EP ${meta.num} · ${hIcon}숨겨진 열림!`;
+      } else if (isEpCleared) {
+        if (allEp4Done && hasPlayableHidden && isHiddenCleared) {
           badgeEl.className = 'inline-block px-1.5 py-0.2 rounded bg-emerald-600 text-white font-jua text-[8px] sm:text-[9px] leading-tight';
           badgeEl.textContent = `EP ${meta.num} · 🏅완주 ✨`;
         } else {
@@ -5049,6 +5071,7 @@ function openWorldMapFromGame() {
     )) ||
     (currentEpisode === 'noah_hidden' && Boolean(window.noahHiddenCutsceneActive)) ||
     (currentEpisode === 'exodus_hidden' && Boolean(window.exodusHiddenCutsceneActive)) ||
+    (currentEpisode === 'david_hidden' && Boolean(window.davidHiddenCutsceneActive)) ||
     (currentEpisode === 'miracle' && (
       (typeof miracleStageCutscene !== 'undefined' && miracleStageCutscene && miracleStageCutscene.active) ||
       window.__ep4OpeningVideoActive ||
@@ -5122,7 +5145,8 @@ function openWorldMapFromGame() {
       mpHud: isElVisible('miracle-mp-hud'),
       mpHarvest: isElVisible('mp-harvest-btn-wrap'),
       noahHiddenHud: isElVisible('noah-hidden-ark-hud'),
-      exodusHiddenHud: isElVisible('exodus-hidden-hud')
+      exodusHiddenHud: isElVisible('exodus-hidden-hud'),
+      davidHiddenHud: isElVisible('david-hidden-hud')
     }
   };
   window.pausedGameSession = pausedGameSession;
@@ -5141,6 +5165,9 @@ function openWorldMapFromGame() {
   if (typeof window.stopExodusHiddenBgmAudio === 'function') {
     window.stopExodusHiddenBgmAudio(false);
   }
+  if (typeof window.stopDavidHiddenBgmAudio === 'function') {
+    window.stopDavidHiddenBgmAudio(false);
+  }
   stopStageBgm();
 
   // 인게임 HUD 및 3D 라벨 임시 숨김
@@ -5156,7 +5183,7 @@ function openWorldMapFromGame() {
     'miracle-paralytic-hammer-wrap', 'miracle-paralytic-speech-box', 'miracle-mini-nav',
     'david-st1-panel', 'david-st3-quest-tracker',
     'mp-online-badge', 'miracle-mp-hud', 'mp-harvest-btn-wrap', 'mp-local-bubble',
-    'noah-hidden-ark-hud', 'exodus-hidden-hud'
+    'noah-hidden-ark-hud', 'exodus-hidden-hud', 'david-hidden-hud'
   ].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
@@ -5287,6 +5314,8 @@ function resumeGameFromWorldMap() {
       restoreVis('noah-hidden-ark-hud', v.noahHiddenHud);
     } else if (snap.episode === 'exodus_hidden') {
       restoreVis('exodus-hidden-hud', v.exodusHiddenHud);
+    } else if (snap.episode === 'david_hidden') {
+      restoreVis('david-hidden-hud', v.davidHiddenHud);
     }
   }
 
@@ -5369,6 +5398,10 @@ function openScreen(screenId) {
     if (exodusHiddenEndModal) { exodusHiddenEndModal.classList.add('hidden'); exodusHiddenEndModal.classList.remove('flex'); }
     const exodusHiddenHud = document.getElementById('exodus-hidden-hud');
     if (exodusHiddenHud) exodusHiddenHud.classList.add('hidden');
+    const davidHiddenEndModal = document.getElementById('david-hidden-ending-modal');
+    if (davidHiddenEndModal) { davidHiddenEndModal.classList.add('hidden'); davidHiddenEndModal.classList.remove('flex'); }
+    const davidHiddenHud = document.getElementById('david-hidden-hud');
+    if (davidHiddenHud) davidHiddenHud.classList.add('hidden');
     document.getElementById('retry-modal').classList.add('hidden');
     document.getElementById('retry-modal').classList.remove('flex');
 
@@ -7622,6 +7655,10 @@ function startVoxelGame(mode, targetStage = 1, fromMapSelect = false) {
   if (exodusHiddenHudEl) exodusHiddenHudEl.classList.add('hidden');
   const exodusHiddenEndEl = document.getElementById('exodus-hidden-ending-modal');
   if (exodusHiddenEndEl) { exodusHiddenEndEl.classList.add('hidden'); exodusHiddenEndEl.classList.remove('flex'); }
+  const davidHiddenHudEl = document.getElementById('david-hidden-hud');
+  if (davidHiddenHudEl) davidHiddenHudEl.classList.add('hidden');
+  const davidHiddenEndEl = document.getElementById('david-hidden-ending-modal');
+  if (davidHiddenEndEl) { davidHiddenEndEl.classList.add('hidden'); davidHiddenEndEl.classList.remove('flex'); }
 
   isMenuBgmActive = false;
   stopMenuAdventureBgmAudio(true);
@@ -10739,11 +10776,17 @@ function setupControls() {
       }
       return;
     }
-    if (!isPlaying || doveCutscene.active || pillarCutscene.active || seaPartingCutscene.active || sinaiCutscene.active || window.noahHiddenCutsceneActive || window.exodusHiddenCutsceneActive || (typeof miracleActiveFieldEvent !== 'undefined' && miracleActiveFieldEvent && miracleActiveFieldEvent.cutsceneActive)) return;
+    if (!isPlaying || doveCutscene.active || pillarCutscene.active || seaPartingCutscene.active || sinaiCutscene.active || window.noahHiddenCutsceneActive || window.exodusHiddenCutsceneActive || window.davidHiddenCutsceneActive || (typeof miracleActiveFieldEvent !== 'undefined' && miracleActiveFieldEvent && miracleActiveFieldEvent.cutsceneActive)) return;
     const noahHiddenEndEl = document.getElementById('noah-hidden-ending-modal');
     if (noahHiddenEndEl && !noahHiddenEndEl.classList.contains('hidden')) return;
     const exodusHiddenEndEl = document.getElementById('exodus-hidden-ending-modal');
     if (exodusHiddenEndEl && !exodusHiddenEndEl.classList.contains('hidden')) return;
+    const davidHiddenEndEl = document.getElementById('david-hidden-ending-modal');
+    if (davidHiddenEndEl && !davidHiddenEndEl.classList.contains('hidden')) return;
+    const davidChoiceEl = document.getElementById('david-choice-overlay');
+    if (davidChoiceEl && !davidChoiceEl.classList.contains('hidden')) return;
+    const davidCutEl = document.getElementById('david-cut-robe-ui');
+    if (davidCutEl && !davidCutEl.classList.contains('hidden')) return;
     if (e.pointerId === joyPointerId) return;
     camPointerId = e.pointerId; lastCamX = e.clientX;
   });
@@ -10751,11 +10794,17 @@ function setupControls() {
   window.addEventListener('pointermove', e => {
     if (e.pointerId === joyPointerId) {
       handleJoyMove(e.clientX, e.clientY);
-    } else if (e.pointerId === camPointerId && isPlaying && !doveCutscene.active && !pillarCutscene.active && !seaPartingCutscene.active && !sinaiCutscene.active && !window.noahHiddenCutsceneActive && !window.exodusHiddenCutsceneActive && !(typeof miracleActiveFieldEvent !== 'undefined' && miracleActiveFieldEvent && miracleActiveFieldEvent.cutsceneActive)) {
+    } else if (e.pointerId === camPointerId && isPlaying && !doveCutscene.active && !pillarCutscene.active && !seaPartingCutscene.active && !sinaiCutscene.active && !window.noahHiddenCutsceneActive && !window.exodusHiddenCutsceneActive && !window.davidHiddenCutsceneActive && !(typeof miracleActiveFieldEvent !== 'undefined' && miracleActiveFieldEvent && miracleActiveFieldEvent.cutsceneActive)) {
       const noahHiddenEndEl = document.getElementById('noah-hidden-ending-modal');
       if (noahHiddenEndEl && !noahHiddenEndEl.classList.contains('hidden')) return;
       const exodusHiddenEndEl = document.getElementById('exodus-hidden-ending-modal');
       if (exodusHiddenEndEl && !exodusHiddenEndEl.classList.contains('hidden')) return;
+      const davidHiddenEndEl = document.getElementById('david-hidden-ending-modal');
+      if (davidHiddenEndEl && !davidHiddenEndEl.classList.contains('hidden')) return;
+      const davidChoiceEl = document.getElementById('david-choice-overlay');
+      if (davidChoiceEl && !davidChoiceEl.classList.contains('hidden')) return;
+      const davidCutEl = document.getElementById('david-cut-robe-ui');
+      if (davidCutEl && !davidCutEl.classList.contains('hidden')) return;
       const dx = e.clientX - lastCamX; lastCamX = e.clientX;
       cameraTargetYaw -= dx * 0.0075;
     }
@@ -10804,6 +10853,11 @@ function setupControls() {
     if (e.code === 'Space') {
       e.preventDefault();
       if (typeof window.handleExodusHiddenPart1SpaceKey === 'function' && window.handleExodusHiddenPart1SpaceKey(Boolean(e.repeat))) {
+        keys['Space'] = false;
+        if (window.__rawHeldKeys) window.__rawHeldKeys['Space'] = false;
+        return;
+      }
+      if (typeof window.handleDavidHiddenSpaceKey === 'function' && window.handleDavidHiddenSpaceKey(Boolean(e.repeat))) {
         keys['Space'] = false;
         if (window.__rawHeldKeys) window.__rawHeldKeys['Space'] = false;
         return;
@@ -11062,6 +11116,7 @@ function updateEp4LadderClimbing(dt, rawX, rawZ, inputMag, locked) {
 
 function playerJump() {
   if (typeof window.isExodusHiddenPart1CrouchModeActive === 'function' && window.isExodusHiddenPart1CrouchModeActive()) return;
+  if (typeof window.isDavidHiddenCrouchModeActive === 'function' && window.isDavidHiddenCrouchModeActive()) return;
   if (isAnyOverlayModalBlockingControls()) return;
   if (typeof window.isMissionGuideBubbleBlockingAction === 'function' && window.isMissionGuideBubbleBlockingAction()) return;
   if (!isPlaying || stage2CountdownActive || doveCutscene.active || pillarCutscene.active || seaPartingCutscene.active || sinaiCutscene.active) return;
@@ -11369,6 +11424,7 @@ function buildRandomOpeningPreviewWorld(forcedId = null) {
     if (typeof window.stopMiracleOpenWorldOgg === 'function') window.stopMiracleOpenWorldOgg(true);
     if (typeof window.stopNoahHiddenBgmAudio === 'function') window.stopNoahHiddenBgmAudio(true);
     if (typeof window.stopExodusHiddenBgmAudio === 'function') window.stopExodusHiddenBgmAudio(true);
+    if (typeof window.stopDavidHiddenBgmAudio === 'function') window.stopDavidHiddenBgmAudio(true);
     window.playMiracleOpenWorldOgg = function () {};
 
     currentEpisode = picked.ep;

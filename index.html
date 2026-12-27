@@ -1325,9 +1325,13 @@
     #david-cinematic-overlay { z-index: 148 !important; }
     #noah-hidden-ending-modal { z-index: 149 !important; }
     #exodus-hidden-ending-modal { z-index: 149 !important; }
+    #david-cut-robe-ui { z-index: 146 !important; }
+    #david-choice-overlay { z-index: 147 !important; }
+    #david-hidden-ending-modal { z-index: 149 !important; }
     #ending-modal { z-index: 150 !important; }
     #noah-hidden-ark-hud,
-    #exodus-hidden-hud {
+    #exodus-hidden-hud,
+    #david-hidden-hud {
       z-index: 23 !important;
       max-width: min(295px, 66vw);
       background: rgba(15, 23, 42, 0.86);
@@ -1335,18 +1339,21 @@
     }
     @media (max-height: 520px) and (orientation: landscape) {
       #noah-hidden-ark-hud,
-      #exodus-hidden-hud {
+      #exodus-hidden-hud,
+      #david-hidden-hud {
         top: 48px !important;
         max-width: 245px;
         padding: 6px 10px !important;
       }
       #noah-hidden-ending-modal .noah-hidden-card,
-      #exodus-hidden-ending-modal .exodus-hidden-card {
+      #exodus-hidden-ending-modal .exodus-hidden-card,
+      #david-hidden-ending-modal .david-hidden-card {
         padding: 10px 14px !important;
         max-width: 92vw !important;
       }
       #noah-hidden-ending-modal .noah-hidden-verses,
-      #exodus-hidden-ending-modal .exodus-hidden-verses {
+      #exodus-hidden-ending-modal .exodus-hidden-verses,
+      #david-hidden-ending-modal .david-hidden-verses {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
@@ -5061,6 +5068,62 @@
     </div>
   </div>
 
+  <!-- [EP3 숨겨진 스테이지] 다윗 — 동굴 속의 선택 진행률 HUD -->
+  <div id="david-hidden-hud" class="hidden fixed top-14 left-3 pointer-events-none rounded-2xl bg-slate-950/85 border border-amber-300/65 backdrop-blur-sm px-3 py-2 shadow-lg text-white space-y-1">
+    <div class="flex items-center justify-between gap-2">
+      <span id="david-hidden-part-label" class="font-jua text-[11px] sm:text-xs text-amber-300 truncate">1단계 · 관찰</span>
+      <span id="david-hidden-pct" class="font-jua text-[11px] sm:text-xs text-emerald-300 shrink-0">0%</span>
+    </div>
+    <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden border border-amber-200/30">
+      <div id="david-hidden-bar" class="h-full bg-gradient-to-r from-indigo-400 via-purple-400 to-amber-300 transition-all duration-300" style="width: 0%;"></div>
+    </div>
+    <p id="david-hidden-task-summary" class="text-[10px] sm:text-[11px] text-slate-100 font-bold leading-snug">동굴 입구 쪽 바위 틈에서 밖을 살펴보세요.</p>
+    <div id="david-hidden-status-badge" class="hidden inline-block px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-jua text-[10px]"></div>
+  </div>
+
+  <!-- [EP3 숨겨진 스테이지] 동굴 속의 선택 성구 & 어린이 메시지 엔딩 카드 -->
+  <div id="david-hidden-ending-modal" class="hidden fixed inset-0 flex-col items-center justify-end p-2.5 sm:p-5 bg-gradient-to-t from-slate-950/88 via-slate-950/35 to-transparent pointer-events-auto">
+    <div class="david-hidden-card mc-card modal-scroll w-full max-w-2xl rounded-3xl p-3.5 sm:p-5 bg-amber-50/95 border-4 border-amber-600/85 shadow-2xl space-y-2.5 text-left">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="px-2.5 py-0.5 rounded-full bg-purple-700 text-white font-jua text-[11px] sm:text-xs shadow-sm">✨ 에피소드 3 숨겨진 스테이지 완주!</span>
+        <span class="font-jua text-xs sm:text-sm text-amber-900">🕯️ 다윗 — 동굴 속의 선택</span>
+      </div>
+
+      <div class="david-hidden-verses grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[10px] sm:text-[11px]">
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 사무엘상 24:6</div>
+          <p class="text-slate-700 leading-snug">"내가 손을 들어 여호와의 기름 부음을 받은 내 주를 치는 것은 여호와께서 금하시는 것이니" (삼상 24:6)</p>
+        </div>
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 사무엘상 24:11</div>
+          <p class="text-slate-700 leading-snug">"내 아버지여 보소서 내 손에 있는 왕의 옷자락을 보소서 내가 왕을 죽이지 아니하였은즉" (삼상 24:11)</p>
+        </div>
+        <div class="rounded-xl bg-white/90 border border-amber-300 p-2">
+          <div class="font-jua text-amber-900">📜 사무엘상 24:17</div>
+          <p class="text-slate-700 leading-snug">"나는 너를 학대하되 너는 나를 선대하니 너는 나보다 의롭도다" (삼상 24:17)</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 border-2 border-amber-400 px-3 py-2 text-center shadow-inner">
+        <p id="david-hidden-ending-msg" class="font-jua text-xs sm:text-sm text-amber-950 leading-relaxed min-h-[2.6em] cursor-pointer">
+          💛 "다윗은 사울을 해칠 수 있었지만, 하나님을 경외하는 마음으로 절제하고 용서를 선택했어요."
+        </p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-0.5">
+        <button id="david-hidden-explore-btn" type="button" onclick="window.closeDavidHiddenEndingToExplore();" class="mc-btn py-2 px-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-jua text-[11px] sm:text-xs">
+          ⛰️ 엔게디 둘러보기
+        </button>
+        <button type="button" onclick="window.restartDavidHiddenStage();" class="mc-btn py-2 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-jua text-[11px] sm:text-xs">
+          🔄 다시하기
+        </button>
+        <button type="button" onclick="window.exitDavidHiddenToWorldMap();" class="mc-btn py-2 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-jua text-[11px] sm:text-xs">
+          🌍 월드맵으로
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- =================================================================== -->
   <!-- 화면 1: 오프닝 화면 (실시간 3D 월드 + 대형 타이틀 로고 + 반응형 가로 2단 분할) -->
   <!-- =================================================================== -->
@@ -5155,7 +5218,7 @@
                   onclick="if(typeof openGameChangelogModal==='function') openGameChangelogModal();"
                   title="버전 정보 보기"
                   class="absolute left-0 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-amber-900/10 hover:bg-amber-900/20 text-amber-900/80 hover:text-amber-950 font-jua text-[10px] sm:text-[11px] leading-none transition-colors cursor-pointer">
-            v1.1.4
+            v1.2.0
           </button>
           <p class="opening-footer font-jua text-amber-900/75 tracking-wide">
             광릉내 재림교회 어린이부
@@ -5641,7 +5704,7 @@
   </div>
 
   <!-- =================================================================== -->
-  <!-- [공통] 게임 버전 정보 모달 (v1.1.4) -->
+  <!-- [공통] 게임 버전 정보 모달 (v1.2.0) -->
   <!-- =================================================================== -->
   <div id="changelog-modal"
        onclick="if(event.target===this && typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
@@ -5650,7 +5713,7 @@
       <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-amber-100 to-amber-50 border-b border-amber-300/80 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="font-jua text-lg sm:text-xl text-amber-950 leading-tight">📜 버전 정보</h2>
-          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v1.1.4</span>
+          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v1.2.0</span>
         </div>
         <button type="button" onclick="if(typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
                 class="mc-btn-slim px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-xs sm:text-sm">
@@ -5660,13 +5723,27 @@
 
       <div class="overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-left text-xs sm:text-[13px] leading-relaxed">
         <section class="space-y-2.5">
-          <div class="rounded-2xl bg-emerald-50/90 border-2 border-emerald-400 p-4 space-y-2">
+          <div class="rounded-2xl bg-violet-50/90 border-2 border-violet-400 p-4 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
-                <span class="font-jua text-emerald-950 text-base">[v1.1.4]</span>
+                <span class="font-jua text-violet-950 text-base">[v1.2.0]</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold text-[10px]">최신</span>
               </div>
-              <span class="text-[11px] font-bold text-emerald-800">2026-12-27</span>
+              <span class="text-[11px] font-bold text-violet-800">2026-12-27</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🕯️ 에피소드 3 숨겨진 스테이지 「다윗 — 동굴 속의 선택」 출시</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>엔게디 동굴 안에서 사울의 병사들을 피해 빛기둥이 차례대로 알려 주는 은신처를 따라 숨어 이동해요!</li>
+              <li>사울 왕이 동굴에 들어와 앉으면 몰래 다가가 옷깃을 조심스럽게 자르고, 절제와 용서의 선택을 경험해요. (사울 왕이 움직일 땐 잠깐 손을 떼세요!)</li>
+              <li>동굴 밖 넓은 엔게디 골짜기와 폭포·연못, 사울 군대 앞에서 결백을 알리는 장면과 전용 리마스터 배경음악 3곡이 함께 열려요.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-base">[v1.1.4]</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600">2026-12-27</span>
             </div>
             <p class="font-bold text-slate-800 text-sm">🌐 온라인 마을 방 이름 직접 입력 개선</p>
             <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
@@ -5751,9 +5828,9 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v1.1.4 캐시 강제 갱신 및 15개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v1.2.0 캐시 강제 갱신 및 16개 전 모듈 일관성 자동 검증 적용) -->
   <script>
-    window.GAME_VERSION = '1.1.4';
+    window.GAME_VERSION = '1.2.0';
     window.GAME_BUILD_DATE = '2026-12-27';
     function openGameChangelogModal() {
       const m = document.getElementById('changelog-modal');
@@ -5777,28 +5854,29 @@
       if (badge) badge.textContent = verLabel;
     })();
   </script>
-  <script src="game_catalog.js?v=1.1.4"></script>
-  <script src="core.js?v=1.1.4"></script>
-  <script src="ep1_noah.js?v=1.1.4"></script>
-  <script src="ep2_exodus.js?v=1.1.4"></script>
-  <script src="ep3_david_base.js?v=1.1.4"></script>
-  <script src="ep3_david_st1_2.js?v=1.1.4"></script>
-  <script src="ep3_david_st3_end.js?v=1.1.4"></script>
-  <script src="ep4_miracle_base.js?v=1.1.4"></script>
-  <script src="ep4_miracle_assets.js?v=1.1.4"></script>
-  <script src="ep4_miracle_world.js?v=1.1.4"></script>
-  <script src="ep4_miracle_stages.js?v=1.1.4"></script>
-  <script src="ep4_multiplayer.js?v=1.1.4"></script>
-  <script src="ep4_mp_village.js?v=1.1.4"></script>
-  <script src="ep1_noah_hidden.js?v=1.1.4"></script>
-  <script src="ep2_exodus_hidden.js?v=1.1.4"></script>
+  <script src="game_catalog.js?v=1.2.0"></script>
+  <script src="core.js?v=1.2.0"></script>
+  <script src="ep1_noah.js?v=1.2.0"></script>
+  <script src="ep2_exodus.js?v=1.2.0"></script>
+  <script src="ep3_david_base.js?v=1.2.0"></script>
+  <script src="ep3_david_st1_2.js?v=1.2.0"></script>
+  <script src="ep3_david_st3_end.js?v=1.2.0"></script>
+  <script src="ep4_miracle_base.js?v=1.2.0"></script>
+  <script src="ep4_miracle_assets.js?v=1.2.0"></script>
+  <script src="ep4_miracle_world.js?v=1.2.0"></script>
+  <script src="ep4_miracle_stages.js?v=1.2.0"></script>
+  <script src="ep4_multiplayer.js?v=1.2.0"></script>
+  <script src="ep4_mp_village.js?v=1.2.0"></script>
+  <script src="ep1_noah_hidden.js?v=1.2.0"></script>
+  <script src="ep2_exodus_hidden.js?v=1.2.0"></script>
+  <script src="ep3_david_hidden.js?v=1.2.0"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
-      const EXPECTED = window.GAME_VERSION || '1.1.4';
+      const EXPECTED = window.GAME_VERSION || '1.2.0';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
-        'catalog', 'core', 'ep1_noah', 'ep1_noah_hidden', 'ep2_exodus', 'ep2_exodus_hidden', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end',
+        'catalog', 'core', 'ep1_noah', 'ep1_noah_hidden', 'ep2_exodus', 'ep2_exodus_hidden', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end', 'ep3_david_hidden',
         'ep4_base', 'ep4_assets', 'ep4_world', 'ep4_stages', 'ep4_mp', 'ep4_mp_village'
       ];
       const mismatch = keys.some(k => vers[k] !== EXPECTED);
