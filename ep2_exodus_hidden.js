@@ -7,7 +7,7 @@
 //   * PART 3. 불타는 떨기나무 (출애굽기 3:1~12) — 목자 모세 (양 인도·BGM 페이드아웃·빛과 음성 임재·신발 벗기)
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.2.0';
+window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.3.6';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.exodus = {
@@ -458,6 +458,191 @@ window.exodusHiddenCutsceneActive = false;
   // -----------------------------------------------------------------------
   let partWaterMeshes = [];
   let partRipples = [];
+  let partWaterDroplets = [];
+  let partWaterRipples = [];
+  let miriamWadeState = { inWater: false, stepTimer: 0, idleRippleTimer: 0, lastX: 0, lastZ: 0, initialized: false };
+
+  function playExodusWaterSfx(kind) {
+    const ctx = (typeof getAudioCtx === 'function') ? getAudioCtx() : null;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    try {
+      if (kind === 'water_splash' || kind === 'water_step') {
+        const isBig = (kind === 'water_splash');
+        const dur = isBig ? 0.28 : 0.13;
+        const bufSize = Math.max(64, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          const u = i / bufSize;
+          data[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI) * Math.pow(1 - u, 0.7);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(isBig ? 950 : 1150, now);
+        flt.frequency.exponentialRampToValueAtTime(isBig ? 420 : 620, now + dur);
+        flt.Q.value = isBig ? 0.9 : 1.4;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(isBig ? 0.16 : 0.055, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+        src.start(now); src.stop(now + dur + 0.02);
+        if (isBig) {
+          const bub = ctx.createOscillator();
+          const bg = ctx.createGain();
+          bub.type = 'sine';
+          bub.frequency.setValueAtTime(260, now + 0.02);
+          bub.frequency.exponentialRampToValueAtTime(620, now + 0.16);
+          bg.gain.setValueAtTime(0.001, now + 0.02);
+          bg.gain.linearRampToValueAtTime(0.055, now + 0.045);
+          bg.gain.exponentialRampToValueAtTime(0.0005, now + 0.18);
+          bub.connect(bg); bg.connect(ctx.destination);
+          bub.start(now + 0.02); bub.stop(now + 0.20);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function clearMiriamWaterSplashEffects() {
+    for (let i = 0; i < partWaterDroplets.length; i++) {
+      const d = partWaterDroplets[i];
+      if (d && d.mesh) {
+        if (d.mesh.parent) d.mesh.parent.remove(d.mesh);
+        if (d.mesh.geometry) d.mesh.geometry.dispose();
+        if (d.mesh.material) d.mesh.material.dispose();
+      }
+    }
+    for (let i = 0; i < partWaterRipples.length; i++) {
+      const r = partWaterRipples[i];
+      if (r && r.mesh) {
+        if (r.mesh.parent) r.mesh.parent.remove(r.mesh);
+        if (r.mesh.geometry) r.mesh.geometry.dispose();
+      }
+      if (r && r.mat) r.mat.dispose();
+    }
+    partWaterDroplets = [];
+    partWaterRipples = [];
+    miriamWadeState = { inWater: false, stepTimer: 0, idleRippleTimer: 0, lastX: 0, lastZ: 0, initialized: false };
+  }
+
+  function spawnMiriamWaterSplash(wx, wz, intensity = 1.0) {
+    if (typeof worldGroup === 'undefined' || !worldGroup) return;
+    const dropCount = Math.max(4, Math.round(5 + 9 * intensity));
+    for (let i = 0; i < dropCount; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.7 + Math.random() * 1.8) * intensity;
+      const dMesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.065 + Math.random() * 0.055, 0),
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xe0f2fe : 0xbae6fd, transparent: true, opacity: 0.90 })
+      );
+      dMesh.position.set(wx + Math.cos(ang) * 0.14, P1_RIVER_WATER_Y + 0.08, wz + Math.sin(ang) * 0.14);
+      dMesh.userData._noWallFade = true;
+      worldGroup.add(dMesh);
+      partWaterDroplets.push({
+        mesh: dMesh,
+        vx: Math.cos(ang) * spd,
+        vy: (1.7 + Math.random() * 2.2) * intensity,
+        vz: Math.sin(ang) * spd,
+        life: 0.55 + Math.random() * 0.35
+      });
+    }
+    const ringCount = intensity > 0.9 ? 2 : 1;
+    for (let r = 0; r < ringCount; r++) {
+      const rMat = new THREE.MeshBasicMaterial({
+        color: 0xe0f2fe, transparent: true, opacity: 0.76 - r * 0.16,
+        side: THREE.DoubleSide, depthWrite: false
+      });
+      const rMesh = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.31, 18), rMat);
+      rMesh.rotation.x = -Math.PI * 0.5;
+      rMesh.position.set(wx, P1_RIVER_WATER_Y + 0.05, wz);
+      rMesh.userData._noWallFade = true;
+      worldGroup.add(rMesh);
+      partWaterRipples.push({ mesh: rMesh, mat: rMat, age: -r * 0.14, maxAge: 0.78, maxScale: 3.0 + intensity * 2.4 });
+    }
+  }
+
+  function updateMiriamWaterInteraction(dt) {
+    for (let i = partWaterDroplets.length - 1; i >= 0; i--) {
+      const d = partWaterDroplets[i];
+      d.life -= dt;
+      d.vy -= 9.2 * dt;
+      d.mesh.position.x += d.vx * dt;
+      d.mesh.position.y += d.vy * dt;
+      d.mesh.position.z += d.vz * dt;
+      d.mesh.rotation.y += dt * 5;
+      if (d.life <= 0 || d.mesh.position.y < P1_RIVER_WATER_Y - 0.08) {
+        if (d.mesh.parent) d.mesh.parent.remove(d.mesh);
+        if (d.mesh.geometry) d.mesh.geometry.dispose();
+        if (d.mesh.material) d.mesh.material.dispose();
+        partWaterDroplets.splice(i, 1);
+      }
+    }
+    for (let i = partWaterRipples.length - 1; i >= 0; i--) {
+      const r = partWaterRipples[i];
+      r.age += dt;
+      if (r.age < 0) { r.mesh.visible = false; continue; }
+      r.mesh.visible = true;
+      const t = r.age / r.maxAge;
+      if (t >= 1) {
+        if (r.mesh.parent) r.mesh.parent.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        r.mat.dispose();
+        partWaterRipples.splice(i, 1);
+      } else {
+        const sc = 0.7 + t * r.maxScale;
+        r.mesh.scale.set(sc, sc, 1);
+        r.mat.opacity = 0.72 * (1 - t);
+      }
+    }
+    if (typeof playerPos === 'undefined' || !playerPos) return;
+    if (!miriamWadeState.initialized) {
+      miriamWadeState.initialized = true;
+      miriamWadeState.lastX = playerPos.x;
+      miriamWadeState.lastZ = playerPos.z;
+    }
+    const canDetect = Boolean(
+      hs && hs.activePart === 1 && hs.activeRole === 'miriam' &&
+      !window.exodusHiddenCutsceneActive && !hs.p1CaughtResetting && hs.phase !== 'p1_princess_cutscene'
+    );
+    const groundH = canDetect ? getPart1Height(playerPos.x, playerPos.z) : 999;
+    // Nile shoreline intersects waterY (-0.05) at x ≈ -0.57; P1_BOUNDS.minX = -1.4 (depth ~0.20m).
+    // Pavilion lowest marble step topY ≈ 0.185 (> -0.05 + 0.10 = 0.05), so steps & jumps are excluded.
+    const inNow = Boolean(
+      canDetect &&
+      playerPos.x <= 0.25 &&
+      groundH <= P1_RIVER_WATER_Y + 0.03 &&
+      playerPos.y <= P1_RIVER_WATER_Y + 0.10
+    );
+    if (inNow) {
+      const moveDist = Math.hypot(playerPos.x - miriamWadeState.lastX, playerPos.z - miriamWadeState.lastZ);
+      if (!miriamWadeState.inWater) {
+        miriamWadeState.inWater = true;
+        miriamWadeState.stepTimer = 0.14;
+        miriamWadeState.idleRippleTimer = 0.7;
+        spawnMiriamWaterSplash(playerPos.x, playerPos.z, 1.15);
+        playExodusWaterSfx('water_splash');
+      } else if (moveDist > 0.04) {
+        miriamWadeState.stepTimer -= dt;
+        if (miriamWadeState.stepTimer <= 0) {
+          miriamWadeState.stepTimer = 0.18;
+          spawnMiriamWaterSplash(playerPos.x, playerPos.z, 0.65);
+          playExodusWaterSfx('water_step');
+        }
+      } else {
+        miriamWadeState.idleRippleTimer -= dt;
+        if (miriamWadeState.idleRippleTimer <= 0) {
+          miriamWadeState.idleRippleTimer = 0.90;
+          spawnMiriamWaterSplash(playerPos.x, playerPos.z, 0.25);
+        }
+      }
+    } else {
+      miriamWadeState.inWater = false;
+    }
+    miriamWadeState.lastX = playerPos.x;
+    miriamWadeState.lastZ = playerPos.z;
+  }
   let partReeds = [];
   let partSnags = [];
   let partGuards = [];
@@ -532,6 +717,7 @@ window.exodusHiddenCutsceneActive = false;
 
     partWaterMeshes = [];
     partRipples = [];
+    clearMiriamWaterSplashEffects();
     partReeds = [];
     partSnags = [];
     partGuards = [];
@@ -3079,6 +3265,12 @@ window.exodusHiddenCutsceneActive = false;
 
     const sy = getPart1Height(P1_START_POS.x, P1_START_POS.z);
     playerPos.set(P1_START_POS.x, sy, P1_START_POS.z);
+    miriamWadeState.inWater = false;
+    miriamWadeState.stepTimer = 0;
+    miriamWadeState.idleRippleTimer = 0;
+    miriamWadeState.lastX = P1_START_POS.x;
+    miriamWadeState.lastZ = P1_START_POS.z;
+    miriamWadeState.initialized = true;
     if (typeof lastGroundedY !== 'undefined') lastGroundedY = sy;
     if (typeof playerVelY !== 'undefined') playerVelY = 0;
     playerFacing = Math.atan2(-2.4 - P1_START_POS.x, P1_BASKET_START_Z - P1_START_POS.z);
@@ -6294,6 +6486,7 @@ window.exodusHiddenCutsceneActive = false;
         if (rp.z < -124) rp.z = 124;
         rp.mesh.position.z = rp.z;
       });
+      updateMiriamWaterInteraction(dt);
       const pavTopY = getPart1PavilionTopY();
       const stepY = pavTopY * 0.52;
       const pu = (partPrincessObj && partPrincessObj.mesh) ? partPrincessObj.mesh.userData : null;
@@ -6459,6 +6652,7 @@ window.exodusHiddenCutsceneActive = false;
         if (rp.z < -124) rp.z = 124;
         rp.mesh.position.z = rp.z;
       });
+      updateMiriamWaterInteraction(dt);
       if (partBasketObj && partBasketObj.mesh && hs.phase !== 'p1_princess_cutscene') {
         partBasketObj.mesh.position.y = -0.04 + Math.sin(now * 0.0028) * 0.05;
         partBasketObj.mesh.rotation.z = Math.sin(now * 0.0021) * 0.06;
@@ -7469,6 +7663,7 @@ window.exodusHiddenCutsceneActive = false;
     if (typeof window.resetCoreSceneLighting === 'function') window.resetCoreSceneLighting();
     partWaterMeshes = [];
     partRipples = [];
+    clearMiriamWaterSplashEffects();
     partReeds = [];
     partSnags = [];
     partGuards = [];
@@ -7510,9 +7705,11 @@ window.exodusHiddenCutsceneActive = false;
       return getExodusHiddenGroundHeight(x, z);
     },
     getPlayerMoveSpeed: function (_st, baseSpeed) {
-      if (hs && hs.activePart === 1 && hs.p1Crouching) return baseSpeed * 0.82;
-      if (hs && hs.activePart === 2 && hs.phase === 'p2_night_escape' && hs.p2HiddenInBush) return baseSpeed * 0.85;
-      return baseSpeed;
+      let sp = baseSpeed;
+      if (hs && hs.activePart === 1 && hs.p1Crouching) sp *= 0.82;
+      if (hs && hs.activePart === 1 && miriamWadeState && miriamWadeState.inWater) sp *= 0.84;
+      if (hs && hs.activePart === 2 && hs.phase === 'p2_night_escape' && hs.p2HiddenInBush) sp *= 0.85;
+      return sp;
     },
     getCameraOffsets: function (_st, dist, height, isPortrait) {
       if (hs && hs.activePart === 2 && typeof playerPos !== 'undefined' && playerPos) {

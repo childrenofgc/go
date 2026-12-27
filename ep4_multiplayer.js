@@ -5,7 +5,7 @@
 // - 멀티플레이 미션 1: 반석 위의 집 확장형 (돌 20 + 나무 20, 도끼질 5회 / 돌 캐기 5회, 완료 시 말씀 출력)
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep4_mp = '1.2.0';
+window.__GAME_BUILD_VERSIONS__.ep4_mp = '1.3.6';
 
 // [선택적 온라인 릴레이 설정] 무료 Firebase Realtime Database URL을 넣으면 서로 다른 기기 간 실시간 온라인 접속!
 // 예: window.MP_FIREBASE_DB_URL = 'https://your-church-game-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -1139,8 +1139,8 @@ const MiracleMultiplayer = {
       <div class="mp-entry-card mc-card modal-scroll relative w-full max-w-2xl rounded-3xl p-3 sm:p-5 text-center flex flex-col max-h-[94dvh] overflow-hidden">
         <div class="mp-entry-header flex items-center justify-between border-b-2 border-amber-300 pb-2 mb-2 shrink-0">
           <div class="text-left min-w-0">
-            <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950 font-jua text-[10px]">🌐 에피소드 4 오픈월드 협동</span>
-            <h2 class="font-jua text-base sm:text-xl text-amber-950 mt-0.5 truncate">멀티플레이 캐릭터 &amp; 마을 입장</h2>
+            <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950 font-jua text-[10px]">🤝 에피소드 4 친구와 함께하기</span>
+            <h2 class="font-jua text-base sm:text-xl text-amber-950 mt-0.5 truncate">친구와 함께 마을 입장하기</h2>
           </div>
           <button type="button" onclick="window.MiracleMultiplayer.closeEntryModal()"
                   class="mc-btn px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-xs shrink-0">닫기 ✕</button>
@@ -3593,7 +3593,7 @@ if (!window.__miracleMpKeyBound) {
   });
 }
 
-// 오프닝 화면 [🌐 멀티 플레이] 버튼 클릭 핸들러 (이름/생일 검증 + 에피소드 4 완료 해금 검사!)
+// 오프닝 화면 [🤝 친구와 함께하기] 버튼 클릭 핸들러 (이름/생일 검증 + 에피소드 4 완료 해금 검사!)
 let _lastMpTap = 0;
 window.safeOpenMultiplayerEntry = async function () {
   const now = Date.now();
@@ -3637,11 +3637,11 @@ window.safeOpenMultiplayerEntry = async function () {
   if (!MiracleMultiplayer.isUnlocked()) {
     if (warnEl) {
       warnEl.classList.remove('hidden');
-      warnEl.textContent = '🔒 멀티플레이는 에피소드 4(예수님의 기적)까지 모두 완료해야 해금돼요!';
+      warnEl.textContent = "🔒 '친구와 함께하기'는 에피소드 4(예수님의 기적)까지 모두 완료해야 열려요!";
     }
     if (typeof playSfx === 'function') playSfx('wrong');
     if (typeof showToast === 'function') {
-      showToast('🔒 멀티플레이는 에피소드 4까지 완료해야 입장할 수 있어요! 먼저 탐험을 완주해 주세요!');
+      showToast("🔒 '친구와 함께하기'는 에피소드 4까지 완료해야 입장할 수 있어요! 먼저 탐험을 완주해 주세요!");
     }
     return;
   }

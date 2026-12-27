@@ -7,7 +7,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep3_base = '1.2.0';
+window.__GAME_BUILD_VERSIONS__.ep3_base = '1.3.6';
 
 const DAVID_SCRIPTURE = {
   1: {
@@ -125,6 +125,9 @@ let davidFlyingStone = {
   isHit: false
 };
 let davidIdolShards = [];
+let davidStage2WaterDrops = [];
+let davidStage2WaterRipples = [];
+let davidStage2WadeState = { inWater: false, stepTimer: 0, idleRippleTimer: 0, lastX: 0, lastZ: 0, initialized: false };
 let davidStage2Dialogue = {
   active: false,
   step: 0,

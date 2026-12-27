@@ -6,7 +6,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep3_st1_2 = '1.2.0';
+window.__GAME_BUILD_VERSIONS__.ep3_st1_2 = '1.3.6';
 
 function getDavidStage1GroundHeight(x, z) {
   if (z >= DAVID_HILL_SLOPE_SOUTH_Z) return DAVID_HILL_TOP_Y;
@@ -1914,6 +1914,283 @@ function getElahStreamCenterZ(x) {
   return 4.8 + Math.sin(x * 0.14) * 2.6 + Math.cos(x * 0.07) * 1.1;
 }
 
+// 엘라 시냇물 복셀(Voxel) 스타일 입수·보행 효과음 & 시각 효과
+const ELAH_STREAM_WATER_Y = 0.125;
+const ELAH_STREAM_HALF_W = 3.05;
+let _davidVoxelUnitBoxGeo = null;
+let _davidVoxelRippleBarGeoNS = null;
+let _davidVoxelRippleBarGeoEW = null;
+
+function ensureDavidVoxelWaterGeos() {
+  if (!_davidVoxelUnitBoxGeo) _davidVoxelUnitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+  if (!_davidVoxelRippleBarGeoNS) _davidVoxelRippleBarGeoNS = new THREE.BoxGeometry(0.62, 0.03, 0.075);
+  if (!_davidVoxelRippleBarGeoEW) _davidVoxelRippleBarGeoEW = new THREE.BoxGeometry(0.075, 0.03, 0.47);
+}
+
+function playDavidVoxelWaterSfx(kind) {
+  const ctx = (typeof getAudioCtx === 'function') ? getAudioCtx() : null;
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  try {
+    if (kind === 'water_splash' || kind === 'water_step') {
+      const isBig = (kind === 'water_splash');
+      const dur = isBig ? 0.25 : 0.12;
+      const bufSize = Math.max(64, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        const u = i / bufSize;
+        data[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI) * Math.pow(1 - u, 0.75);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(isBig ? 1050 : 1250, now);
+      flt.frequency.exponentialRampToValueAtTime(isBig ? 480 : 680, now + dur);
+      flt.Q.value = isBig ? 1.0 : 1.5;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(isBig ? 0.15 : 0.055, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+      src.start(now); src.stop(now + dur + 0.02);
+
+      if (isBig) {
+        const bloop = ctx.createOscillator();
+        const bg = ctx.createGain();
+        bloop.type = 'triangle';
+        bloop.frequency.setValueAtTime(320, now + 0.015);
+        bloop.frequency.setValueAtTime(540, now + 0.06);
+        bloop.frequency.setValueAtTime(720, now + 0.10);
+        bg.gain.setValueAtTime(0.001, now + 0.015);
+        bg.gain.linearRampToValueAtTime(0.045, now + 0.032);
+        bg.gain.exponentialRampToValueAtTime(0.0005, now + 0.165);
+        bloop.connect(bg); bg.connect(ctx.destination);
+        bloop.start(now + 0.015); bloop.stop(now + 0.18);
+      } else {
+        const tick = ctx.createOscillator();
+        const tg = ctx.createGain();
+        tick.type = 'triangle';
+        tick.frequency.setValueAtTime(520, now + 0.005);
+        tick.frequency.exponentialRampToValueAtTime(760, now + 0.045);
+        tg.gain.setValueAtTime(0.001, now + 0.005);
+        tg.gain.linearRampToValueAtTime(0.022, now + 0.015);
+        tg.gain.exponentialRampToValueAtTime(0.0005, now + 0.05);
+        tick.connect(tg); tg.connect(ctx.destination);
+        tick.start(now + 0.005); tick.stop(now + 0.06);
+      }
+    }
+  } catch (e) {}
+}
+
+function clearDavidStage2WaterEffects() {
+  for (let i = 0; i < davidStage2WaterDrops.length; i++) {
+    const d = davidStage2WaterDrops[i];
+    if (d && d.mesh) {
+      if (d.mesh.parent) d.mesh.parent.remove(d.mesh);
+      if (d.mesh.material) d.mesh.material.dispose();
+    }
+  }
+  for (let i = 0; i < davidStage2WaterRipples.length; i++) {
+    const r = davidStage2WaterRipples[i];
+    if (r && r.group && r.group.parent) r.group.parent.remove(r.group);
+    if (r && r.mat) r.mat.dispose();
+  }
+  davidStage2WaterDrops = [];
+  davidStage2WaterRipples = [];
+  davidStage2WadeState = { inWater: false, stepTimer: 0, idleRippleTimer: 0, lastX: 0, lastZ: 0, initialized: false };
+}
+
+function spawnDavidVoxelWaterSplash(wx, wz, intensity = 1.0) {
+  if (typeof worldGroup === 'undefined' || !worldGroup) return;
+  ensureDavidVoxelWaterGeos();
+  const dropPalette = [0xffffff, 0xe0f2fe, 0xbae6fd, 0x7dd3fc, 0x38bdf8];
+
+  // ① 정육면체 복셀 물방울 큐브
+  const dropCount = Math.max(4, Math.round(5 + 9 * intensity));
+  for (let i = 0; i < dropCount; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = (0.75 + Math.random() * 1.75) * intensity;
+    const sz = 0.10 + Math.random() * 0.08;
+    const mat = new THREE.MeshBasicMaterial({
+      color: dropPalette[i % dropPalette.length],
+      transparent: true,
+      opacity: 0.92
+    });
+    const dMesh = new THREE.Mesh(_davidVoxelUnitBoxGeo, mat);
+    dMesh.scale.set(sz, sz, sz);
+    dMesh.position.set(wx + Math.cos(ang) * 0.18, ELAH_STREAM_WATER_Y + 0.06, wz + Math.sin(ang) * 0.18);
+    worldGroup.add(dMesh);
+    const life = 0.50 + Math.random() * 0.32;
+    davidStage2WaterDrops.push({
+      mesh: dMesh,
+      mat,
+      vx: Math.cos(ang) * spd,
+      vy: (1.8 + Math.random() * 2.1) * intensity,
+      vz: Math.sin(ang) * spd,
+      life,
+      maxLife: life,
+      baseScale: sz,
+      isFoam: false
+    });
+  }
+
+  // ② 수면 복셀 물거품 픽셀
+  if (intensity >= 0.5) {
+    const foamCount = intensity > 0.9 ? 6 : 3;
+    for (let i = 0; i < foamCount; i++) {
+      const ang = (i / foamCount) * Math.PI * 2 + Math.random() * 0.45;
+      const spd = (0.9 + Math.random() * 1.2) * intensity;
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? 0xffffff : 0xe0f2fe,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      });
+      const fMesh = new THREE.Mesh(_davidVoxelUnitBoxGeo, mat);
+      fMesh.scale.set(0.16, 0.04, 0.16);
+      fMesh.position.set(wx + Math.cos(ang) * 0.14, ELAH_STREAM_WATER_Y + 0.025, wz + Math.sin(ang) * 0.14);
+      worldGroup.add(fMesh);
+      const life = 0.36 + Math.random() * 0.14;
+      davidStage2WaterDrops.push({
+        mesh: fMesh,
+        mat,
+        vx: Math.cos(ang) * spd,
+        vy: 0,
+        vz: Math.sin(ang) * spd,
+        life,
+        maxLife: life,
+        baseScale: 0.16,
+        isFoam: true
+      });
+    }
+  }
+
+  // ③ 격자 정렬 사각형 픽셀 파문 프레임 (4변 BoxGeometry)
+  const ringCount = intensity > 0.9 ? 2 : 1;
+  for (let r = 0; r < ringCount; r++) {
+    const rMat = new THREE.MeshBasicMaterial({
+      color: r === 0 ? 0xe0f2fe : 0xbae6fd,
+      transparent: true,
+      opacity: 0.80 - r * 0.14,
+      depthWrite: false
+    });
+    const rGrp = new THREE.Group();
+    const north = new THREE.Mesh(_davidVoxelRippleBarGeoNS, rMat);
+    north.position.set(0, 0, -0.2725);
+    const south = new THREE.Mesh(_davidVoxelRippleBarGeoNS, rMat);
+    south.position.set(0, 0, 0.2725);
+    const west = new THREE.Mesh(_davidVoxelRippleBarGeoEW, rMat);
+    west.position.set(-0.2725, 0, 0);
+    const east = new THREE.Mesh(_davidVoxelRippleBarGeoEW, rMat);
+    east.position.set(0.2725, 0, 0);
+    rGrp.add(north, south, west, east);
+    rGrp.position.set(wx, ELAH_STREAM_WATER_Y + 0.035, wz);
+    rGrp.rotation.y = 0;
+    worldGroup.add(rGrp);
+    davidStage2WaterRipples.push({
+      group: rGrp,
+      mat: rMat,
+      age: -r * 0.12,
+      maxAge: 0.72,
+      maxScale: 2.6 + intensity * 2.0
+    });
+  }
+}
+
+function updateDavidStage2WaterParticles(dt) {
+  for (let i = davidStage2WaterDrops.length - 1; i >= 0; i--) {
+    const d = davidStage2WaterDrops[i];
+    d.life -= dt;
+    if (d.isFoam) {
+      const drag = Math.pow(0.08, dt);
+      d.vx *= drag;
+      d.vz *= drag;
+      d.mesh.position.x += d.vx * dt;
+      d.mesh.position.z += d.vz * dt;
+      const ratio = Math.max(0, d.life / d.maxLife);
+      d.mat.opacity = 0.85 * ratio;
+      const fs = d.baseScale * (0.55 + 0.45 * ratio);
+      d.mesh.scale.set(fs, 0.04, fs);
+      if (d.life <= 0) {
+        if (d.mesh.parent) d.mesh.parent.remove(d.mesh);
+        d.mat.dispose();
+        davidStage2WaterDrops.splice(i, 1);
+      }
+    } else {
+      d.vy -= 9.8 * dt;
+      d.mesh.position.x += d.vx * dt;
+      d.mesh.position.y += d.vy * dt;
+      d.mesh.position.z += d.vz * dt;
+      d.mesh.rotation.x += dt * 7;
+      d.mesh.rotation.y += dt * 6;
+      const ratio = Math.max(0, d.life / d.maxLife);
+      if (ratio < 0.35) {
+        const s = d.baseScale * (ratio / 0.35);
+        d.mesh.scale.set(s, s, s);
+      }
+      if (d.life <= 0 || d.mesh.position.y < ELAH_STREAM_WATER_Y - 0.05) {
+        if (d.mesh.parent) d.mesh.parent.remove(d.mesh);
+        d.mat.dispose();
+        davidStage2WaterDrops.splice(i, 1);
+      }
+    }
+  }
+  for (let i = davidStage2WaterRipples.length - 1; i >= 0; i--) {
+    const r = davidStage2WaterRipples[i];
+    r.age += dt;
+    if (r.age < 0) { r.group.visible = false; continue; }
+    r.group.visible = true;
+    const t = r.age / r.maxAge;
+    if (t >= 1) {
+      if (r.group.parent) r.group.parent.remove(r.group);
+      r.mat.dispose();
+      davidStage2WaterRipples.splice(i, 1);
+    } else {
+      const sc = 0.65 + t * r.maxScale;
+      r.group.scale.set(sc, 1, sc);
+      r.mat.opacity = 0.78 * (1 - t);
+    }
+  }
+}
+
+function updateDavidStage2WadeDetection(dt) {
+  if (typeof playerPos === 'undefined' || !playerPos || davidStage2Cutscene.active) return;
+  if (!davidStage2WadeState.initialized) {
+    davidStage2WadeState.initialized = true;
+    davidStage2WadeState.lastX = playerPos.x;
+    davidStage2WadeState.lastZ = playerPos.z;
+  }
+  const inNow = Math.abs(playerPos.z - getElahStreamCenterZ(playerPos.x)) <= ELAH_STREAM_HALF_W && playerPos.y <= 0.32;
+  if (inNow) {
+    const moveDist = Math.hypot(playerPos.x - davidStage2WadeState.lastX, playerPos.z - davidStage2WadeState.lastZ);
+    if (!davidStage2WadeState.inWater) {
+      davidStage2WadeState.inWater = true;
+      davidStage2WadeState.stepTimer = 0.14;
+      davidStage2WadeState.idleRippleTimer = 0.70;
+      spawnDavidVoxelWaterSplash(playerPos.x, playerPos.z, 1.15);
+      playDavidVoxelWaterSfx('water_splash');
+    } else if (moveDist > 0.04) {
+      davidStage2WadeState.stepTimer -= dt;
+      if (davidStage2WadeState.stepTimer <= 0) {
+        davidStage2WadeState.stepTimer = 0.18;
+        spawnDavidVoxelWaterSplash(playerPos.x, playerPos.z, 0.65);
+        playDavidVoxelWaterSfx('water_step');
+      }
+    } else {
+      davidStage2WadeState.idleRippleTimer -= dt;
+      if (davidStage2WadeState.idleRippleTimer <= 0) {
+        davidStage2WadeState.idleRippleTimer = 0.90;
+        spawnDavidVoxelWaterSplash(playerPos.x, playerPos.z, 0.25);
+      }
+    }
+  } else {
+    davidStage2WadeState.inWater = false;
+  }
+  davidStage2WadeState.lastX = playerPos.x;
+  davidStage2WadeState.lastZ = playerPos.z;
+}
+
 // -------------------------------------------------------------------------
 // 1. 비늘처럼 청동 조각을 겹쳐 만든 청동 갑옷 텍스처 & 거대 골리앗(놋투구·청동갑옷) 3D 모델링
 // -------------------------------------------------------------------------
@@ -2557,6 +2834,7 @@ function buildDavidStage2World() {
   davidPhilistineSoldiers = [];
   davidIsraelSoldiers = [];
   davidIdolShards = [];
+  clearDavidStage2WaterEffects();
   davidAimAutoCooldown = 0;
   davidAimState.active = false;
   davidFlyingStone.active = false;
@@ -2821,6 +3099,7 @@ function updateDavidStage2Frame(dt, now) {
   flowingWaterTextures.forEach(tex => {
     tex.offset.x = (tex.offset.x + dt * 0.38) % 1;
   });
+  updateDavidStage2WaterParticles(dt);
 
   davidPhilistineSoldiers.forEach(s => {
     if (s.mesh.userData && s.mesh.userData.rArm) {
@@ -2946,6 +3225,8 @@ function updateDavidStage2Frame(dt, now) {
     return;
   }
 
+  updateDavidStage2WadeDetection(dt);
+
   let nearestStone = null, minStoneDist = 999;
   davidSlingStones.forEach((st, idx) => {
     if (st.collected) {
@@ -2996,6 +3277,7 @@ function updateDavidStage2Frame(dt, now) {
       updateDavidCarriedStonesVisual();
       updateStageHUD();
       playSfx('rescue');
+      spawnDavidVoxelWaterSplash(st.pos.x, st.pos.z, 0.90);
       if (currentMode === 'timeattack') timeRemaining += 3.0;
 
       if (davidHeldStones < davidMaxStones) {

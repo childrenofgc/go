@@ -12,7 +12,7 @@
 //   6) 탈출 & 선포 (escape_cave → proclaim_cutscene → free_explore): 동굴 탈출 · 옷자락 공개 · 결백 선포
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep3_david_hidden = '1.2.0';
+window.__GAME_BUILD_VERSIONS__.ep3_david_hidden = '1.3.6';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.david = {
@@ -78,6 +78,7 @@ window.davidHiddenCutsceneActive = false;
   // 3D 월드 참조 모음
   let caveCeilingMats = [];
   let caveSightBlockers = [];
+  let caveStandingSightBlockers = [];
   let lightPools = [];
   let shadowZones = [];
   let patrolScouts = [];
@@ -95,6 +96,7 @@ window.davidHiddenCutsceneActive = false;
   let _shadowPadTex = null;
   let _cpBeamTex = null;
   let _cpSparkleTex = null;
+  const _companionOpenFaceCapCache = {};
   let sparkles = [];
   let caveBarrierCollider = null;
   let beaconGrp = null;
@@ -117,6 +119,7 @@ window.davidHiddenCutsceneActive = false;
   let cutRobeState = null;
   let cutRobeKeyDownBound = false;
   let crouchKeyBound = false;
+  let davidResponsiveBound = false;
   let cavePromptRef = { _requireLeaveZone: false };
   const _tmpVec = new THREE.Vector3();
   const _tmpColA = new THREE.Color();
@@ -301,8 +304,10 @@ window.davidHiddenCutsceneActive = false;
     return c;
   }
 
-  function registerSightBlocker(minX, maxX, minZ, maxZ) {
-    caveSightBlockers.push({ minX, maxX, minZ, maxZ });
+  function registerSightBlocker(minX, maxX, minZ, maxZ, blocksStanding = false) {
+    const b = { minX, maxX, minZ, maxZ };
+    caveSightBlockers.push(b);
+    if (blocksStanding) caveStandingSightBlockers.push(b);
   }
 
   function registerWallGroup(group) {
@@ -1825,17 +1830,209 @@ window.davidHiddenCutsceneActive = false;
     return poleGrp;
   }
 
+  // ★ v3.57.6: 부하 전용 다중 오픈-페이스(Open-Face) 헤어캡·케피예 두건 이중 폐곡면 셸 (16×6 정밀도 + 오각형 이마 코너 비관통 보정!)
+  function getCompanionOpenFaceCapGeo(variant = 'hair_parted') {
+    if (_companionOpenFaceCapCache[variant]) return _companionOpenFaceCapCache[variant];
+    const isKeffiyeh = (variant === 'keffiyeh');
+    const isShort = (variant === 'hair_short');
+    const isParted = (variant === 'hair_parted');
+    const cols = 16;
+    const rows = 6;
+    const outerRings = [];
+    const innerRings = [];
+    const apexOut = isKeffiyeh
+      ? [0, 0.372, -0.014]
+      : (isShort ? [0, 0.354, -0.012] : [isParted ? -0.010 : 0, 0.362, -0.012]);
+    const apexIn = isKeffiyeh
+      ? [0, 0.258, -0.008]
+      : [0, 0.254, -0.010];
+    for (let r = 1; r <= rows; r++) {
+      const oRow = [];
+      const iRow = [];
+      const vFrac = r / rows;
+      for (let c = 0; c < cols; c++) {
+        const phi = (c / cols) * Math.PI * 2;
+        const sinP = Math.sin(phi);
+        const cosP = Math.cos(phi);
+        const frontMask = Math.pow(Math.max(0, cosP), 1.35);
+        const backMask = Math.max(0, -cosP);
+        const sideMask = Math.max(0, 1 - frontMask - backMask);
+        const earZone = Math.exp(-Math.pow((cosP + 0.05) / 0.28, 2)) * Math.pow(Math.abs(sinP), 2.5);
+        const cornerBulge = Math.max(0, cosP) * Math.pow(Math.sin(phi * 2), 2) * 0.018;
+        let thetaMax;
+        if (isKeffiyeh) {
+          thetaMax = 0.94 * frontMask + 2.34 * backMask + 1.72 * sideMask;
+        } else if (isShort) {
+          thetaMax = 1.04 * frontMask + 2.14 * backMask + 1.54 * sideMask - earZone * 0.26;
+        } else if (isParted) {
+          const dPart = Math.atan2(Math.sin(phi + 0.44), Math.cos(phi + 0.44));
+          const partNotch = Math.exp(-Math.pow(dPart / 0.28, 2)) * 0.10;
+          thetaMax = 1.08 * frontMask + 2.20 * backMask + 1.58 * sideMask - earZone * 0.26 - partNotch * frontMask;
+        } else {
+          thetaMax = 1.06 * frontMask + 2.20 * backMask + 1.58 * sideMask - earZone * 0.26;
+        }
+        const theta = vFrac * thetaMax;
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+        const ridge = isKeffiyeh
+          ? (0.004 * Math.sin(phi * 3 + r * 0.65))
+          : (isShort
+            ? (0.003 * Math.sin(phi * 5 + r * 0.7))
+            : (0.005 * Math.sin(phi * 5 + r * 0.8) + 0.003 * Math.cos(phi * 3 - r * 1.1)));
+        const backVol = backMask * Math.sin(vFrac * Math.PI) * (isKeffiyeh ? 0.044 : (isShort ? 0.032 : 0.045));
+        const thick = (isKeffiyeh ? 0.034 : (isShort ? 0.028 : 0.036)) * (0.80 + 0.26 * Math.sin(vFrac * Math.PI)) + ridge;
+        const browLift = Math.sin(vFrac * Math.PI) * (0.016 * frontMask + 0.010 * sideMask);
+        let rx, ry, rz, zOff;
+        if (isKeffiyeh) {
+          rx = 0.302 + thick + cornerBulge;
+          ry = 0.320 + thick * 0.85;
+          rz = 0.296 + thick + backVol + cornerBulge;
+          zOff = -0.010;
+        } else if (isShort) {
+          rx = 0.304 + thick + cornerBulge;
+          ry = 0.312 + thick * 0.86;
+          rz = 0.294 + thick + backVol + cornerBulge;
+          zOff = -0.008;
+        } else {
+          rx = 0.308 + thick + cornerBulge;
+          ry = 0.310 + thick * 0.88;
+          rz = 0.294 + thick + backVol + cornerBulge;
+          zOff = -0.008;
+        }
+        let ox = sinP * sinT * (rx + browLift);
+        const oy = cosT * ry + 0.018;
+        let oz = cosP * sinT * (rz + browLift) + zOff;
+        if (r === rows && backMask > 0.25) {
+          ox *= 0.90;
+          oz += 0.018 * backMask;
+        }
+        const inScale = (r === rows) ? 0.82 : 0.84;
+        oRow.push([ox, oy, oz]);
+        iRow.push([ox * inScale, (oy - 0.018) * 0.88 + 0.018, oz * inScale]);
+      }
+      outerRings.push(oRow);
+      innerRings.push(iRow);
+    }
+    const v = [];
+    const pushTri = (a, b, c) => {
+      v.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    };
+    const pushQuad = (a, b, c, d) => {
+      pushTri(a, b, c);
+      pushTri(a, c, d);
+    };
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      pushTri(apexOut, outerRings[0][c], outerRings[0][cn]);
+      pushTri(apexIn, innerRings[0][cn], innerRings[0][c]);
+    }
+    for (let r = 0; r < rows - 1; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cn = (c + 1) % cols;
+        pushQuad(outerRings[r][c], outerRings[r + 1][c], outerRings[r + 1][cn], outerRings[r][cn]);
+        pushQuad(innerRings[r][c], innerRings[r][cn], innerRings[r + 1][cn], innerRings[r + 1][c]);
+      }
+    }
+    const lastR = rows - 1;
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      pushQuad(outerRings[lastR][c], innerRings[lastR][c], innerRings[lastR][cn], outerRings[lastR][cn]);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    geo.userData = Object.assign(geo.userData || {}, { _cached: true });
+    _companionOpenFaceCapCache[variant] = geo;
+    return geo;
+  }
+
+  // ★ v3.57.5: 이마 뿔 돌출 원천 차단용 구레나룻 헬퍼 ('full' / 'short' / 'slim')
+  function addCompanionSideburns(hairGrp, colorHex, mode = 'full') {
+    const sbOpt = { roughness: 0.88, metalness: 0.02, nonCached: true, castShadow: false };
+    if (mode === 'slim') {
+      const cylGeo = new THREE.CylinderGeometry(0.022, 0.014, 0.13, 6);
+      cylGeo.scale(0.85, 1.0, 1.15);
+      const sbL = makeClayPart(cylGeo, colorHex, -0.268, 0.008, 0.036, sbOpt);
+      sbL.rotation.set(0.04, 0, 0.02);
+      const sbR = makeClayPart(cylGeo, colorHex, 0.268, 0.008, 0.036, sbOpt);
+      sbR.rotation.set(0.04, 0, -0.02);
+      hairGrp.add(sbL, sbR);
+      return;
+    }
+    const sbGeo = (typeof getHeroSideburnGeo === 'function')
+      ? getHeroSideburnGeo()
+      : new THREE.CylinderGeometry(0.028, 0.018, 0.18, 5);
+    if (mode === 'short') {
+      const sbL = makeClayPart(sbGeo, colorHex, -0.268, 0.024, 0.044, sbOpt);
+      sbL.scale.set(0.88, 0.86, 0.88);
+      sbL.rotation.set(0.02, 0, 0.03);
+      const sbR = makeClayPart(sbGeo, colorHex, 0.268, 0.024, 0.044, sbOpt);
+      sbR.scale.set(0.88, 0.86, 0.88);
+      sbR.rotation.set(0.02, 0, -0.03);
+      hairGrp.add(sbL, sbR);
+    } else {
+      const sbL = makeClayPart(sbGeo, colorHex, -0.274, 0.030, 0.048, sbOpt);
+      sbL.rotation.set(0.02, 0, 0.03);
+      const sbR = makeClayPart(sbGeo, colorHex, 0.274, 0.030, 0.048, sbOpt);
+      sbR.rotation.set(0.02, 0, -0.03);
+      hairGrp.add(sbL, sbR);
+    }
+  }
+
+  // ★ v3.57.5: 부하 4종 수염 스타일 ('none' / 'short_trim' / 'square_full' / 'mustache_goatee')
+  function addCompanionBeard(head, beardStyle, beardHex) {
+    if (!beardStyle || beardStyle === 'none') return;
+    const bOpt = { roughness: 0.88, metalness: 0.02, nonCached: true, castShadow: false };
+    if (beardStyle === 'short_trim') {
+      const beard = makeClayPart(new THREE.DodecahedronGeometry(0.145, 0), beardHex, 0, -0.185, 0.148, bOpt);
+      beard.scale.set(1.00, 0.68, 0.54);
+      head.add(beard);
+    } else if (beardStyle === 'square_full') {
+      const beardCore = makeClayPart(new THREE.BoxGeometry(0.240, 0.170, 0.150), beardHex, 0, -0.212, 0.172, bOpt);
+      const jawL = makeClayPart(new THREE.BoxGeometry(0.062, 0.180, 0.145), beardHex, -0.162, -0.142, 0.122, bOpt);
+      const jawR = makeClayPart(new THREE.BoxGeometry(0.062, 0.180, 0.145), beardHex, 0.162, -0.142, 0.122, bOpt);
+      const stache = makeClayPart(new THREE.BoxGeometry(0.200, 0.046, 0.066), beardHex, 0, -0.095, 0.238, bOpt);
+      head.add(beardCore, jawL, jawR, stache);
+    } else if (beardStyle === 'mustache_goatee') {
+      const stacheL = makeClayPart(new THREE.BoxGeometry(0.106, 0.046, 0.070), beardHex, -0.054, -0.095, 0.236, bOpt);
+      stacheL.rotation.z = 0.16;
+      const stacheR = makeClayPart(new THREE.BoxGeometry(0.106, 0.046, 0.070), beardHex, 0.054, -0.095, 0.236, bOpt);
+      stacheR.rotation.z = -0.16;
+      const goatee = makeClayPart(new THREE.ConeGeometry(0.084, 0.160, 5), beardHex, 0, -0.238, 0.180, bOpt);
+      goatee.rotation.x = Math.PI;
+      head.add(stacheL, stacheR, goatee);
+    }
+  }
+
+  // ★ v3.57.5: 부하 11명 개성 프리셋 (전방 6명 idx 0..5 전원 서로 다른 헤어/두건 실루엣, 광야 흙빛 팔레트)
+  const COMPANION_APPEARANCE_PRESETS = [
+    { hairStyle: 'parted_wave',    beardStyle: 'square_full',     hair: '#3d281c', skin: '#e8ba92', robe: '#656958', robeShade: '#474a3e', cloak: '#d8ccb8', headwear: '#d8ccb8', headwearShade: '#b8aa94', band: '#8c5338', bandShade: '#693b25' },
+    { hairStyle: 'keffiyeh_clean', beardStyle: 'mustache_goatee', hair: '#241c19', skin: '#dfb086', robe: '#6b5748', robeShade: '#4a3b30', cloak: '#e4dfd3', headwear: '#e4dfd3', headwearShade: '#c6bfb0', band: '#3f2e21', bandShade: '#2c1f16' },
+    { hairStyle: 'curly_headband', beardStyle: 'short_trim',      hair: '#1f1916', skin: '#d7a379', robe: '#4c4945', robeShade: '#363330', cloak: '#c8bfb2', headwear: '#c8bfb2', headwearShade: '#a69c8e', band: '#9a4734', bandShade: '#743324' },
+    { hairStyle: 'swept_short',    beardStyle: 'none',            hair: '#563826', skin: '#ecc29c', robe: '#5b6673', robeShade: '#404852', cloak: '#d2d6dc', headwear: '#d2d6dc', headwearShade: '#b0b6bf', band: '#7c5d3a', bandShade: '#5b4227' },
+    { hairStyle: 'wrapped_turban', beardStyle: 'square_full',     hair: '#2c2a29', skin: '#e5b48c', robe: '#6e523d', robeShade: '#4e3828', cloak: '#d4be98', headwear: '#c9a66b', headwearShade: '#a38047', band: '#7a5c32', bandShade: '#5c4422' },
+    { hairStyle: 'bandana_tied',   beardStyle: 'short_trim',      hair: '#3a251a', skin: '#e2b389', robe: '#645c53', robeShade: '#47413a', cloak: '#cfc7ba', headwear: '#5d6b52', headwearShade: '#434f3b', band: '#5d6b52', bandShade: '#434f3b' },
+    { hairStyle: 'parted_wave',    beardStyle: 'square_full',     hair: '#5b5e63', skin: '#e6b993', robe: '#515861', robeShade: '#393f47', cloak: '#dfd8ca', headwear: '#dfd8ca', headwearShade: '#beb6a5', band: '#7a5a42', bandShade: '#59402e' },
+    { hairStyle: 'wrapped_turban', beardStyle: 'mustache_goatee', hair: '#261d19', skin: '#d9a77e', robe: '#735847', robeShade: '#513c30', cloak: '#c6cdd6', headwear: '#758291', headwearShade: '#566270', band: '#4a5563', bandShade: '#363f4a' },
+    { hairStyle: 'keffiyeh_clean', beardStyle: 'short_trim',      hair: '#432c1f', skin: '#eac099', robe: '#5e645b', robeShade: '#424740', cloak: '#ddd2be', headwear: '#ddd2be', headwearShade: '#bfb29c', band: '#4a3525', bandShade: '#322318' },
+    { hairStyle: 'curly_headband', beardStyle: 'none',            hair: '#5a3b28', skin: '#e8ba92', robe: '#695f55', robeShade: '#4a423b', cloak: '#d7cab7', headwear: '#d7cab7', headwearShade: '#b8a995', band: '#a16b2f', bandShade: '#7a4f20' },
+    { hairStyle: 'keffiyeh_clean', beardStyle: 'square_full',     hair: '#2c2a29', skin: '#dfb086', robe: '#4f4a45', robeShade: '#383430', cloak: '#dfd0b8', headwear: '#dfd0b8', headwearShade: '#c2b095', band: '#3f2e21', bandShade: '#2c1f16' }
+  ];
+
   function createDavidCompanionMesh(variantIdx = 0) {
-    const robes = ['#78716c', '#57534e', '#44403c', '#64748b', '#6b5b4c', '#5c5349'];
-    const hoods = ['#d6d3d1', '#cbd5e1', '#e7e5e4', '#d1d5db', '#e2d5c3', '#c7bfb5'];
+    const spec = COMPANION_APPEARANCE_PRESETS[variantIdx % COMPANION_APPEARANCE_PRESETS.length];
     const pal = {
-      robe: robes[variantIdx % robes.length],
-      robeShade: '#44403c',
-      cloak: hoods[variantIdx % hoods.length],
-      skin: '#e5b288',
-      hair: '#292524',
+      robe: spec.robe,
+      robeShade: spec.robeShade,
+      cloak: spec.cloak,
+      headwear: spec.headwear,
+      headwearShade: spec.headwearShade,
+      band: spec.band,
+      bandShade: spec.bandShade,
+      skin: spec.skin,
+      hair: spec.hair,
       eye: '#1c1917',
-      brow: '#292524',
+      brow: spec.hair,
       mouth: '#a56958',
       sandal: '#5c371c',
       sandalSole: '#3b1f0c'
@@ -1906,28 +2103,106 @@ window.davidHiddenCutsceneActive = false;
     const rArm = createTurnaroundDiscipleArm(false, pal);
     const head = new THREE.Group(); head.name = 'headPivot'; head.position.set(0, 1.88, 0);
     addStandardFace(head, pal.skin, pal.eye, pal.brow, pal.mouth);
-    // 케피예 두건 안쪽 앞머리 & 관자놀이 머리결 (이마 라인 자연스럽게 마감!)
-    [
-      [-0.10, 0.132, 0.205, 0.92, 0.56, 0.58],
-      [ 0.00, 0.144, 0.212, 1.00, 0.54, 0.60],
-      [ 0.10, 0.132, 0.205, 0.92, 0.56, 0.58],
-      [-0.220, 0.075, 0.085, 0.52, 0.86, 0.58],
-      [ 0.220, 0.075, 0.085, 0.52, 0.86, 0.58]
-    ].forEach((b, i) => {
-      const m = makeClayPart(new THREE.DodecahedronGeometry(0.085, 0), pal.hair, b[0], b[1], b[2], { nonCached: true, castShadow: false });
-      m.scale.set(b[3], b[4], b[5]);
-      m.rotation.y = (i - 1) * 0.16;
-      head.add(m);
-    });
-    const hood = makeClayPart(new THREE.IcosahedronGeometry(0.306, 1), pal.cloak, 0, 0.095, -0.055, { nonCached: true });
-    hood.scale.set(1.06, 0.96, 1.04);
-    const browRoll = makeClayPart(new THREE.CylinderGeometry(0.298, 0.310, 0.090, 10, 1, false, Math.PI * 0.16, Math.PI * 0.68), pal.cloak, 0, 0.205, 0.015, { nonCached: true, castShadow: false });
-    browRoll.rotation.y = Math.PI;
-    const cord = makeClayPart(new THREE.TorusGeometry(0.304, 0.022, 6, 14), '#3f2e21', 0, 0.225, -0.025, { nonCached: true, castShadow: false });
-    cord.rotation.x = Math.PI * 0.5;
-    const hoodBack = makeClayPart(new THREE.CylinderGeometry(0.275, 0.325, 0.40, 8), pal.cloak, 0, -0.08, -0.115, { nonCached: true });
-    hoodBack.scale.set(1.02, 1.0, 0.80);
-    head.add(hood, browRoll, cord, hoodBack);
+
+    // ★ v3.57.5: 6종 헤어/두건 + 4종 수염 (이마 양쪽 뿔 뭉침 전면 제거 & 11인 개성화)
+    const hairGrp = new THREE.Group();
+    const hOpt = { roughness: 0.88, metalness: 0.02, nonCached: true };
+    if (spec.hairStyle === 'parted_wave') {
+      const cap = makeClayPart(getCompanionOpenFaceCapGeo('hair_parted'), pal.hair, 0, 0, 0, hOpt);
+      const waveTop = makeClayPart(new THREE.DodecahedronGeometry(0.145, 0), pal.hair, -0.05, 0.305, 0.025, hOpt);
+      waveTop.scale.set(1.30, 0.48, 0.94);
+      waveTop.rotation.z = -0.12;
+      const waveR = makeClayPart(new THREE.DodecahedronGeometry(0.125, 0), pal.hair, 0.125, 0.286, 0.020, hOpt);
+      waveR.scale.set(1.06, 0.44, 0.86);
+      waveR.rotation.z = 0.18;
+      const backHair = makeClayPart(new THREE.CylinderGeometry(0.268, 0.258, 0.24, 8), pal.hair, 0, -0.02, -0.105, hOpt);
+      backHair.scale.set(1.02, 1.0, 0.78);
+      hairGrp.add(cap, waveTop, waveR, backHair);
+      addCompanionSideburns(hairGrp, pal.hair, 'full');
+    } else if (spec.hairStyle === 'keffiyeh_clean') {
+      const hood = makeClayPart(getCompanionOpenFaceCapGeo('keffiyeh'), pal.headwear, 0, 0, 0, hOpt);
+      const cord = makeClayPart(new THREE.TorusGeometry(0.298, 0.022, 6, 16), pal.band, 0, 0.206, -0.014, { ...hOpt, castShadow: false });
+      cord.rotation.x = Math.PI * 0.5 - 0.16;
+      cord.scale.set(1.03, 0.98, 1.0);
+      const hoodBack = makeClayPart(new THREE.CylinderGeometry(0.268, 0.322, 0.42, 8), pal.headwear, 0, -0.09, -0.118, hOpt);
+      hoodBack.scale.set(1.02, 1.0, 0.80);
+      hairGrp.add(hood, cord, hoodBack);
+      addCompanionSideburns(hairGrp, pal.hair, 'slim');
+    } else if (spec.hairStyle === 'curly_headband') {
+      const cap = makeClayPart(getCompanionOpenFaceCapGeo('hair_clean'), pal.hair, 0, 0, 0, hOpt);
+      hairGrp.add(cap);
+      const curlOffsets = [
+        [0, 0.326, 0.015], [-0.13, 0.300, 0.055], [0.13, 0.300, 0.055],
+        [-0.23, 0.238, -0.015], [0.23, 0.238, -0.015],
+        [-0.16, 0.242, -0.175], [0.16, 0.242, -0.175], [0, 0.272, -0.215],
+        [0, 0.095, -0.275], [-0.17, 0.075, -0.225], [0.17, 0.075, -0.225]
+      ];
+      curlOffsets.forEach(([cx, cy, cz], ci) => {
+        const curl = makeClayPart(new THREE.DodecahedronGeometry(ci < 3 ? 0.122 : 0.108, 0), pal.hair, cx, cy, cz, { ...hOpt, castShadow: ci < 5 });
+        curl.scale.set(1.08, 0.90, 1.04);
+        hairGrp.add(curl);
+      });
+      const band = makeClayPart(new THREE.TorusGeometry(0.320, 0.025, 6, 16), pal.band, 0, 0.162, -0.010, { ...hOpt, castShadow: false });
+      band.rotation.x = Math.PI * 0.5 - 0.12;
+      band.scale.set(1.03, 0.94, 1.0);
+      const knot = makeClayPart(new THREE.DodecahedronGeometry(0.046, 0), pal.band, 0.04, 0.120, -0.320, { ...hOpt, castShadow: false });
+      hairGrp.add(band, knot);
+      addCompanionSideburns(hairGrp, pal.hair, 'full');
+    } else if (spec.hairStyle === 'swept_short' || spec.hairStyle === 'short_crop') {
+      // ★ v3.57.6: idx 3 청년 부하 등 — 비관통 'hair_parted' 캡 기반 풍성한 옆넘김 숏컷 (이마 관통/뿔 제로!)
+      const cap = makeClayPart(getCompanionOpenFaceCapGeo('hair_parted'), pal.hair, 0, 0, 0, hOpt);
+      const sweepMain = makeClayPart(new THREE.DodecahedronGeometry(0.150, 0), pal.hair, -0.045, 0.316, 0.032, hOpt);
+      sweepMain.scale.set(1.36, 0.48, 0.98);
+      sweepMain.rotation.z = -0.10;
+      const sweepRight = makeClayPart(new THREE.DodecahedronGeometry(0.132, 0), pal.hair, 0.120, 0.296, 0.030, hOpt);
+      sweepRight.scale.set(1.12, 0.44, 0.90);
+      sweepRight.rotation.z = 0.16;
+      const frontSweep = makeClayPart(new THREE.DodecahedronGeometry(0.115, 0), pal.hair, -0.020, 0.245, 0.175, { ...hOpt, castShadow: false });
+      frontSweep.scale.set(1.48, 0.42, 0.62);
+      frontSweep.rotation.set(0.18, 0.08, -0.06);
+      const backSweep = makeClayPart(new THREE.DodecahedronGeometry(0.215, 0), pal.hair, 0, 0.02, -0.190, hOpt);
+      backSweep.scale.set(1.06, 0.88, 0.80);
+      const nape = makeClayPart(new THREE.CylinderGeometry(0.264, 0.254, 0.22, 8), pal.hair, 0, -0.025, -0.105, hOpt);
+      nape.scale.set(1.02, 1.0, 0.78);
+      hairGrp.add(cap, sweepMain, sweepRight, frontSweep, backSweep, nape);
+      addCompanionSideburns(hairGrp, pal.hair, 'full');
+    } else if (spec.hairStyle === 'wrapped_turban') {
+      const underCap = makeClayPart(getCompanionOpenFaceCapGeo('hair_short'), pal.hair, 0, 0, 0, hOpt);
+      const lowerWrap = makeClayPart(new THREE.TorusGeometry(0.300, 0.056, 7, 16), pal.headwear, 0, 0.210, -0.010, hOpt);
+      lowerWrap.rotation.x = Math.PI * 0.5 - 0.13;
+      lowerWrap.scale.set(1.05, 0.98, 1.02);
+      const upperWrap = makeClayPart(new THREE.TorusGeometry(0.260, 0.058, 7, 14), pal.headwearShade, 0.01, 0.280, -0.018, hOpt);
+      upperWrap.rotation.set(Math.PI * 0.5 - 0.06, 0, 0.08);
+      upperWrap.scale.set(1.06, 1.00, 1.02);
+      const dome = makeClayPart(new THREE.SphereGeometry(0.256, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.54), pal.headwear, 0, 0.240, -0.014, hOpt);
+      dome.scale.set(1.02, 0.74, 1.00);
+      const tuck = makeClayPart(new THREE.CylinderGeometry(0.036, 0.038, 0.16, 6), pal.headwearShade, 0.11, 0.236, 0.274, { ...hOpt, castShadow: false });
+      tuck.rotation.set(0.22, 0, 0.88);
+      const nape = makeClayPart(new THREE.CylinderGeometry(0.252, 0.242, 0.18, 8), pal.hair, 0, -0.035, -0.108, hOpt);
+      nape.scale.set(1.00, 1.0, 0.76);
+      hairGrp.add(underCap, lowerWrap, upperWrap, dome, tuck, nape);
+      addCompanionSideburns(hairGrp, pal.hair, 'slim');
+    } else {
+      // 'bandana_tied'
+      const cap = makeClayPart(getCompanionOpenFaceCapGeo('hair_clean'), pal.hair, 0, 0, 0, hOpt);
+      const dome = makeClayPart(new THREE.SphereGeometry(0.334, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.44), pal.band, 0, 0.152, -0.018, hOpt);
+      dome.rotation.x = -0.14;
+      dome.scale.set(1.01, 0.80, 1.01);
+      const browBand = makeClayPart(new THREE.TorusGeometry(0.322, 0.030, 6, 16), pal.bandShade, 0, 0.186, -0.012, { ...hOpt, castShadow: false });
+      browBand.rotation.x = Math.PI * 0.5 - 0.15;
+      browBand.scale.set(1.03, 0.96, 1.0);
+      const knot = makeClayPart(new THREE.DodecahedronGeometry(0.052, 0), pal.bandShade, 0, 0.118, -0.334, { ...hOpt, castShadow: false });
+      const tailL = makeClayPart(new THREE.BoxGeometry(0.056, 0.20, 0.022), pal.band, -0.048, -0.005, -0.344, { ...hOpt, castShadow: false });
+      tailL.rotation.set(0.22, 0, -0.22);
+      const tailR = makeClayPart(new THREE.BoxGeometry(0.056, 0.20, 0.022), pal.band, 0.048, -0.012, -0.344, { ...hOpt, castShadow: false });
+      tailR.rotation.set(0.24, 0, 0.24);
+      const nape = makeClayPart(new THREE.CylinderGeometry(0.268, 0.285, 0.27, 8), pal.hair, 0, -0.05, -0.112, hOpt);
+      nape.scale.set(1.03, 1.0, 0.80);
+      hairGrp.add(cap, dome, browBand, knot, tailL, tailR, nape);
+      addCompanionSideburns(hairGrp, pal.hair, 'full');
+    }
+    head.add(hairGrp);
+    addCompanionBeard(head, spec.beardStyle, pal.hair);
     gRoot.add(lLeg, rLeg, hipPivot);
     wrapUpperBodyWithTorsoPivot(gRoot, [waistTuck, bodice, shawlGrp, sashGrp, neck, lArm, rArm, head]);
     const scaleVal = 0.93 + ((variantIdx * 17) % 8) * 0.01;
@@ -2114,7 +2389,7 @@ window.davidHiddenCutsceneActive = false;
     const ch = r * 1.04 + PLAYER_COLLIDE_PAD;
     registerWorldCollider(x - ch, x + ch, z - ch, z + ch);
     if (registerBlocker) {
-      registerSightBlocker(x - r * 0.96, x + r * 0.96, z - r * 0.96, z + r * 0.96);
+      registerSightBlocker(x - r * 0.96, x + r * 0.96, z - r * 0.96, z + r * 0.96, true);
     }
     return grp;
   }
@@ -3962,6 +4237,155 @@ window.davidHiddenCutsceneActive = false;
     return el;
   }
 
+  function getVisibleRectById(id) {
+    const el = document.getElementById(id);
+    if (!el || el.classList.contains('hidden')) return null;
+    const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return null;
+    const r = el.getBoundingClientRect();
+    if (!r || r.width < 1 || r.height < 1) return null;
+    return r;
+  }
+
+  function resetDavidHiddenDynamicLayout() {
+    if (typeof document !== 'undefined' && document.body) {
+      delete document.body.dataset.davidLayout;
+    }
+    const toast = document.getElementById('toast-box');
+    if (toast) {
+      toast.style.top = '';
+      toast.style.left = '';
+      toast.style.width = '';
+      toast.style.maxWidth = '';
+    }
+    ['david-stealth-cue', 'david-freeze-banner'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.style.top = '';
+        el.style.bottom = '';
+        el.style.left = '';
+        el.style.width = '';
+        el.style.maxWidth = '';
+      }
+    });
+    const cutEl = document.getElementById('david-cut-robe-ui');
+    if (cutEl) delete cutEl.dataset.cutLayout;
+    const choiceEl = document.getElementById('david-choice-overlay');
+    if (choiceEl) delete choiceEl.dataset.choiceLayout;
+  }
+
+  // ★ v3.57.4: 화면 비율·실제 HUD 바운딩박스 기반 토스트·배너·옷자르기·선택지 동적 비겹침 레이아웃
+  function syncDavidHiddenResponsiveLayout() {
+    if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return;
+    if (typeof currentEpisode !== 'undefined' && currentEpisode !== 'david_hidden') {
+      resetDavidHiddenDynamicLayout();
+      return;
+    }
+    if (!davidResponsiveBound) {
+      davidResponsiveBound = true;
+      let rafId = 0;
+      const onResize = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          syncDavidHiddenResponsiveLayout();
+        });
+      };
+      window.addEventListener('resize', onResize, { passive: true });
+      window.addEventListener('orientationchange', () => setTimeout(onResize, 120), { passive: true });
+    }
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const isLand = (vw > vh && vh <= 560);
+    const isTinyLand = (vw > vh && vh <= 420);
+    const isPort = (vw <= vh);
+    const mode = isTinyLand ? 'land-xs' : (isLand ? 'land' : (isPort ? 'port' : 'desk'));
+    document.body.dataset.davidLayout = mode;
+
+    const cutEl = document.getElementById('david-cut-robe-ui');
+    if (cutEl) cutEl.dataset.cutLayout = mode;
+    const choiceEl = document.getElementById('david-choice-overlay');
+    if (choiceEl) choiceEl.dataset.choiceLayout = mode;
+
+    const overlayOpen = document.body.classList.contains('overlay-modal-open');
+    const toast = document.getElementById('toast-box');
+    const hudTopR = getVisibleRectById('hud-top');
+    const hudLeftR = getVisibleRectById('hud-top-left');
+    const hudRightR = getVisibleRectById('hud-top-right');
+    const davidHudR = getVisibleRectById('david-hidden-hud');
+    const joyR = getVisibleRectById('joystick-zone');
+    const camR = getVisibleRectById('cam-bottom-bar');
+    const actR = getVisibleRectById('action-zone');
+
+    if (toast) {
+      if (isLand) {
+        if (overlayOpen) {
+          toast.style.top = '6px';
+          toast.style.left = '50%';
+          toast.style.width = `${Math.min(Math.round(vw * 0.72), 400)}px`;
+          toast.style.maxWidth = '88vw';
+        } else {
+          const leftBound = (hudLeftR ? Math.max(hudLeftR.right, 10) : 10) + 8;
+          const rightBound = (hudRightR ? Math.min(hudRightR.left, vw - 10) : (vw - 10)) - 8;
+          const availW = rightBound - leftBound;
+          if (availW >= 180) {
+            toast.style.top = '6px';
+            toast.style.left = `${Math.round((leftBound + rightBound) * 0.5)}px`;
+            toast.style.width = `${Math.min(Math.round(availW), 400)}px`;
+            toast.style.maxWidth = `${Math.round(availW)}px`;
+          } else {
+            const topBelow = hudTopR ? Math.round(hudTopR.bottom + 4) : 44;
+            toast.style.top = `${topBelow}px`;
+            toast.style.left = '50%';
+            toast.style.width = `${Math.min(Math.round(vw * 0.62), 380)}px`;
+            toast.style.maxWidth = '82vw';
+          }
+        }
+      } else if (isPort) {
+        toast.style.top = '50px';
+        toast.style.left = '50%';
+        toast.style.width = '';
+        toast.style.maxWidth = 'min(88vw, 420px)';
+      } else {
+        toast.style.top = '56px';
+        toast.style.left = '50%';
+        toast.style.width = '';
+        toast.style.maxWidth = 'min(88vw, 448px)';
+      }
+    }
+
+    ['david-stealth-cue', 'david-freeze-banner'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (isLand) {
+        const botOffset = camR ? Math.max(46, Math.round(vh - camR.top + 8)) : 50;
+        const joyRight = joyR ? Math.round(joyR.right + 10) : 12;
+        const actLeft = actR ? Math.round(actR.left - 10) : (vw - 12);
+        const availBotW = Math.max(200, actLeft - joyRight);
+        const centerPx = (availBotW >= 220) ? Math.round((joyRight + actLeft) * 0.5) : Math.round(vw * 0.5);
+        const boxW = Math.min(availBotW, 410);
+        el.style.top = 'auto';
+        el.style.bottom = `${botOffset}px`;
+        el.style.left = `${centerPx}px`;
+        el.style.width = `${boxW}px`;
+        el.style.maxWidth = `${Math.min(boxW, vw - 20)}px`;
+      } else if (isPort) {
+        const topPx = davidHudR ? Math.max(128, Math.round(davidHudR.bottom + 8)) : 128;
+        el.style.top = `${topPx}px`;
+        el.style.bottom = 'auto';
+        el.style.left = '50%';
+        el.style.width = 'min(92vw, 370px)';
+        el.style.maxWidth = '92vw';
+      } else {
+        el.style.top = '96px';
+        el.style.bottom = 'auto';
+        el.style.left = '50%';
+        el.style.width = 'min(92vw, 390px)';
+        el.style.maxWidth = '92vw';
+      }
+    });
+  }
+
   function updateFreezeBannerUI(visible, progPct = 0, alertPct = 0, warning = false) {
     const el = ensureFreezeBanner();
     el.classList.toggle('hidden', !visible);
@@ -3979,6 +4403,7 @@ window.davidHiddenCutsceneActive = false;
     el.classList.toggle('border-rose-400', warning);
     el.classList.toggle('animate-pulse', warning);
     el.classList.toggle('border-cyan-300/85', !warning);
+    syncDavidHiddenResponsiveLayout();
   }
 
   function detectDavidCutInputMode() {
@@ -4001,16 +4426,22 @@ window.davidHiddenCutsceneActive = false;
     return el;
   }
 
-  function updateStealthCueBannerUI(mode) {
+  function updateStealthCueBannerUI(mode, customText = '') {
     const el = ensureStealthCueBanner();
     if (!mode || !hs || hs.phase !== 'stealth_move' || window.davidHiddenCutsceneActive) {
       el.classList.add('hidden');
       return;
     }
     el.classList.remove('hidden', 'border-cyan-300/80', 'border-amber-300', 'border-emerald-300', 'border-rose-400', 'bg-slate-950/92', 'bg-emerald-950/92', 'bg-amber-950/92', 'bg-rose-950/92', 'animate-pulse');
-    if (mode === 'exposed') {
+    if (mode === 'exposed_standing') {
+      el.classList.add('border-rose-400', 'bg-rose-950/92', 'animate-pulse');
+      el.textContent = '🚨 몸을 숙이지 않아 멀리 있는 병사에게 들키고 있어요! 지금 [숙이기]를 누르세요!';
+    } else if (mode === 'exposed') {
       el.classList.add('border-rose-400', 'bg-rose-950/92', 'animate-pulse');
       el.textContent = '🚨 시야에 노출됐어요! 큰 바위 뒤로 완전히 숨으세요!';
+    } else if (mode === 'wrong_order') {
+      el.classList.add('border-amber-300', 'bg-rose-950/92', 'animate-pulse');
+      el.textContent = customText || '⚠️ 은신 거점 1→2→3을 차례대로 지나야 해요!';
     } else if (mode === 'wait_scout') {
       el.classList.add('border-cyan-300/80', 'bg-slate-950/92');
       el.textContent = '🤫 병사가 앞을 보고 있어요! 바위 뒤에서 잠깐 기다리세요…';
@@ -4020,9 +4451,14 @@ window.davidHiddenCutsceneActive = false;
     } else if (mode === 'crouch_here') {
       el.classList.add('border-amber-300', 'bg-amber-950/92', 'animate-pulse');
       el.textContent = '🙇 [숙이기]를 눌러 바위 뒤 체크포인트를 저장하세요!';
+    } else if (mode === 'crouch_prompt') {
+      el.classList.add('border-amber-300', 'bg-amber-950/92');
+      el.textContent = '🙇 [숙이기]를 눌러 몸을 낮추세요! 서 있으면 멀리 있는 병사에게도 들켜요!';
     } else {
       el.classList.add('hidden');
+      return;
     }
+    syncDavidHiddenResponsiveLayout();
   }
 
   function handleCutPadPointer(e, isDown = false) {
@@ -4070,38 +4506,38 @@ window.davidHiddenCutsceneActive = false;
     if (el) return el;
     el = document.createElement('div');
     el.id = 'david-cut-robe-ui';
-    el.className = 'hidden fixed inset-0 flex-col items-center justify-end p-3 sm:p-5 bg-gradient-to-t from-slate-950/90 via-slate-950/28 to-transparent pointer-events-auto';
+    el.className = 'hidden fixed inset-0 flex-col items-center justify-end p-2.5 sm:p-4 bg-transparent pointer-events-auto';
     el.innerHTML = `
-      <div class="w-full max-w-md rounded-3xl p-3.5 sm:p-5 border-4 border-purple-400 text-white shadow-2xl space-y-2.5" style="background: rgba(2, 6, 23, 0.94); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);">
+      <div class="david-cut-card w-full max-w-md rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 border-[3px] border-purple-400 text-white shadow-2xl space-y-1.5 sm:space-y-2" style="background: rgba(2, 6, 23, 0.80); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.50);">
         <div class="flex items-center justify-between gap-2">
-          <span class="font-jua text-sm sm:text-base text-amber-300">✂️ 사울 왕의 옷깃 자르기</span>
-          <span id="david-cut-pct" class="px-2 py-0.5 rounded-full bg-purple-700 text-amber-200 font-jua text-xs">0%</span>
+          <span class="font-jua text-xs sm:text-sm text-amber-300">✂️ 사울 왕의 옷깃 자르기</span>
+          <span id="david-cut-pct" class="px-2 py-0.5 rounded-full bg-purple-700 text-amber-200 font-jua text-[11px] sm:text-xs">0%</span>
         </div>
-        <div id="david-cut-status" class="rounded-xl px-3 py-1.5 text-center font-jua text-xs sm:text-sm bg-emerald-950/85 border border-emerald-400/70 text-emerald-200">
+        <div id="david-cut-status" class="rounded-xl px-2.5 py-1 text-center font-jua text-[11px] sm:text-xs bg-emerald-950/85 border border-emerald-400/70 text-emerald-200">
           조심스럽게 점선을 따라 옷깃을 잘라요!
         </div>
-        <div id="david-cut-pad" class="relative w-full h-32 sm:h-36 rounded-2xl overflow-hidden border-2 border-purple-300/70 bg-slate-900 cursor-ew-resize select-none" style="touch-action: none;">
+        <div id="david-cut-pad" class="relative w-full h-20 sm:h-24 rounded-2xl overflow-hidden border-2 border-purple-300/70 bg-slate-900 cursor-ew-resize select-none" style="touch-action: none;">
           <div class="absolute inset-0 bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-950 pointer-events-none"></div>
-          <div class="absolute bottom-0 left-0 right-0 h-5 bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 border-t-2 border-amber-200/80 pointer-events-none"></div>
+          <div class="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 border-t-2 border-amber-200/80 pointer-events-none"></div>
           <div class="absolute top-1/2 left-[6%] right-[6%] border-t-4 border-dashed border-amber-200/85 -translate-y-1/2 pointer-events-none"></div>
-          <div id="david-cut-swipe-hint" class="hidden absolute top-[22%] left-[10%] right-[10%] flex items-center justify-center gap-2 font-jua text-xs sm:text-sm text-amber-200 animate-pulse pointer-events-none">
-            <span>👆 점선을 따라 오른쪽으로 천천히 스와이프 ━━━▶</span>
+          <div id="david-cut-swipe-hint" class="hidden absolute top-[16%] left-[8%] right-[8%] flex items-center justify-center gap-1 font-jua text-[10.5px] sm:text-xs text-amber-200 animate-pulse pointer-events-none">
+            <span>👆 점선을 따라 오른쪽으로 스와이프 ━━▶</span>
           </div>
           <div id="david-cut-line-fill" class="absolute top-1/2 left-[6%] h-1.5 bg-cyan-300 rounded-full -translate-y-1/2 shadow-[0_0_10px_#67e8f9] pointer-events-none" style="width:0%"></div>
           <div id="david-cut-cursor" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-2xl sm:text-3xl drop-shadow-lg pointer-events-none" style="left:6%">✂️</div>
         </div>
-        <div id="david-cut-kb-wrap" class="space-y-1.5">
-          <button id="david-cut-hold-btn" type="button" class="mc-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-jua text-base select-none touch-none">
+        <div id="david-cut-kb-wrap" class="space-y-1">
+          <button id="david-cut-hold-btn" type="button" class="mc-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-jua text-sm select-none touch-none">
             ⌨️ [ SPACE ] 키를 꾹 눌러 조심스럽게 자르기
           </button>
         </div>
-        <div id="david-cut-touch-footer" class="hidden flex items-center justify-between gap-2 text-[10.5px] sm:text-xs text-slate-300">
+        <div id="david-cut-touch-footer" class="hidden flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-200">
           <span class="font-bold">👆 점선을 손가락으로 천천히 문질러 자르세요</span>
-          <button id="david-cut-mode-toggle" type="button" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-200 font-jua text-[10px]">
+          <button id="david-cut-mode-toggle" type="button" class="shrink-0 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-200 font-jua text-[10px]">
             버튼으로 전환
           </button>
         </div>
-        <p id="david-cut-subhint" class="text-[10px] sm:text-[11px] text-slate-300 text-center font-bold">사울 왕이 뒤척이는 신호가 뜨면 잠깐 손을 떼세요!</p>
+        <p id="david-cut-subhint" class="text-[9.5px] sm:text-[10.5px] text-slate-300 text-center font-bold">사울 왕이 뒤척이는 신호가 뜨면 잠깐 손을 떼세요!</p>
       </div>
     `;
     document.body.appendChild(el);
@@ -4238,10 +4674,13 @@ window.davidHiddenCutsceneActive = false;
       done: false
     };
 
+    updateStealthCueBannerUI('');
+    updateFreezeBannerUI(false);
     const el = ensureCutRobeOverlay();
     el.classList.remove('hidden');
     el.classList.add('flex');
     if (typeof window.syncOverlayModalBodyClass === 'function') window.syncOverlayModalBodyClass();
+    syncDavidHiddenResponsiveLayout();
     updateCutRobeVisuals();
     updateDavidHiddenHudUI();
   }
@@ -4380,20 +4819,20 @@ window.davidHiddenCutsceneActive = false;
     if (el) return el;
     el = document.createElement('div');
     el.id = 'david-choice-overlay';
-    el.className = 'hidden fixed inset-0 flex-col items-center justify-end p-3 sm:p-6 bg-gradient-to-t from-slate-950/92 via-slate-950/32 to-transparent pointer-events-auto';
+    el.className = 'hidden fixed inset-0 flex-col items-center justify-end p-2.5 sm:p-5 bg-transparent pointer-events-auto';
     el.innerHTML = `
-      <div class="w-full max-w-xl rounded-3xl p-4 sm:p-5 border-4 border-amber-400 text-white shadow-2xl space-y-3" style="background: rgba(2, 6, 23, 0.94); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);">
+      <div class="david-choice-card w-full max-w-xl rounded-2xl sm:rounded-3xl p-3 sm:p-4 border-[3px] border-amber-400 text-white shadow-2xl space-y-2 sm:space-y-2.5" style="background: rgba(2, 6, 23, 0.84); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-jua text-xs">🕯️ 사무엘상 24:4~6 · 결정의 순간</span>
-          <span class="font-jua text-xs text-purple-200">동굴 속의 선택</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-jua text-[11px] sm:text-xs">🕯️ 사무엘상 24:4~6 · 결정의 순간</span>
+          <span class="font-jua text-[11px] sm:text-xs text-purple-200">동굴 속의 선택</span>
         </div>
-        <h3 class="font-jua text-base sm:text-xl text-amber-200 leading-snug">사울 왕을 해칠 수 있는 순간, 다윗은 어떤 선택을 할까요?</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button id="david-choice-btn-attack" type="button" class="mc-btn py-3 px-3.5 rounded-2xl bg-gradient-to-b from-rose-600 to-rose-800 hover:from-rose-500 hover:to-rose-700 border-2 border-rose-300/70 text-white font-jua text-xs sm:text-sm text-left leading-snug">
-            ⚔️ 지금 사울을 칠 수 있는 기회다…<br/><span class="text-[10.5px] text-rose-100/90 font-normal">(단검을 들어 보기)</span>
+        <h3 class="david-choice-title font-jua text-sm sm:text-lg text-amber-200 leading-snug">사울 왕을 해칠 수 있는 순간, 다윗은 어떤 선택을 할까요?</h3>
+        <div class="david-choice-grid grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="david-choice-btn-attack" type="button" class="mc-btn py-2.5 px-3 rounded-2xl bg-gradient-to-b from-rose-600 to-rose-800 hover:from-rose-500 hover:to-rose-700 border-2 border-rose-300/70 text-white font-jua text-xs sm:text-sm text-left leading-snug">
+            ⚔️ 지금 사울을 칠 수 있는 기회다…<br/><span class="text-[10px] text-rose-100/90 font-normal">(단검을 들어 보기)</span>
           </button>
-          <button id="david-choice-btn-spare" type="button" class="mc-btn py-3 px-3.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 border-2 border-emerald-200/80 text-white font-jua text-xs sm:text-sm text-left leading-snug">
-            🕊️ 사울을 해치지 않고 보내 준다<br/><span class="text-[10.5px] text-emerald-50/90 font-normal">(칼을 거두고 절제하기)</span>
+          <button id="david-choice-btn-spare" type="button" class="mc-btn py-2.5 px-3 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 border-2 border-emerald-200/80 text-white font-jua text-xs sm:text-sm text-left leading-snug">
+            🕊️ 사울을 해치지 않고 보내 준다<br/><span class="text-[10px] text-emerald-50/90 font-normal">(칼을 거두고 절제하기)</span>
           </button>
         </div>
       </div>
@@ -4432,6 +4871,7 @@ window.davidHiddenCutsceneActive = false;
         el.classList.remove('hidden');
         el.classList.add('flex');
         if (typeof window.syncOverlayModalBodyClass === 'function') window.syncOverlayModalBodyClass();
+        syncDavidHiddenResponsiveLayout();
       }
     });
   }
@@ -4790,7 +5230,11 @@ window.davidHiddenCutsceneActive = false;
     } else if (hs.phase === 'stealth_move') {
       stageLabel = '2단계 · 안쪽으로 피신';
       const savedCnt = Math.min(3, Math.max(0, (hs.stealthCheckpointIdx !== undefined ? hs.stealthCheckpointIdx : -1) + 1));
-      if ((hs.spotAlert || 0) > 8 || hs.exposedToScout) statusText = `🚨 시야에 노출됨! 바위 뒤로! (${Math.round(hs.spotAlert || 0)}%)`;
+      if ((hs.spotAlert || 0) > 8 || hs.exposedToScout) {
+        statusText = hs.exposedByStanding
+          ? `🚨 서 있어서 멀리서도 들킴! [숙이기]! (${Math.round(hs.spotAlert || 0)}%)`
+          : `🚨 시야에 노출됨! 바위 뒤로! (${Math.round(hs.spotAlert || 0)}%)`;
+      }
       else if ((hs.headStartRemaining || 0) > 0.1) statusText = `⏳ 병사 진입까지 ${Math.ceil(hs.headStartRemaining)}초! (거점 ${savedCnt}/3)`;
       else if (hs.hiddenInShadow) statusText = hs.stealthCueMode === 'move_now' ? `✨ 지금 이동! (거점 ${savedCnt}/3)` : `🪨 바위 뒤 완전 은신 (안전! ${savedCnt}/3)`;
       else if (hs.inLightPool) statusText = '☀️ 빛에 노출됨! 바위 뒤로!';
@@ -4844,6 +5288,7 @@ window.davidHiddenCutsceneActive = false;
         badge: `${pct}%`
       };
     }
+    syncDavidHiddenResponsiveLayout();
   }
 
   function updateNavigatorArrow(obj) {
@@ -4894,23 +5339,31 @@ window.davidHiddenCutsceneActive = false;
     }
   }
 
-  function resetToStealthCheckpoint(scout) {
+  function resetToStealthCheckpoint(scout, byStanding = false) {
     if (!hs || hs.caughtResetting) return;
     hs.caughtResetting = true;
     hs.spotAlert = 0;
     hs.spotCooldown = 2.2;
-    hs.headStartRemaining = 1.6;
+    hs.exposedByStanding = false;
+    hs.wrongOrderWarnedKey = '';
+    const diff = getDifficultyConfig();
+    const hasSavedCp = Boolean(hs.stealthCheckpointIdx !== undefined && hs.stealthCheckpointIdx >= 0);
+    hs.headStartRemaining = hasSavedCp ? 1.6 : diff.headStartSec;
     hs.scoutsEnteredNotified = false;
     window.davidHiddenCutsceneActive = true;
     if (typeof playSfx === 'function') playSfx('wrong');
     flashDamageOverlay(0.55, 260);
     if (scout && scout.visionCone) setTerrainVisionConeAlert(scout.visionCone, true);
 
-    const destIdx = (hs.stealthCheckpointIdx !== undefined && hs.stealthCheckpointIdx >= 0) ? hs.stealthCheckpointIdx : 0;
-    const destCp = STEALTH_CHECKPOINTS[Math.min(STEALTH_CHECKPOINTS.length - 1, destIdx)];
-    const dest = destCp.pos;
+    const destIdx = hasSavedCp ? Math.min(STEALTH_CHECKPOINTS.length - 1, hs.stealthCheckpointIdx) : -1;
+    const destCp = hasSavedCp ? STEALTH_CHECKPOINTS[destIdx] : null;
+    const dest = destCp ? destCp.pos : DAVID_START_POS;
+    const caughtTitle = byStanding ? '몸을 숙이지 않아 멀리 있던 병사에게 들켰어요!' : '사울의 병사에게 들켰어요!';
+    const caughtSub = destCp
+      ? `거점 ${destIdx + 1}/3 [${destCp.name}]에서 다시 숨어서 시작해요!`
+      : '동굴 입구에서 몸을 숙인 채 거점 1/3부터 다시 시작해요!';
     scheduleHiddenTimer(() => {
-      setBlackFadeOverlay(1, '🚨', '사울의 병사에게 들켰어요!', `거점 ${destIdx + 1}/3 [${destCp.name}]에서 다시 숨어서 시작해요!`);
+      setBlackFadeOverlay(1, '🚨', caughtTitle, caughtSub);
     }, 320);
     scheduleHiddenTimer(() => {
       if (!hs) return;
@@ -4920,12 +5373,14 @@ window.davidHiddenCutsceneActive = false;
       if (typeof cameraYaw !== 'undefined') cameraYaw = 0;
       if (typeof cameraTargetYaw !== 'undefined') cameraTargetYaw = 0;
       hs.crouching = true;
+      hs.exposedByStanding = false;
+      hs.wrongOrderWarnedKey = '';
       hs.stealthCpHideTimer = 0;
       hs.stealthCueMode = 'wait_scout';
       hs.stealthPrevCueMode = 'wait_scout';
       patrolScouts.forEach((s, i) => {
         s.state = 'entering';
-        s.enterDelay = 0.8 + i * 1.1;
+        s.enterDelay = hasSavedCp ? (0.8 + i * 1.1) : (diff.headStartSec + s.enterOffset);
         s.x = s.observeEndX;
         s.z = 6.5 + i * 2.2;
         s.yaw = Math.PI;
@@ -5612,12 +6067,12 @@ window.davidHiddenCutsceneActive = false;
           category: 'story',
           badgeLabel: '2단계 · 안쪽으로 피신',
           badgeCls: 'bg-indigo-200 text-indigo-950',
-          text: '"사울의 병사들이 동굴 입구 쪽으로 다가오고 있어! 부하들과 함께 재빨리 깊은 큰 바위 뒤로 숨자!"',
+          text: '"사울의 병사들이 다가오고 있어! [숙이기]로 몸을 낮춘 채 빛기둥 거점 1→2→3을 차례대로 지나 깊은 바위 뒤로 숨자! 서 있으면 멀리서도 들켜!"',
           btnText: '안쪽으로 숨기 🌑',
           hideCancel: true,
           onConfirm: () => {
             updateDavidHiddenHudUI();
-            if (typeof showToast === 'function') showToast('⏳ 병사들이 들어오기 전에 그림자 엄폐물로 이동하세요!');
+            if (typeof showToast === 'function') showToast('🙇 [숙이기]로 몸을 낮추고 거점 1/3부터 차례대로 이동하세요!');
           }
         });
       }
@@ -5689,11 +6144,17 @@ window.davidHiddenCutsceneActive = false;
     }
 
     if (hs.phase === 'cut_robe' && cutRobeState && cutRobeState.active) {
-      // 클로즈업 카메라 (앉은 사울 등 뒤 곡면 주름 망토 + 다윗)
+      // 클로즈업 카메라: 모바일 가로(우측 도크)는 사울·다윗을 왼쪽 열린 공간에, 세로/PC(하단 도크)는 상단 열린 공간에 배치!
       if (saulObj && typeof camera !== 'undefined' && camera) {
         applySaulSeatedPose(saulObj, 1.0);
-        camera.position.set(saulObj.x + 2.6, saulObj.mesh.position.y + 1.55, saulObj.z - 2.9);
-        camera.lookAt(saulObj.x + 0.05, saulObj.mesh.position.y + 0.72, saulObj.z - 0.55);
+        const isCutLand = (typeof window !== 'undefined' && window.innerWidth > window.innerHeight && window.innerHeight <= 560);
+        if (isCutLand) {
+          camera.position.set(saulObj.x + 2.85, saulObj.mesh.position.y + 1.62, saulObj.z - 3.15);
+          camera.lookAt(saulObj.x - 0.65, saulObj.mesh.position.y + 0.86, saulObj.z - 1.25);
+        } else {
+          camera.position.set(saulObj.x + 3.05, saulObj.mesh.position.y + 1.72, saulObj.z - 3.35);
+          camera.lookAt(saulObj.x + 0.02, saulObj.mesh.position.y + 0.34, saulObj.z - 0.62);
+        }
       }
       if (typeof playerGroup !== 'undefined' && playerGroup && playerGroup.userData) {
         applyNaturalDavidCrouch(playerGroup.userData, 0.72, {
@@ -5971,33 +6432,58 @@ window.davidHiddenCutsceneActive = false;
       if (hs.spotCooldown > 0 && !dialogOpen) hs.spotCooldown -= dt;
       evaluateLightShadowState();
 
-      // ★ 3단계 순차 체크포인트 거점 (숨어서 저장 + 병사 통과 대기 → 이동 타이밍 신호!)
-      let insideUnsavedCpIdx = -1;
+      // ★ 3단계 엄격 순차 체크포인트 거점 (1→2→3 순서대로 숙여서 저장, 건너뛰기/조기 진입 경고창!)
       const savedIdxNow = hs.stealthCheckpointIdx !== undefined ? hs.stealthCheckpointIdx : -1;
+      const requiredCpIdx = savedIdxNow + 1;
+      let insideRequiredCpIdx = -1;
+      let insideSkippedCpIdx = -1;
       for (let ci = 0; ci < STEALTH_CHECKPOINTS.length; ci++) {
         const cp = STEALTH_CHECKPOINTS[ci];
-        if (ci > savedIdxNow && Math.hypot(playerPos.x - cp.pos.x, playerPos.z - cp.pos.z) < cp.r + 0.35) {
-          insideUnsavedCpIdx = ci;
-          break;
+        if (Math.hypot(playerPos.x - cp.pos.x, playerPos.z - cp.pos.z) < cp.r + 0.35) {
+          if (ci === requiredCpIdx) {
+            insideRequiredCpIdx = ci;
+            break;
+          } else if (ci > requiredCpIdx) {
+            insideSkippedCpIdx = ci;
+            break;
+          }
         }
       }
-      if (insideUnsavedCpIdx >= 0) {
-        const canSaveNow = Boolean(hs.crouching || diff.mode === 'kinder');
+      const inDeepHideoutNow = Math.hypot(playerPos.x - DEEP_HIDEOUT_POS.x, playerPos.z - DEEP_HIDEOUT_POS.z) < 3.4 && playerPos.z < -41.4;
+
+      // 경고 구역 밖으로 벗어나면 재경고 허용
+      if (hs.wrongOrderWarnedKey) {
+        if (hs.wrongOrderWarnedKey.startsWith('cp_')) {
+          const wIdx = Number(hs.wrongOrderWarnedKey.slice(3));
+          const wCp = STEALTH_CHECKPOINTS[wIdx];
+          if (!wCp || Math.hypot(playerPos.x - wCp.pos.x, playerPos.z - wCp.pos.z) > wCp.r + 1.1) {
+            hs.wrongOrderWarnedKey = '';
+          }
+        } else if (hs.wrongOrderWarnedKey === 'deep_hideout') {
+          if (Math.hypot(playerPos.x - DEEP_HIDEOUT_POS.x, playerPos.z - DEEP_HIDEOUT_POS.z) > 4.4 || playerPos.z > -40.2) {
+            hs.wrongOrderWarnedKey = '';
+          }
+        }
+      }
+
+      if (insideRequiredCpIdx >= 0) {
+        const canSaveNow = Boolean(hs.crouching);
         if (canSaveNow) {
           hs.stealthCpHideTimer = (hs.stealthCpHideTimer || 0) + dt;
-          if (hs.stealthCpHideTimer >= (diff.mode === 'kinder' ? 0.05 : 0.25)) {
-            const cp = STEALTH_CHECKPOINTS[insideUnsavedCpIdx];
-            hs.stealthCheckpointIdx = insideUnsavedCpIdx;
-            hs.stealthCheckpointReached = insideUnsavedCpIdx >= 1;
+          if (hs.stealthCpHideTimer >= (diff.mode === 'kinder' ? 0.05 : 0.22)) {
+            const cp = STEALTH_CHECKPOINTS[insideRequiredCpIdx];
+            hs.stealthCheckpointIdx = insideRequiredCpIdx;
+            hs.stealthCheckpointReached = insideRequiredCpIdx >= 1;
             hs.stealthCpHideTimer = 0;
+            hs.wrongOrderWarnedKey = '';
             if (typeof playSfx === 'function') playSfx('rescue');
             spawnSparkleBurst(cp.pos.x, getDavidHiddenGroundHeight(cp.pos.x, cp.pos.z) + 1.1, cp.pos.z, '#34d399', 16);
-            const nextTargetPos = (insideUnsavedCpIdx + 1 < STEALTH_CHECKPOINTS.length)
-              ? STEALTH_CHECKPOINTS[insideUnsavedCpIdx + 1].pos
+            const nextTargetPos = (insideRequiredCpIdx + 1 < STEALTH_CHECKPOINTS.length)
+              ? STEALTH_CHECKPOINTS[insideRequiredCpIdx + 1].pos
               : DEEP_HIDEOUT_POS;
             spawnSparkleBurst(nextTargetPos.x, getDavidHiddenGroundHeight(nextTargetPos.x, nextTargetPos.z) + 3.4, nextTargetPos.z, '#fde047', 18);
             if (typeof showToast === 'function') {
-              showToast(`🚩 체크포인트 ${insideUnsavedCpIdx + 1}/3 [${cp.name}] 저장! 병사가 지나갈 때까지 숨어 기다리세요.`);
+              showToast(`🚩 체크포인트 ${insideRequiredCpIdx + 1}/3 [${cp.name}] 저장! 병사가 지나갈 때까지 숨어 기다리세요.`);
             }
             updateDavidHiddenHudUI();
           }
@@ -6008,16 +6494,50 @@ window.davidHiddenCutsceneActive = false;
         hs.stealthCpHideTimer = 0;
       }
 
+      // ★ 선행 거점을 건너뛰고 다음 체크포인트에 들어온 경우 경고창 표시
+      if (insideSkippedCpIdx >= 0 && requiredCpIdx < STEALTH_CHECKPOINTS.length) {
+        const warnKey = 'cp_' + insideSkippedCpIdx;
+        if (!dialogOpen && !hs.caughtResetting && hs.wrongOrderWarnedKey !== warnKey) {
+          hs.wrongOrderWarnedKey = warnKey;
+          const reqCp = STEALTH_CHECKPOINTS[requiredCpIdx];
+          const skipCp = STEALTH_CHECKPOINTS[insideSkippedCpIdx];
+          if (typeof playSfx === 'function') playSfx('wrong');
+          openDavidHiddenDialog({
+            speaker: '⚠️ 은신 안내',
+            profileKey: 'narrator',
+            category: 'story',
+            badgeLabel: '⚠️ 은신 거점 순서 경고',
+            badgeCls: 'bg-amber-300 text-slate-950',
+            text: `잠깐! 먼저 [거점 ${requiredCpIdx + 1}/3 · ${reqCp.name}]을 지나야 [거점 ${insideSkippedCpIdx + 1}/3 · ${skipCp.name}]을 저장할 수 있어요! 빛기둥이 켜진 거점 ${requiredCpIdx + 1}/3부터 차례대로 숨어 보세요.`,
+            btnText: `거점 ${requiredCpIdx + 1}/3 위치 보기 ▶`,
+            hideCancel: true,
+            onConfirm: () => {
+              if (typeof window.locateDavidHiddenTarget === 'function') window.locateDavidHiddenTarget();
+              updateDavidHiddenHudUI();
+            }
+          });
+        }
+      }
+
       // 실시간 Hide → Watch → Move 타이밍 가이드 (실제 횡단 경로 시야선 분석!)
       {
         const nextIdx = (hs.stealthCheckpointIdx !== undefined ? hs.stealthCheckpointIdx : -1) + 1;
         const nextGoal = nextIdx < STEALTH_CHECKPOINTS.length ? STEALTH_CHECKPOINTS[nextIdx].pos : DEEP_HIDEOUT_POS;
         let cueMode = '';
+        let cueText = '';
         if (!dialogOpen) {
           if (hs.exposedToScout) {
-            cueMode = 'exposed';
-          } else if (insideUnsavedCpIdx >= 0 && !hs.crouching && diff.mode !== 'kinder') {
+            cueMode = hs.exposedByStanding ? 'exposed_standing' : 'exposed';
+          } else if (insideSkippedCpIdx >= 0 && nextIdx < STEALTH_CHECKPOINTS.length) {
+            cueMode = 'wrong_order';
+            cueText = `⚠️ 먼저 [거점 ${nextIdx + 1}/3 · ${STEALTH_CHECKPOINTS[nextIdx].name}] 빛기둥을 지나야 해요!`;
+          } else if (inDeepHideoutNow && nextIdx < STEALTH_CHECKPOINTS.length) {
+            cueMode = 'wrong_order';
+            cueText = `⚠️ 최종 은신처 입장 전, [거점 ${nextIdx + 1}/3 · ${STEALTH_CHECKPOINTS[nextIdx].name}]부터 지나야 해요!`;
+          } else if (insideRequiredCpIdx >= 0 && !hs.crouching) {
             cueMode = 'crouch_here';
+          } else if (!hs.crouching) {
+            cueMode = 'crouch_prompt';
           } else if (hs.hiddenInShadow) {
             const samples = [0.30, 0.55, 0.80].map(t => ({
               x: playerPos.x + (nextGoal.x - playerPos.x) * t,
@@ -6053,10 +6573,11 @@ window.davidHiddenCutsceneActive = false;
         }
         hs.stealthPrevCueMode = hs.stealthCueMode || '';
         hs.stealthCueMode = cueMode;
+        hs.stealthCueCustomText = cueText;
         if (hs.stealthPrevCueMode === 'wait_scout' && cueMode === 'move_now') {
           if (typeof playSfx === 'function') playSfx('switch');
         }
-        updateStealthCueBannerUI(cueMode);
+        updateStealthCueBannerUI(cueMode, cueText);
       }
 
       // ★ 대화창(dialogOpen)이 열려 있는 동안에는 병사 진입 타이머·이동·시야 판정 전면 일시정지!
@@ -6067,6 +6588,7 @@ window.davidHiddenCutsceneActive = false;
         }
         const prevAlert = hs.spotAlert || 0;
         let seenByScout = null;
+        let seenByStanding = false;
 
         for (let i = 0; i < patrolScouts.length; i++) {
           const s = patrolScouts[i];
@@ -6141,17 +6663,24 @@ window.davidHiddenCutsceneActive = false;
           if (!hs.caughtResetting && hs.spotCooldown <= 0 && s.z < 3.2 && s.enterDelay <= 0) {
             const px = playerPos.x - s.x, pz = playerPos.z - s.z;
             const pd = Math.hypot(px, pz);
-            // ★ 현실적 시야선(Line-of-Sight) 판정: 바위벽·기둥으로 물리적으로 가려진 경우에만 안전! (원 안 강제 무적 제거)
-            const blocked = isSightBlocked2D(s.x, s.z, playerPos.x, playerPos.z, caveSightBlockers);
-            const effRange = hs.inLightPool
-              ? s.sightRange * 1.18
-              : (hs.crouching ? s.sightRange * 0.82 : s.sightRange);
-            const inCone = !blocked && (
-              pd < 0.95 ||
-              (pd < effRange && Math.abs(normalizeAngleRad(Math.atan2(px, pz) - s.yaw)) < s.sightHalfAngle)
-            );
+            const angleDiff = Math.abs(normalizeAngleRad(Math.atan2(px, pz) - s.yaw));
+            let inCone = false;
+            let standingSpot = false;
+            if (hs.crouching) {
+              // ★ 숙임 상태: 모든 바위·기둥 시야 차폐 + 근거리 부채꼴 시야
+              const blocked = isSightBlocked2D(s.x, s.z, playerPos.x, playerPos.z, caveSightBlockers);
+              const effRange = hs.inLightPool ? s.sightRange * 1.18 : s.sightRange * 0.82;
+              inCone = !blocked && (pd < 0.95 || (pd < effRange && angleDiff < s.sightHalfAngle));
+            } else {
+              // ★ 기립 상태: 낮은 바위로 가려지지 않음(천장 기둥만 차폐), 병사가 다윗 쪽을 향하면 원거리(50m)에서도 발각!
+              const blockedStanding = isSightBlocked2D(s.x, s.z, playerPos.x, playerPos.z, caveStandingSightBlockers);
+              const standingHalfAngle = Math.max(s.sightHalfAngle * 1.65, 1.15);
+              inCone = !blockedStanding && (pd < 2.4 || (pd < 50.0 && angleDiff < standingHalfAngle));
+              standingSpot = inCone;
+            }
             if (inCone) {
               seenByScout = s;
+              if (standingSpot) seenByStanding = true;
               if (s.visionCone) setTerrainVisionConeAlert(s.visionCone, true);
             } else if (s.visionCone) {
               setTerrainVisionConeAlert(s.visionCone, false);
@@ -6162,13 +6691,16 @@ window.davidHiddenCutsceneActive = false;
         }
 
         hs.exposedToScout = Boolean(seenByScout);
+        hs.exposedByStanding = Boolean(seenByScout && seenByStanding);
         if (seenByScout) {
           hs.hiddenInShadow = false;
         }
 
-        // ★ 발각 유예 게이지 (시야에 직접 노출 시 상승, 바위 뒤로 숨으면 즉시 회복)
+        // ★ 발각 유예 게이지 (시야에 직접 노출 시 상승, 바위 뒤로 숨거나 숙이면 즉시 회복)
         if (seenByScout) {
-          const mult = hs.inLightPool ? 1.35 : (hs.crouching ? 0.80 : 1.0);
+          const mult = !hs.crouching
+            ? (hs.inLightPool ? 1.45 : 1.15)
+            : (hs.inLightPool ? 1.35 : 0.80);
           hs.spotAlert = Math.min(100, (hs.spotAlert || 0) + diff.spotFillRate * mult * dt);
           hs.spotAlertHeartbeatTimer = (hs.spotAlertHeartbeatTimer || 0) - dt;
           if (hs.spotAlertHeartbeatTimer <= 0) {
@@ -6176,8 +6708,10 @@ window.davidHiddenCutsceneActive = false;
             playDavidHiddenSfx('heartbeat');
           }
           if (hs.spotAlert >= 100 || Math.hypot(playerPos.x - seenByScout.x, playerPos.z - seenByScout.z) < 0.95) {
+            const caughtByStanding = seenByStanding;
             hs.exposedToScout = false;
-            resetToStealthCheckpoint(seenByScout);
+            hs.exposedByStanding = false;
+            resetToStealthCheckpoint(seenByScout, caughtByStanding);
             return;
           }
         } else {
@@ -6191,23 +6725,46 @@ window.davidHiddenCutsceneActive = false;
         }
       }
 
-      // 동굴 깊은 큰 바위 뒤 은신처 도착 → 병사 탐색 종료 & 밖으로 퇴장 연출!
-      if (Math.hypot(playerPos.x - DEEP_HIDEOUT_POS.x, playerPos.z - DEEP_HIDEOUT_POS.z) < 3.4 && playerPos.z < -41.4) {
-        hs.phase = 'scouts_exiting';
-        hs.cutsceneTimer = 0;
-        hs.crouching = true;
-        window.davidHiddenCutsceneActive = true;
-        hideContextActionButton();
-        if (typeof setInGameHudControlsVisible === 'function') setInGameHudControlsVisible(false);
-        patrolScouts.forEach(s => {
-          s.state = 'exiting';
-          if (s.visionCone) { s.visionCone.fillMesh.visible = false; s.visionCone.borderMesh.visible = false; }
-          if (s.z > 5.0) {
-            s.x = s.outsideX * 0.35; s.z = 2.0;
+      // 동굴 깊은 큰 바위 뒤 은신처 도착 → 거점 1~3 모두 확보한 경우에만 병사 탐색 종료 & 퇴장 연출!
+      if (inDeepHideoutNow) {
+        const curSavedCount = Math.max(0, (hs.stealthCheckpointIdx !== undefined ? hs.stealthCheckpointIdx : -1) + 1);
+        if (curSavedCount < STEALTH_CHECKPOINTS.length) {
+          if (!dialogOpen && !hs.caughtResetting && hs.wrongOrderWarnedKey !== 'deep_hideout') {
+            hs.wrongOrderWarnedKey = 'deep_hideout';
+            const reqCp = STEALTH_CHECKPOINTS[curSavedCount];
+            if (typeof playSfx === 'function') playSfx('wrong');
+            openDavidHiddenDialog({
+              speaker: '⚠️ 은신 안내',
+              profileKey: 'narrator',
+              category: 'story',
+              badgeLabel: '⚠️ 최종 은신처 진입 불가',
+              badgeCls: 'bg-rose-300 text-slate-950',
+              text: `아직 은신 체크포인트 1→2→3을 모두 지나지 않았어요! (현재 ${curSavedCount}/3 확보) 먼저 빛기둥이 켜진 [거점 ${curSavedCount + 1}/3 · ${reqCp.name}]으로 가서 차례대로 숨은 뒤 다시 오세요.`,
+              btnText: `거점 ${curSavedCount + 1}/3 위치 보기 ▶`,
+              hideCancel: true,
+              onConfirm: () => {
+                if (typeof window.locateDavidHiddenTarget === 'function') window.locateDavidHiddenTarget();
+                updateDavidHiddenHudUI();
+              }
+            });
           }
-        });
-        if (typeof showToast === 'function') showToast('🗣️ 정찰 병사: "동굴 안을 살펴보니 아무도 없습니다! 안전합니다!"');
-        updateDavidHiddenHudUI();
+        } else {
+          hs.phase = 'scouts_exiting';
+          hs.cutsceneTimer = 0;
+          hs.crouching = true;
+          window.davidHiddenCutsceneActive = true;
+          hideContextActionButton();
+          if (typeof setInGameHudControlsVisible === 'function') setInGameHudControlsVisible(false);
+          patrolScouts.forEach(s => {
+            s.state = 'exiting';
+            if (s.visionCone) { s.visionCone.fillMesh.visible = false; s.visionCone.borderMesh.visible = false; }
+            if (s.z > 5.0) {
+              s.x = s.outsideX * 0.35; s.z = 2.0;
+            }
+          });
+          if (typeof showToast === 'function') showToast('🗣️ 정찰 병사: "동굴 안을 살펴보니 아무도 없습니다! 안전합니다!"');
+          updateDavidHiddenHudUI();
+        }
       }
     }
 
@@ -6569,7 +7126,7 @@ window.davidHiddenCutsceneActive = false;
     if (_dvBgm.audios[key]) return _dvBgm.audios[key];
     const spec = DAVID_HIDDEN_BGM_TRACKS[key];
     if (!spec) return null;
-    const bgmVer = (window.__GAME_BUILD_VERSIONS__ && window.__GAME_BUILD_VERSIONS__.ep3_david_hidden) || '1.2.0';
+    const bgmVer = (window.__GAME_BUILD_VERSIONS__ && window.__GAME_BUILD_VERSIONS__.ep3_david_hidden) || '1.3.6';
     const rawCandidates = (typeof window.pickOptimalBgmSources === 'function')
       ? window.pickOptimalBgmSources(spec.basePath)
       : [spec.basePath + '.ogg', spec.basePath + '.mp3'];
@@ -6711,7 +7268,10 @@ window.davidHiddenCutsceneActive = false;
       stealthCpHideTimer: 0,
       stealthCueMode: '',
       stealthPrevCueMode: '',
+      stealthCueCustomText: '',
       exposedToScout: false,
+      exposedByStanding: false,
+      wrongOrderWarnedKey: '',
       caughtResetting: false,
       headStartTotal: 0,
       headStartRemaining: 0,
@@ -6746,6 +7306,7 @@ window.davidHiddenCutsceneActive = false;
     }
     caveCeilingMats = [];
     caveSightBlockers = [];
+    caveStandingSightBlockers = [];
     lightPools = [];
     shadowZones = [];
     patrolScouts = [];
@@ -6865,6 +7426,7 @@ window.davidHiddenCutsceneActive = false;
       if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
     });
     hideContextActionButton();
+    resetDavidHiddenDynamicLayout();
     const jumpBtn = document.getElementById('jump-action-btn');
     if (jumpBtn) jumpBtn.classList.remove('hidden');
     if (typeof window.resetCoreSceneLighting === 'function') window.resetCoreSceneLighting();

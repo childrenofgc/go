@@ -18,7 +18,47 @@
 
 ---
 
-## 🚀 최신 업데이트 (v1.0.0 ~ v1.2.0)
+## 🚀 최신 업데이트 (v1.0.0 ~ v1.3.6)
+
+### [v1.3.6] - 2026-12-27 (`Patch`)
+- **🌊 EP1 숨겨진·EP2 숨겨진(미리암)·EP3 스테이지 2(복셀) 물 진입·보행 효과음 및 시각 효과 추가 (`ep1_noah_hidden.js`, `ep2_exodus_hidden.js`, `ep3_david_base.js`, `ep3_david_st1_2.js`, `ep3_david_st3_end.js`, `index.html`, `admin.html`)**:
+  - **EP1 숨겨진 스테이지 마을 개울·홍수 수면 (`ep1_noah_hidden.js`)**: EP3 숨겨진 스테이지와 동일한 Web Audio `water_splash`/`water_step` 합성, 팔면체(`OctahedronGeometry`) 물방울·동심원 파문 링(`RingGeometry`)·감속(`×0.84`, 깊은 홍수 `×0.68` 우선 유지)을 추가하고 `getNoahPlayerWaterSurfaceY()`로 목재 다리 3개 위 보행 및 점프 상공 발동을 배제했습니다.
+  - **EP2 숨겨진 스테이지 파트 1 미리암 나일강 (`ep2_exodus_hidden.js`)**: 기존 강가 범위(`P1_BOUNDS.minX = -1.4`)를 유지하며 동일한 물소리·물방울·동심원 파문·감속(`×0.84`, 웅크리기 `×0.82` 곱연산 결합)을 적용하고, 공주 대리석 계단 배제·경비병 발각 리셋·파트 전환 및 종료 시 리소스 정리를 연동했습니다.
+  - **EP3 스테이지 2 엘라 시냇물 복셀 전용 효과 (`ep3_david_base.js`, `ep3_david_st1_2.js`, `ep3_david_st3_end.js`)**: 타임어택·바위 회피 밸런스 보존을 위해 감속 없이(`×1.0`) 공유 `BoxGeometry` 기반 정육면체 물방울·수면 픽셀 거품·4변 사각형 픽셀 파문 프레임·복셀 감성 물소리를 추가하고, 물맷돌 채집 시 물튀김 보너스 연출 및 조준창/컷신 전환 중 물리 갱신·정리를 적용했습니다.
+
+### [v1.3.5] - 2026-12-27 (`Patch`)
+- **🕯️ EP3 숨겨진 스테이지 부하 헤어캡 이마 관통 보정 · `idx=3`/`idx=8` 개편 (`ep3_david_hidden.js`, `index.html`, `admin.html`)**:
+  - **오픈-페이스 캡 16×6 정밀 비관통 보정 (`getCompanionOpenFaceCapGeo`)**: 오각형 두상(`getHeroBoyHeadGeo`) 정면 좌우 이마 코너가 얇은 숏컷 캡 위로 뚫고 나오던 현상을 `cols=16, rows=6`, `cornerBulge`, `browLift`, `zOff` 전방 보정으로 해소했습니다(4종 캡 전수 정점·중점 검사 기준 `clips=0`).
+  - **청년 부하(`idx=3`) & 서쪽 후방 부하(`idx=8`) 개편**: `idx=3`은 비관통 `hair_parted` 캡 위에 풍성한 옆넘김 숏컷(`swept_short`)을 구성하고, `idx=8`은 모래빛 케피예 두건(`keffiyeh_clean`)으로 변경했습니다. 아울러 `cord`/`band`/`wrapped_turban`/`bandana_tied` 반지름을 보정된 캡 외곽에 맞췄습니다.
+
+### [v1.3.4] - 2026-12-27 (`Patch`)
+- **🕯️ EP3 숨겨진 스테이지 다윗 부하 11명 헤어 자연화 · 6종 스타일/4종 수염 개성화 (`ep3_david_hidden.js`, `index.html`, `admin.html`)**:
+  - **이마 양쪽 '도깨비 뿔' 뭉침 완전 제거**: 단독 배치되던 `wispL`/`wispR`(`getHeroBangChunkGeo`) 뿔 조각을 전면 삭제하고, `getCompanionOpenFaceCapGeo(variant)` 4종(`hair_parted`/`hair_clean`/`hair_short`/`keffiyeh`)과 `addCompanionSideburns(hairGrp, colorHex, mode)`(`full`/`short`/`slim`)로 교체해 이마 돌출과 관통을 원천 차단했습니다.
+  - **6종 헤어/두건 + 4종 수염 + 11인 개성 프리셋 (`COMPANION_APPEARANCE_PRESETS`)**: 전방 6명(`idx=0..5`)이 서로 다른 6가지 실루엣(`parted_wave`, `keffiyeh_clean`, `curly_headband`, `short_crop`, `wrapped_turban`, `bandana_tied`)을 착용하도록 구성하고, 수염 4종(`none`, `short_trim`, `square_full`, `mustache_goatee`)과 다양한 머리색·피부톤·광야 흙빛 의상 배색을 부여했습니다.
+
+### [v1.3.3] - 2026-12-27 (`Patch`)
+- **🕯️ EP3 숨겨진 스테이지 부하 헤어 개선 · 모바일 가로화면 동적 비겹침 UI · 옷자르기 사울 시야 확보 (`ep3_david_hidden.js`, `index.html`, `admin.html`)**:
+  - **부하 오픈-페이스 케피예 두건 (`getCompanionOpenFaceHoodGeo`)**: 이마 중앙 머리카락 뭉침 3개와 잘못 회전된 `browRoll`·닫힌 구형 `hood`를 제거하고, 이마·눈썹을 완전 개방한 이중 폐곡면 두건·구레나룻·양쪽 관자놀이 옆머리로 교체했습니다.
+  - **모바일 가로화면 동적 비겹침 레이아웃 (`syncDavidHiddenResponsiveLayout`)**: 토스트 알림(최상단 중앙 안전 슬롯), 잠입/정지 배너(하단 중앙 `#cam-bottom-bar` 상단 슬롯), 좌측 `#david-hidden-hud`를 실제 바운딩박스 기준으로 동적 배치하고, `#david-crouch-btn` 반응형 CSS 8곳을 동기화했습니다.
+  - **옷깃 자르기·선택지·엔딩 카드 시야 개선**: 어두운 풀스크린 백드롭을 제거하고, 가로모드 옷자르기 창을 우측 하단 컴팩트 도크(좌측 58% 사울·다윗 개방)로 배치하며 3D 카메라 `lookAt`을 연동했습니다. 선택지 가로모드 2열 슬림화 및 엔딩 카드 초소형 가로 잘림 방지(`max-height`+스크롤)도 함께 반영했습니다.
+
+### [v1.3.2] - 2026-12-27 (`Patch`)
+- **🤝 이름 입력 화면 '친구와 함께하기' 명칭 변경 및 어린이 친화 안내 문구 통일 (`index.html`, `ep4_multiplayer.js`, `admin.html`)**:
+  - **오프닝 우측 버튼 개편**: 유치·유년반 어린이에게 낯선 `🌐 멀티 플레이` 표현과 지구본 아이콘을 **`🤝 친구와 함께하기`**로 변경하고, 버튼 툴팁도 `에피소드 4 완료 시 친구와 함께하기 열림`으로 정비했습니다.
+  - **연동 안내 문구 및 입장 모달 통일**: 버튼 클릭 시 에피소드 4 미완료 잠금 안내(`#opening-input-warn`)·토스트 문구와 입장 모달 상단 배지(`🤝 에피소드 4 친구와 함께하기`)·제목(`친구와 함께 마을 입장하기`)에서 `멀티플레이` 표현을 제거해 일관된 어린이 친화 용어로 맞췄습니다.
+  - **전 모듈 캐시 갱신 동기화**: 모바일 브라우저에서 갱신된 스크립트가 즉시 반영되도록 `index.html`, `admin.html`, `CHANGELOG.md` 및 16개 JS 모듈 버전을 `v1.3.2`로 일괄 동기화했습니다.
+
+### [v1.3.1] - 2026-12-27 (`Patch`)
+- **🕯️ 에피소드 3 숨겨진 스테이지 기립 원거리 전방 발각 & 체크포인트 1→2→3 엄격 순차 진행·경고창 (`ep3_david_hidden.js`, `index.html`, `admin.html`)**:
+  - **몸을 숙이지 않으면 원거리 전방 발각**: 기립 상태(`!hs.crouching`)에서는 낮은 엄폐 바위로 가려지지 않고(천장 석순 기둥만 차폐), 병사가 다윗 쪽을 향할 때(`±66°`, 최대 `50m`, 근접 `2.4m`) 즉시 발각 게이지와 전용 경고 배너가 뜨도록 강화했습니다.
+  - **거점 1 확보 전 리스폰 보정**: 거점 1 저장 전에 들키면 동굴 입구(`DAVID_START_POS`)로 복귀해 거점 1부터 정식으로 도전합니다.
+  - **체크포인트 1→2→3 엄격 순차 진행 & 경고 모달**: `ci === savedIdxNow + 1`일 때만 숙임 저장을 허용하고, 선행 거점을 건너뛰어 다음 거점이나 최종 은신처(`DEEP_HIDEOUT_POS`)에 진입하면 저장·진행을 차단한 채 경고 모달(`openDavidHiddenDialog`)과 필수 거점 비콘을 안내합니다.
+
+### [v1.3.0] - 2026-12-27 (`Minor`)
+- **🛶 에피소드 1 숨겨진 스테이지 「노아의 마지막 경고」 가족 캐릭터 전면 개편 · 방주 단계별 물리 동기화 · 헤어스타일 개선 (`ep1_noah_hidden.js`)**:
+  - **노아의 가족 7명 전용 소프트 로우 폴리곤 캐릭터 전면 개편**: 기존 에피소드 4 제자(`peter`/`james`/`john`) 및 마을 여성 프리셋 재사용을 제거하고, 고대 노아 시대 메소포타미아 장인 가족 콘셉트의 전용 빌더(`NOAH_FAMILY_SPECS`, `createNoahFamilyArtisanArm`, `createNoahFamilyLeg`, `createNoahFamilyHead`, `createNoahFamilyMemberMesh`)로 아내·셈·함·야벳·세 며느리 7명 전원을 새로 구현했습니다. (`applyMiracleNpcLimbAnimation`, `rGrip`/`torsoPivot` 도구 부착 호환 유지)
+  - **방주 건설 단계 연동 동적 물리·비계·사다리 및 미완성 공간 허공 보행 이중 차단**: 정적 플랫폼 등록 방식을 `arkPhysicsRefs` + `syncArkBuildPhysics()` 동적 제어로 개편해 보이는 단계 구조물과 보행 가능 영역을 1:1 동기화했습니다. 비계와 사다리를 `arkScaffoldMidGroup`(2/6부터 해금) · `arkScaffoldTopGroup`(4/6부터 해금)으로 분리하고, 4단계(`stage4`) 2층 선실 앞 모서리↔측면 보조 난간을 추가했으며, `updateNoahHiddenStageFrame()` 런타임 가드(3단계 내부 홀 점프 예외 포함)로 미완성 2·3층 빈 공간 진입 및 허공 보행을 원천 차단했습니다.
+  - **노아 및 가족 7명 오픈-페이스(Open-Face) 헤어캡·두건 전면 개선**: 닫힌 구형 `IcosahedronGeometry` 캡이 정면 이마 중앙 피부를 뚫고 돌출되던 현상을 전용 오픈-페이스 셸 빌더(`getNoahOpenFaceHairCapGeo` 4종: `male_clean`/`male_parted`/`female_parted`/`female_kerchief`)와 `addNoahMaleSideburns()`로 교체해 근본 해소했습니다. 막내아들 야벳의 이마 중앙 원뿔 돌기를 제거해 자연스러운 청년 숏컷으로 바꾸고, 노아와 가족 전원의 머리띠·앞머리·두건을 헤어라인에 맞춰 자연스럽게 정렬했습니다.
 
 ### [v1.2.0] - 2026-12-27 (`Minor`)
 - **🕯️ 에피소드 3 숨겨진 스테이지 「다윗 — 동굴 속의 선택」 정식 이식 및 전용 리마스터 BGM 3곡 탑재 (`ep3_david_hidden.js`, `assets/music/david_hidden_01~03.mp3/.ogg`, `core.js`, `index.html`, `admin.html`)**:

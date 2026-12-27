@@ -6,7 +6,7 @@
 // =========================================================================
 
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep3_st3_end = '1.2.0';
+window.__GAME_BUILD_VERSIONS__.ep3_st3_end = '1.3.6';
 
 // -------------------------------------------------------------------------
 // 1. 진행 중인 퀘스트 초소형 코너 배지 UI (모바일 세로모드 상단 안내창 겹침 자동 방지)
@@ -3085,6 +3085,13 @@ REGISTER_EPISODE('david', {
     davidSlingStones = [];
     davidStonesUnlockedAim = false;
     davidGoliathHazards = [];
+    if (typeof clearDavidStage2WaterEffects === 'function') {
+      clearDavidStage2WaterEffects();
+    } else {
+      davidStage2WaterDrops = [];
+      davidStage2WaterRipples = [];
+      davidStage2WadeState = { inWater: false, stepTimer: 0, idleRippleTimer: 0, lastX: 0, lastZ: 0, initialized: false };
+    }
     davidPhilistineSoldiers = [];
     davidIsraelSoldiers = [];
     davidCityNpcs = [];

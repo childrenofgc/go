@@ -470,7 +470,8 @@
     }
     #action-zone #jump-action-btn,
     #action-zone .jump-action-btn,
-    #action-zone #exodus-crouch-btn {
+    #action-zone #exodus-crouch-btn,
+    #action-zone #david-crouch-btn {
       position: relative;
       z-index: 1;
       width: clamp(64px, min(17.5dvh, 16vw), 84px) !important;
@@ -485,13 +486,15 @@
       font-size: clamp(12px, min(3.2dvh, 3.1vw), 16px) !important;
       border-color: rgba(255, 255, 255, 0.72) !important;
     }
-    #action-zone #exodus-crouch-btn {
+    #action-zone #exodus-crouch-btn,
+    #action-zone #david-crouch-btn {
       font-size: clamp(11px, min(2.9dvh, 2.85vw), 14.5px) !important;
     }
     /* 시각 방해 없이 터치 성공률을 높이는 투명 확장 히트박스 (상단 액션 버튼 간섭 방지를 위해 top은 -5px 제한, pointer-events는 부모 상속) */
     #action-zone #jump-action-btn::after,
     #action-zone .jump-action-btn::after,
-    #action-zone #exodus-crouch-btn::after {
+    #action-zone #exodus-crouch-btn::after,
+    #action-zone #david-crouch-btn::after {
       content: '';
       position: absolute;
       inset: -5px -8px -8px -8px;
@@ -503,11 +506,13 @@
       background-color: rgba(251, 191, 36, 0.85) !important;
       box-shadow: 0 0 0 4px rgba(254, 240, 138, 0.48), 0 2px 6px rgba(15, 23, 42, 0.3) !important;
     }
-    #action-zone #exodus-crouch-btn:active {
+    #action-zone #exodus-crouch-btn:active,
+    #action-zone #david-crouch-btn:active {
       transform: scale(0.93) translateY(1px);
     }
     #action-zone #jump-action-btn > span:first-child,
-    #action-zone #exodus-crouch-btn > span:first-child {
+    #action-zone #exodus-crouch-btn > span:first-child,
+    #action-zone #david-crouch-btn > span:first-child {
       font-size: clamp(18px, min(4.8dvh, 4.6vw), 26px) !important;
       line-height: 1 !important;
     }
@@ -544,7 +549,8 @@
       }
       #action-zone #jump-action-btn,
       #action-zone .jump-action-btn,
-      #action-zone #exodus-crouch-btn {
+      #action-zone #exodus-crouch-btn,
+      #action-zone #david-crouch-btn {
         width: clamp(60px, 16.5vw, 68px) !important;
         height: clamp(60px, 16.5vw, 68px) !important;
       }
@@ -552,11 +558,13 @@
       #action-zone .jump-action-btn {
         font-size: clamp(11.5px, 3.1vw, 13.5px) !important;
       }
-      #action-zone #exodus-crouch-btn {
+      #action-zone #exodus-crouch-btn,
+      #action-zone #david-crouch-btn {
         font-size: clamp(10.5px, 2.8vw, 12.5px) !important;
       }
       #action-zone #jump-action-btn > span:first-child,
-      #action-zone #exodus-crouch-btn > span:first-child {
+      #action-zone #exodus-crouch-btn > span:first-child,
+      #action-zone #david-crouch-btn > span:first-child {
         font-size: clamp(17px, 4.7vw, 21px) !important;
       }
     }
@@ -1366,9 +1374,157 @@
     body.overlay-modal-open #joystick-zone,
     body.overlay-modal-open #cam-bottom-bar,
     body.overlay-modal-open #action-zone,
-    body.overlay-modal-open #action-zone * {
+    body.overlay-modal-open #action-zone *,
+    body.overlay-modal-open #david-stealth-cue,
+    body.overlay-modal-open #david-freeze-banner,
+    body.overlay-modal-open #david-hidden-hud {
       visibility: hidden !important;
       pointer-events: none !important;
+    }
+
+    /* [EP3 숨겨진 스테이지] 모바일 가로·초소형 가로·세로 동적 비겹침 UI (토스트·배너·HUD·옷자르기·선택지·엔딩) */
+    body[data-david-layout="land"] #toast-box .mc-panel,
+    body[data-david-layout="land-xs"] #toast-box .mc-panel {
+      padding: 4px 10px !important;
+      border-radius: 10px !important;
+    }
+    body[data-david-layout="land"] #toast-text,
+    body[data-david-layout="land-xs"] #toast-text {
+      font-size: 10.5px !important;
+      line-height: 1.25 !important;
+    }
+    body[data-david-layout="land"] #david-hidden-hud,
+    body[data-david-layout="land-xs"] #david-hidden-hud {
+      top: max(42px, calc(env(safe-area-inset-top, 0px) + 38px)) !important;
+      left: max(8px, env(safe-area-inset-left, 0px)) !important;
+      max-width: clamp(172px, 26vw, 220px) !important;
+      padding: 5px 8px !important;
+      gap: 2px !important;
+      border-radius: 12px !important;
+    }
+    body[data-david-layout="land"] #david-hidden-hud #david-hidden-task-summary,
+    body[data-david-layout="land-xs"] #david-hidden-hud #david-hidden-task-summary {
+      font-size: 9.5px !important;
+      line-height: 1.22 !important;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    body[data-david-layout="land"] #david-stealth-cue,
+    body[data-david-layout="land-xs"] #david-stealth-cue {
+      padding: 5px 10px !important;
+      font-size: 11px !important;
+      line-height: 1.25 !important;
+      border-radius: 12px !important;
+      border-width: 2px !important;
+    }
+    body[data-david-layout="land"] #david-freeze-banner,
+    body[data-david-layout="land-xs"] #david-freeze-banner {
+      padding: 6px 10px !important;
+      border-radius: 14px !important;
+      border-width: 2px !important;
+      gap: 3px !important;
+    }
+    body[data-david-layout="land"] #david-freeze-banner #david-freeze-hint,
+    body[data-david-layout="land-xs"] #david-freeze-banner #david-freeze-hint {
+      font-size: 9.5px !important;
+      line-height: 1.2 !important;
+    }
+    body[data-david-layout="land-xs"] #david-freeze-banner #david-freeze-hint {
+      display: none !important;
+    }
+    /* 옷깃 자르기 미션: 가로모드 우측 하단 컴팩트 도크(좌측 58% 사울·다윗 완전 개방) / 세로·PC 하단 슬림 도크 */
+    #david-cut-robe-ui[data-cut-layout="land"],
+    #david-cut-robe-ui[data-cut-layout="land-xs"] {
+      align-items: flex-end !important;
+      justify-content: flex-end !important;
+      padding: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) 8px !important;
+    }
+    #david-cut-robe-ui[data-cut-layout="land"] .david-cut-card,
+    #david-cut-robe-ui[data-cut-layout="land-xs"] .david-cut-card {
+      width: clamp(244px, 41vw, 336px) !important;
+      max-height: calc(100dvh - 16px) !important;
+      overflow-y: auto !important;
+      padding: 8px 10px !important;
+      border-width: 2.5px !important;
+      border-radius: 18px !important;
+      gap: 5px !important;
+    }
+    #david-cut-robe-ui[data-cut-layout="land"] .david-cut-card > *,
+    #david-cut-robe-ui[data-cut-layout="land-xs"] .david-cut-card > * {
+      margin-top: 0 !important;
+    }
+    #david-cut-robe-ui[data-cut-layout="land"] #david-cut-pad {
+      height: 76px !important;
+    }
+    #david-cut-robe-ui[data-cut-layout="land-xs"] #david-cut-pad {
+      height: 66px !important;
+    }
+    #david-cut-robe-ui[data-cut-layout="land"] #david-cut-hold-btn,
+    #david-cut-robe-ui[data-cut-layout="land-xs"] #david-cut-hold-btn {
+      padding: 6px 8px !important;
+      font-size: 12px !important;
+      border-radius: 12px !important;
+    }
+    #david-cut-robe-ui[data-cut-layout="land-xs"] #david-cut-subhint {
+      display: none !important;
+    }
+    #david-cut-robe-ui[data-cut-layout="port"] .david-cut-card {
+      padding: 10px 12px !important;
+      margin-bottom: max(4px, env(safe-area-inset-bottom, 0px)) !important;
+    }
+    #david-cut-robe-ui[data-cut-layout="port"] #david-cut-pad {
+      height: 82px !important;
+    }
+    /* 결정의 순간 선택지: 가로모드 항상 2열 슬림 배치로 사울·다윗 대치 장면 가시성 확보 */
+    #david-choice-overlay[data-choice-layout="land"] .david-choice-card,
+    #david-choice-overlay[data-choice-layout="land-xs"] .david-choice-card {
+      max-width: min(92vw, 560px) !important;
+      padding: 10px 14px !important;
+      border-width: 2.5px !important;
+      border-radius: 18px !important;
+    }
+    #david-choice-overlay[data-choice-layout="land"] .david-choice-grid,
+    #david-choice-overlay[data-choice-layout="land-xs"] .david-choice-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    #david-choice-overlay[data-choice-layout="land"] .david-choice-title,
+    #david-choice-overlay[data-choice-layout="land-xs"] .david-choice-title {
+      font-size: 13.5px !important;
+      line-height: 1.25 !important;
+    }
+    #david-choice-overlay[data-choice-layout="land"] #david-choice-btn-attack,
+    #david-choice-overlay[data-choice-layout="land"] #david-choice-btn-spare,
+    #david-choice-overlay[data-choice-layout="land-xs"] #david-choice-btn-attack,
+    #david-choice-overlay[data-choice-layout="land-xs"] #david-choice-btn-spare {
+      padding: 7px 10px !important;
+      font-size: 11.5px !important;
+      border-radius: 12px !important;
+    }
+    /* 엔딩 카드: 초소형 가로화면 잘림 방지 */
+    @media (max-height: 520px) and (orientation: landscape) {
+      #david-hidden-ending-modal .david-hidden-card {
+        max-height: calc(100dvh - 14px) !important;
+        overflow-y: auto !important;
+        padding: 8px 12px !important;
+        gap: 6px !important;
+      }
+      #david-hidden-ending-modal .david-hidden-verses > div {
+        padding: 5px 7px !important;
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+      }
+      #david-hidden-ending-modal #david-hidden-ending-msg {
+        min-height: 0 !important;
+        font-size: 11px !important;
+        line-height: 1.3 !important;
+      }
+      #david-hidden-ending-modal button {
+        padding: 6px 8px !important;
+        font-size: 11px !important;
+      }
     }
 
     /* ================================================================
@@ -5207,9 +5363,9 @@
           <button id="btn-open-multiplayer" type="button"
                   onclick="if(typeof safeOpenMultiplayerEntry==='function') safeOpenMultiplayerEntry();"
                   onpointerup="if(typeof safeOpenMultiplayerEntry==='function') safeOpenMultiplayerEntry();"
-                  title="에피소드 4 완료 시 오픈월드 멀티플레이 해금"
+                  title="에피소드 4 완료 시 친구와 함께하기 열림"
                   class="opening-start-btn opening-btn-mp mc-btn w-full font-jua leading-tight">
-            🌐 멀티 플레이
+            🤝 친구와 함께하기
           </button>
         </div>
 
@@ -5218,7 +5374,7 @@
                   onclick="if(typeof openGameChangelogModal==='function') openGameChangelogModal();"
                   title="버전 정보 보기"
                   class="absolute left-0 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-amber-900/10 hover:bg-amber-900/20 text-amber-900/80 hover:text-amber-950 font-jua text-[10px] sm:text-[11px] leading-none transition-colors cursor-pointer">
-            v1.2.0
+            v1.3.6
           </button>
           <p class="opening-footer font-jua text-amber-900/75 tracking-wide">
             광릉내 재림교회 어린이부
@@ -5704,7 +5860,7 @@
   </div>
 
   <!-- =================================================================== -->
-  <!-- [공통] 게임 버전 정보 모달 (v1.2.0) -->
+  <!-- [공통] 게임 버전 정보 모달 (v1.3.6) -->
   <!-- =================================================================== -->
   <div id="changelog-modal"
        onclick="if(event.target===this && typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
@@ -5713,7 +5869,7 @@
       <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-amber-100 to-amber-50 border-b border-amber-300/80 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="font-jua text-lg sm:text-xl text-amber-950 leading-tight">📜 버전 정보</h2>
-          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v1.2.0</span>
+          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v1.3.6</span>
         </div>
         <button type="button" onclick="if(typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
                 class="mc-btn-slim px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-xs sm:text-sm">
@@ -5723,11 +5879,105 @@
 
       <div class="overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-left text-xs sm:text-[13px] leading-relaxed">
         <section class="space-y-2.5">
+          <div class="rounded-2xl bg-emerald-50/90 border-2 border-emerald-400 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-emerald-950 text-base">[v1.3.6]</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold text-[10px]">최신</span>
+              </div>
+              <span class="text-[11px] font-bold text-emerald-800">2026-12-27</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🌊 마을 개울 · 나일강 · 엘라 시냇물 첨벙 물효과 추가</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>에피소드 1 숨겨진 스테이지 마을 개울과 빗물 수면에 들어갈 때 시원한 물소리, 물방울, 동심원 물결이 생겨요. (나무 다리 위에서는 울리지 않아요!)</li>
+              <li>에피소드 2 숨겨진 스테이지에서 어린 미리암이 나일강 물가에 들어갈 때도 똑같은 물소리와 물결 효과가 나와요.</li>
+              <li>에피소드 3 스테이지 2에서 다윗이 물맷돌을 주우러 시냇물에 들어갈 때 네모난 물방울과 물결, 거품이 튀는 복셀 전용 물효과를 추가했어요.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-base">[v1.3.5]</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600">2026-12-27</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🕯️ 다윗 부하 이마 머리캡 관통 보정 · 헤어/두건 마감 개선</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>이마 피부가 머리캡 위로 비쳐 보이던 부하 캐릭터의 머리 모양을 풍성한 옆넘김 숏컷과 비관통 두건으로 다듬었어요.</li>
+              <li>모든 부하의 머리캡·머리띠·터번·반다나·케피예가 이마와 귀 주변에 자연스럽게 맞도록 정밀 보정했어요.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-base">[v1.3.4]</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600">2026-12-27</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🕯️ 다윗 부하 11명 헤어스타일 · 두건 · 수염 개성화</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>이마 양옆으로 뿔처럼 뭉쳐 보이던 머리카락 조각을 없애고, 구레나룻과 두건 선이 자연스럽게 어울리도록 다듬었어요.</li>
+              <li>다윗 부하들이 모두 똑같아 보이지 않도록 옆가르마·케피예·곱슬 머리띠·숏컷·터번·반다나 6가지 스타일과 4가지 수염, 다양한 옷 색깔로 꾸몄어요.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-base">[v1.3.3]</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600">2026-12-27</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🕯️ 다윗 부하 머리 스타일 &amp; 휴대폰 가로화면 화면 정돈</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>다윗 부하들의 이마 가운데 머리카락 뭉침을 고치고, 두건과 얼굴이 더 자연스럽게 보이도록 다듬었어요.</li>
+              <li>휴대폰 가로화면에서 알림창·상태창·버튼이 서로 겹치지 않게 화면 크기에 맞춰 자동으로 자리를 잡도록 했어요.</li>
+              <li>사울 왕의 옷깃을 자르는 동안에도 사울 왕과 다윗이 화면에서 잘 보이도록 창 크기와 위치를 보기 좋게 정리했어요.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-base">[v1.3.2]</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600">2026-12-27</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🤝 '친구와 함께하기' 버튼 이름 변경 및 어린이 친화 안내 개선</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>이름 입력 화면의 '멀티 플레이' 버튼을 어린이들이 쉽게 이해할 수 있도록 <b>'🤝 친구와 함께하기'</b>로 바꿨어요!</li>
+              <li>버튼을 눌렀을 때 나오는 에피소드 4 해금 안내문과 마을 입장 창 제목도 '친구와 함께하기'에 맞춰 알기 쉽게 통일했어요.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-base">[v1.3.1]</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600">2026-12-27</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🕯️ 다윗 동굴 잠입 긴장감 &amp; 은신 거점 순서 안내 개선</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>동굴 안에서 몸을 숙이지 않고 서 있으면, 병사가 다윗 쪽을 볼 때 멀리 있어도 들킬 수 있어요! 꼭 [숙이기]로 몸을 낮추고 움직여 보세요.</li>
+              <li>빛기둥이 켜진 은신 거점 1 → 2 → 3을 차례대로 숨어서 지나야 마지막 깊은 은신처로 들어갈 수 있어요. 순서를 건너뛰면 친절한 안내 창이 알려줘요.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-base">[v1.3.0]</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600">2026-12-27</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🛶 노아의 가족 7명 새 모습 &amp; 방주 건설 안전 개선</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>노아의 아내, 세 아들(셈·함·야벳), 세 며느리까지 가족 7명이 모두 고대 노아 시대에 어울리는 새로운 옷과 개성 있는 모습으로 바뀌었어요!</li>
+              <li>노아 어르신과 가족들의 머리 스타일과 머리띠·두건을 깔끔하게 다듬어 얼굴이 더 또렷하고 자연스럽게 보여요.</li>
+              <li>방주를 짓는 동안 아직 만들어지지 않은 2·3층 빈 공간이나 허공 위로 올라가지 않도록, 건설 단계에 맞춰 비계와 사다리·난간이 차례대로 열리게 고쳤어요.</li>
+            </ul>
+          </div>
           <div class="rounded-2xl bg-violet-50/90 border-2 border-violet-400 p-4 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
                 <span class="font-jua text-violet-950 text-base">[v1.2.0]</span>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold text-[10px]">최신</span>
               </div>
               <span class="text-[11px] font-bold text-violet-800">2026-12-27</span>
             </div>
@@ -5828,9 +6078,9 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v1.2.0 캐시 강제 갱신 및 16개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v1.3.6 캐시 강제 갱신 및 16개 전 모듈 일관성 자동 검증 적용) -->
   <script>
-    window.GAME_VERSION = '1.2.0';
+    window.GAME_VERSION = '1.3.6';
     window.GAME_BUILD_DATE = '2026-12-27';
     function openGameChangelogModal() {
       const m = document.getElementById('changelog-modal');
@@ -5854,26 +6104,26 @@
       if (badge) badge.textContent = verLabel;
     })();
   </script>
-  <script src="game_catalog.js?v=1.2.0"></script>
-  <script src="core.js?v=1.2.0"></script>
-  <script src="ep1_noah.js?v=1.2.0"></script>
-  <script src="ep2_exodus.js?v=1.2.0"></script>
-  <script src="ep3_david_base.js?v=1.2.0"></script>
-  <script src="ep3_david_st1_2.js?v=1.2.0"></script>
-  <script src="ep3_david_st3_end.js?v=1.2.0"></script>
-  <script src="ep4_miracle_base.js?v=1.2.0"></script>
-  <script src="ep4_miracle_assets.js?v=1.2.0"></script>
-  <script src="ep4_miracle_world.js?v=1.2.0"></script>
-  <script src="ep4_miracle_stages.js?v=1.2.0"></script>
-  <script src="ep4_multiplayer.js?v=1.2.0"></script>
-  <script src="ep4_mp_village.js?v=1.2.0"></script>
-  <script src="ep1_noah_hidden.js?v=1.2.0"></script>
-  <script src="ep2_exodus_hidden.js?v=1.2.0"></script>
-  <script src="ep3_david_hidden.js?v=1.2.0"></script>
+  <script src="game_catalog.js?v=1.3.6"></script>
+  <script src="core.js?v=1.3.6"></script>
+  <script src="ep1_noah.js?v=1.3.6"></script>
+  <script src="ep2_exodus.js?v=1.3.6"></script>
+  <script src="ep3_david_base.js?v=1.3.6"></script>
+  <script src="ep3_david_st1_2.js?v=1.3.6"></script>
+  <script src="ep3_david_st3_end.js?v=1.3.6"></script>
+  <script src="ep4_miracle_base.js?v=1.3.6"></script>
+  <script src="ep4_miracle_assets.js?v=1.3.6"></script>
+  <script src="ep4_miracle_world.js?v=1.3.6"></script>
+  <script src="ep4_miracle_stages.js?v=1.3.6"></script>
+  <script src="ep4_multiplayer.js?v=1.3.6"></script>
+  <script src="ep4_mp_village.js?v=1.3.6"></script>
+  <script src="ep1_noah_hidden.js?v=1.3.6"></script>
+  <script src="ep2_exodus_hidden.js?v=1.3.6"></script>
+  <script src="ep3_david_hidden.js?v=1.3.6"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
-      const EXPECTED = window.GAME_VERSION || '1.2.0';
+      const EXPECTED = window.GAME_VERSION || '1.3.6';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
         'catalog', 'core', 'ep1_noah', 'ep1_noah_hidden', 'ep2_exodus', 'ep2_exodus_hidden', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end', 'ep3_david_hidden',

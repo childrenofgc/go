@@ -6,7 +6,7 @@
 // - 5단계 흐름: 방주 건설 현장 -> 마을 소식 전하기(4유형 6주민) -> 보고 -> 마지막 준비 -> 방주 배경 엔딩
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep1_noah_hidden = '1.2.0';
+window.__GAME_BUILD_VERSIONS__.ep1_noah_hidden = '1.3.6';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.noah = {
@@ -258,6 +258,144 @@ window.noahHiddenCutsceneActive = false;
   // -----------------------------------------------------------------------
   // 3. 노아 & 플레이어 & 가족 & 마을 주민 캐릭터 빌더
   // -----------------------------------------------------------------------
+  // 노아 및 가족 7명 전용 오픈-페이스(Open-Face) 헤어캡 · 두건 셸 빌더
+  // (닫힌 구형 IcosahedronGeometry 사용 시 정면 이마 중앙 피부를 뚫고 돌출되는 버그를 근본 제거)
+  const _noahOpenFaceHairCapCache = {};
+  function getNoahOpenFaceHairCapGeo(variant = 'male_clean') {
+    if (_noahOpenFaceHairCapCache[variant]) return _noahOpenFaceHairCapCache[variant];
+
+    const isFemale = (variant === 'female_parted' || variant === 'female_kerchief');
+    const isKerchief = (variant === 'female_kerchief');
+    const isParted = (variant === 'male_parted');
+
+    const cols = 14;
+    const rows = 5;
+    const outerRings = [];
+    const innerRings = [];
+
+    const apexOut = isKerchief
+      ? [0, 0.364, -0.020]
+      : (isFemale ? [0, 0.348, -0.014] : [isParted ? -0.010 : 0, 0.354, -0.018]);
+    const apexIn = isFemale ? [0, 0.256, -0.008] : [0, 0.252, -0.012];
+
+    for (let r = 1; r <= rows; r++) {
+      const oRow = [];
+      const iRow = [];
+      const vFrac = r / rows;
+      for (let c = 0; c < cols; c++) {
+        const phi = (c / cols) * Math.PI * 2;
+        const sinP = Math.sin(phi);
+        const cosP = Math.cos(phi);
+
+        const frontMask = Math.pow(Math.max(0, cosP), 1.35);
+        const backMask = Math.max(0, -cosP);
+        const sideMask = Math.max(0, 1 - frontMask - backMask);
+        const earZone = Math.exp(-Math.pow((cosP + 0.05) / 0.28, 2)) * Math.pow(Math.abs(sinP), 2.5);
+
+        let thetaMax;
+        if (isKerchief) {
+          thetaMax = 0.78 * frontMask + 2.34 * backMask + 1.62 * sideMask;
+        } else if (isFemale) {
+          const centerNotch = Math.exp(-Math.pow(Math.atan2(sinP, cosP) / 0.24, 2)) * 0.08;
+          thetaMax = 0.90 * frontMask + 2.26 * backMask + 1.54 * sideMask - earZone * 0.24 - centerNotch * frontMask;
+        } else {
+          const dPart = Math.atan2(Math.sin(phi + 0.44), Math.cos(phi + 0.44));
+          const partNotch = isParted ? Math.exp(-Math.pow(dPart / 0.28, 2)) * 0.11 : 0;
+          thetaMax = 1.06 * frontMask + 2.22 * backMask + 1.58 * sideMask - earZone * 0.26 - partNotch * frontMask;
+        }
+
+        const theta = vFrac * thetaMax;
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+
+        const ridge = isKerchief
+          ? (0.004 * Math.sin(phi * 3 + r * 0.6))
+          : (0.005 * Math.sin(phi * (isFemale ? 4 : 5) + r * 0.8) + 0.003 * Math.cos(phi * 3 - r * 1.1));
+        const backVol = backMask * Math.sin(vFrac * Math.PI) * (isFemale ? 0.042 : 0.045);
+        const thick = (isFemale ? 0.032 : 0.036) * (0.78 + 0.28 * Math.sin(vFrac * Math.PI)) + ridge;
+
+        let rx, ry, rz, zOff;
+        if (isKerchief) {
+          rx = 0.288 + thick;
+          ry = 0.314 + thick * 0.85;
+          rz = 0.286 + thick + backVol;
+          zOff = -0.016;
+        } else if (isFemale) {
+          rx = 0.268 + thick;
+          ry = 0.298 + thick * 0.85;
+          rz = 0.268 + thick + backVol;
+          zOff = -0.010;
+        } else {
+          rx = 0.308 + thick;
+          ry = 0.300 + thick * 0.88;
+          rz = 0.292 + thick + backVol;
+          zOff = -0.014;
+        }
+
+        let ox = sinP * sinT * rx;
+        const oy = cosT * ry + 0.016;
+        let oz = cosP * sinT * rz + zOff;
+
+        if (r === rows && backMask > 0.25) {
+          ox *= 0.88;
+          oz += (isFemale ? 0.022 : 0.026) * backMask;
+        }
+
+        const inScale = (r === rows) ? 0.82 : 0.84;
+        oRow.push([ox, oy, oz]);
+        iRow.push([ox * inScale, (oy - 0.016) * 0.88 + 0.016, oz * inScale]);
+      }
+      outerRings.push(oRow);
+      innerRings.push(iRow);
+    }
+
+    const v = [];
+    const pushTri = (a, b, c) => {
+      v.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    };
+    const pushQuad = (a, b, c, d) => {
+      pushTri(a, b, c);
+      pushTri(a, c, d);
+    };
+
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      pushTri(apexOut, outerRings[0][c], outerRings[0][cn]);
+      pushTri(apexIn, innerRings[0][cn], innerRings[0][c]);
+    }
+    for (let r = 0; r < rows - 1; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cn = (c + 1) % cols;
+        pushQuad(outerRings[r][c], outerRings[r + 1][c], outerRings[r + 1][cn], outerRings[r][cn]);
+        pushQuad(innerRings[r][c], innerRings[r][cn], innerRings[r + 1][cn], innerRings[r + 1][c]);
+      }
+    }
+    const lastR = rows - 1;
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      pushQuad(outerRings[lastR][c], innerRings[lastR][c], innerRings[lastR][cn], outerRings[lastR][cn]);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    geo.userData = Object.assign(geo.userData || {}, { _cached: true });
+    _noahOpenFaceHairCapCache[variant] = geo;
+    return geo;
+  }
+
+  function addNoahMaleSideburns(hairGrp, colorHex, hOpt) {
+    const sbGeo = (typeof getHeroSideburnGeo === 'function')
+      ? getHeroSideburnGeo()
+      : new THREE.CylinderGeometry(0.030, 0.020, 0.19, 5);
+    const sbOpt = Object.assign({}, hOpt, { castShadow: false });
+    const sbL = makeClayPart(sbGeo, colorHex, -0.278, 0.035, 0.055, sbOpt);
+    sbL.rotation.set(0.02, 0, 0.03);
+    const sbR = makeClayPart(sbGeo, colorHex, 0.278, 0.035, 0.055, sbOpt);
+    sbR.rotation.set(0.02, 0, -0.03);
+    hairGrp.add(sbL, sbR);
+  }
+
   // 에피소드 1 노아(core.js:5005-5061)의 디자인 요소를 소프트 로우 폴리 다관절 클레이로 구현
   function createNoahHiddenElderMesh() {
     const pal = {
@@ -375,16 +513,16 @@ window.noahHiddenCutsceneActive = false;
       const earL = makeClayPart(getSculptedEarGeo(true), pal.skin, -0.282, -0.042, -0.018, { roughness: 0.84, metalness: 0.02, castShadow: false });
       const earR = makeClayPart(getSculptedEarGeo(false), pal.skin, 0.282, -0.042, -0.018, { roughness: 0.84, metalness: 0.02, castShadow: false });
 
-      // 은백색 헤어 캡 + 풍성한 옆/뒷머리 + 황갈색 이마 머리띠
+      // 은백색 오픈-페이스 헤어 캡 + 풍성한 옆/뒷머리 + 구레나룻 + 황갈색 헤어라인 머리띠
       const hairGrp = new THREE.Group();
-      const cap = makeClayPart(new THREE.IcosahedronGeometry(0.285, 1), pal.beard, 0, 0.115, -0.035, { roughness: 0.88, metalness: 0.02 });
-      cap.scale.set(1.06, 0.82, 1.06);
-      const backHair = makeClayPart(new THREE.CylinderGeometry(0.27, 0.30, 0.34, 8), pal.beardShade, 0, -0.04, -0.095, { roughness: 0.88, metalness: 0.02 });
-      backHair.scale.set(1.04, 1.0, 0.82);
-      const bandTorus = makeClayPart(new THREE.TorusGeometry(0.296, 0.032, 6, 14), pal.belt, 0, 0.145, -0.015, { roughness: 0.84, metalness: 0.04, castShadow: false });
-      bandTorus.rotation.x = Math.PI * 0.5;
-      bandTorus.scale.set(1.02, 0.98, 1.0);
+      const cap = makeClayPart(getNoahOpenFaceHairCapGeo('male_clean'), pal.beard, 0, 0, 0, { roughness: 0.88, metalness: 0.02 });
+      const backHair = makeClayPart(new THREE.CylinderGeometry(0.27, 0.30, 0.32, 8), pal.beardShade, 0, -0.05, -0.105, { roughness: 0.88, metalness: 0.02 });
+      backHair.scale.set(1.04, 1.0, 0.80);
+      const bandTorus = makeClayPart(new THREE.TorusGeometry(0.308, 0.025, 6, 16), pal.belt, 0, 0.155, -0.014, { roughness: 0.84, metalness: 0.04, castShadow: false });
+      bandTorus.rotation.x = Math.PI * 0.5 - 0.12;
+      bandTorus.scale.set(1.03, 0.93, 1.0);
       hairGrp.add(cap, backHair, bandTorus);
+      addNoahMaleSideburns(hairGrp, pal.beardShade, { roughness: 0.88, metalness: 0.02 });
 
       // 풍성한 은백색 턱수염 & 콧수염
       const beardGrp = new THREE.Group();
@@ -523,6 +661,670 @@ window.noahHiddenCutsceneActive = false;
     return (typeof createLowPolyPersonMesh === 'function')
       ? createLowPolyPersonMesh('villager', idx)
       : new THREE.Group();
+  }
+
+  // -----------------------------------------------------------------------
+  // 3-1. 노아의 가족 7명 전용 소프트 로우 폴리곤(고대 메소포타미아 장인 가족) 빌더
+  // - EP4 제자(peter/james/john) 및 마을 여성 프리셋 재사용 완전 제거
+  // - applyMiracleNpcLimbAnimation 및 rGrip/torsoPivot 도구 부착 100% 호환
+  // -----------------------------------------------------------------------
+  const NOAH_FAMILY_SPECS = {
+    wife: {
+      gender: 'f', scale: 0.96, torsoWidth: 0.98,
+      sleeveStyle: 'fitted_long', footwearStyle: 'woven_slipper',
+      dress: '#efe5d1', dressHem: '#5d2a3d', shawl: '#6b3248', trim: '#d4a24c',
+      belt: '#a3513a', beltSub: '#7a3827',
+      skin: '#efd0b6', hair: '#40312b', hairStreak: '#cbd5e1', brow: '#3a2d27',
+      eye: '#1c1512', mouth: '#b9775e',
+      shoe: '#6e452a', shoeSole: '#432715', scarf: '#6b3248'
+    },
+    shem: {
+      gender: 'm', scale: 1.03, torsoWidth: 1.03,
+      sleeveStyle: 'rolled_short', footwearStyle: 'work_sandal',
+      tunic: '#4e6346', tunicShade: '#3d4f36', apron: '#7b4826', apronDark: '#5b3319',
+      belt: '#4a2b14', trim: '#d4a24c', bracer: '#6e4124', bracerTrim: '#4f2c16',
+      skin: '#edc4a2', hair: '#3b281d', beard: '#312016', brow: '#352318',
+      eye: '#1c1512', mouth: '#b4745c',
+      sandal: '#5c381f', sandalSole: '#3a2212'
+    },
+    ham: {
+      gender: 'm', scale: 1.04, torsoWidth: 1.07,
+      sleeveStyle: 'sleeveless_vest', footwearStyle: 'lace_boot',
+      tunic: '#e8dcc4', vest: '#9c5324', vestTrim: '#5e2e11', kilt: '#5c4a32', kiltShade: '#473825',
+      belt: '#4a2c16', trim: '#d4a24c', headband: '#a63c2e', wrap: '#7c5334',
+      skin: '#dfb08a', hair: '#231b18', beard: '#1d1613', brow: '#221a17',
+      eye: '#171210', mouth: '#a66650',
+      boot: '#4f311d', bootSole: '#2f1c10'
+    },
+    japheth: {
+      gender: 'm', scale: 0.98, torsoWidth: 0.99,
+      sleeveStyle: 'tunic_short', footwearStyle: 'work_sandal',
+      tunic: '#345c6e', tunicShade: '#244250', trim: '#d9c49d', accent: '#d4a24c',
+      strap: '#8b5a2b', pouch: '#754720', pouchFlap: '#9d6836',
+      belt: '#5b3a20',
+      skin: '#f2cfb2', hair: '#6b4228', beard: null, brow: '#59361f',
+      eye: '#1d1612', mouth: '#bb7861',
+      sandal: '#5b3820', sandalSole: '#392112'
+    },
+    dil_1: {
+      gender: 'f', scale: 0.95, torsoWidth: 0.98,
+      sleeveStyle: 'mid_drape', footwearStyle: 'woven_slipper',
+      dress: '#c78836', dressHem: '#9a6420', apron: '#efe7d4', trim: '#8c4a27',
+      belt: '#8c4a27', headband: '#8c4a27', bead: '#2a9d8f',
+      skin: '#f0ccb0', hair: '#2f211b', brow: '#2b1e18',
+      eye: '#1b1411', mouth: '#bd7662',
+      shoe: '#6e452a', shoeSole: '#432715'
+    },
+    dil_2: {
+      gender: 'f', scale: 0.96, torsoWidth: 0.99,
+      sleeveStyle: 'mid_drape', footwearStyle: 'woven_slipper',
+      dress: '#5c7858', dressHem: '#486144', sash: '#c98e3a', trim: '#e0b363',
+      belt: '#b07628', ribbon: '#f2e8d2',
+      skin: '#ecc29f', hair: '#543524', brow: '#4a2e1f',
+      eye: '#1b1411', mouth: '#ba725e',
+      shoe: '#654026', shoeSole: '#3e2514'
+    },
+    dil_3: {
+      gender: 'f', scale: 0.94, torsoWidth: 0.97,
+      sleeveStyle: 'mid_drape', footwearStyle: 'woven_slipper',
+      dress: '#b86357', dressHem: '#964b40', cape: '#f2e8d2', trim: '#3b6978',
+      belt: '#8f5b3c', kerchief: '#f2e8d2',
+      skin: '#f3d2b6', hair: '#3b261d', brow: '#332018',
+      eye: '#1b1411', mouth: '#c27968',
+      shoe: '#6c442a', shoeSole: '#422716'
+    }
+  };
+
+  function createNoahFamilyArtisanArm(isLeft, pal, sleeveStyle) {
+    const side = isLeft ? -1 : 1;
+    const armGrp = new THREE.Group();
+    armGrp.name = isLeft ? 'lArm' : 'rArm';
+    armGrp.position.set(side * 0.275, 1.42, 0.0);
+
+    const upperPivot = new THREE.Group();
+    upperPivot.rotation.z = side * 0.18;
+
+    const cOpt = { roughness: 0.88, metalness: 0.02 };
+    const sOpt = { roughness: 0.84, metalness: 0.02 };
+    const lOpt = { roughness: 0.80, metalness: 0.05 };
+
+    const shCol = pal.tunic || pal.dress || '#e8dcc4';
+    const cuffCol = pal.trim || pal.vestTrim || pal.dressHem || shCol;
+
+    const elbowPivot = new THREE.Group();
+    elbowPivot.name = 'elbowPivot';
+    elbowPivot.position.set(0, -0.245, 0);
+    elbowPivot.rotation.z = -side * 0.08;
+
+    let wristLocalY = -0.260;
+
+    if (sleeveStyle === 'rolled_short') {
+      // 큰아들 셈: 걷어 올린 작업 반팔 + 맨팔뚝 + 가죽 손목 아대
+      const shCap = makeClayPart(new THREE.DodecahedronGeometry(0.095, 0), shCol, 0, 0.0, 0, cOpt);
+      shCap.scale.set(0.92, 0.80, 0.90);
+      const sleeve = makeClayPart(new THREE.CylinderGeometry(0.086, 0.096, 0.22, 8), shCol, 0, -0.105, 0, cOpt);
+      const roll = makeClayPart(new THREE.TorusGeometry(0.090, 0.022, 5, 10), pal.tunicShade || shCol, 0, -0.205, 0, { roughness: 0.88, metalness: 0.02, castShadow: false });
+      roll.rotation.x = Math.PI * 0.5;
+      upperPivot.add(shCap, sleeve, roll);
+
+      const elbowCap = makeClayPart(new THREE.DodecahedronGeometry(0.064, 0), pal.skin, 0, 0, 0, { ...sOpt, castShadow: false });
+      const bareArm = makeClayPart(new THREE.CylinderGeometry(0.072, 0.058, 0.26, 8), pal.skin, 0, -0.125, 0, sOpt);
+      const bracer = makeClayPart(new THREE.CylinderGeometry(0.068, 0.062, 0.11, 8), pal.bracer || '#6e4124', 0, -0.185, 0, lOpt);
+      const bTop = makeClayPart(new THREE.CylinderGeometry(0.071, 0.070, 0.018, 8), pal.bracerTrim || '#4f2c16', 0, -0.135, 0, { ...lOpt, castShadow: false });
+      const bBot = makeClayPart(new THREE.CylinderGeometry(0.064, 0.063, 0.018, 8), pal.bracerTrim || '#4f2c16', 0, -0.235, 0, { ...lOpt, castShadow: false });
+      elbowPivot.add(elbowCap, bareArm, bracer, bTop, bBot);
+      wristLocalY = -0.255;
+    } else if (sleeveStyle === 'sleeveless_vest') {
+      // 둘째 아들 함: 짧은 크림 속소매 + 탄탄한 맨팔 + 가죽·밧줄 손목 감개
+      const shCap = makeClayPart(new THREE.DodecahedronGeometry(0.092, 0), shCol, 0, 0.0, 0, cOpt);
+      shCap.scale.set(0.92, 0.80, 0.90);
+      const capSleeve = makeClayPart(new THREE.CylinderGeometry(0.088, 0.094, 0.13, 8), shCol, 0, -0.055, 0, cOpt);
+      const upperArm = makeClayPart(new THREE.CylinderGeometry(0.082, 0.076, 0.16, 8), pal.skin, 0, -0.165, 0, sOpt);
+      upperPivot.add(shCap, capSleeve, upperArm);
+
+      const elbowCap = makeClayPart(new THREE.DodecahedronGeometry(0.070, 0), pal.skin, 0, 0, 0, { ...sOpt, castShadow: false });
+      const bareArm = makeClayPart(new THREE.CylinderGeometry(0.078, 0.062, 0.26, 8), pal.skin, 0, -0.125, 0, sOpt);
+      const wrap1 = makeClayPart(new THREE.TorusGeometry(0.066, 0.014, 5, 9), pal.wrap || '#7c5334', 0, -0.165, 0, { ...lOpt, castShadow: false });
+      wrap1.rotation.x = Math.PI * 0.5;
+      const wrap2 = makeClayPart(new THREE.TorusGeometry(0.063, 0.014, 5, 9), pal.vestTrim || '#5e2e11', 0, -0.205, 0, { ...lOpt, castShadow: false });
+      wrap2.rotation.x = Math.PI * 0.5;
+      elbowPivot.add(elbowCap, bareArm, wrap1, wrap2);
+      wristLocalY = -0.255;
+    } else if (sleeveStyle === 'tunic_short') {
+      // 막내아들 야벳: 깔끔한 반팔 튜닉 소매 + 직조 테두리 띠 + 맨팔
+      const shCap = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), shCol, 0, 0.0, 0, cOpt);
+      shCap.scale.set(0.90, 0.80, 0.88);
+      const sleeve = makeClayPart(new THREE.CylinderGeometry(0.080, 0.094, 0.21, 8), shCol, 0, -0.10, 0, cOpt);
+      const hemBand = makeClayPart(new THREE.CylinderGeometry(0.093, 0.097, 0.036, 8), cuffCol, 0, -0.195, 0, { roughness: 0.86, metalness: 0.03, castShadow: false });
+      upperPivot.add(shCap, sleeve, hemBand);
+
+      const elbowCap = makeClayPart(new THREE.DodecahedronGeometry(0.060, 0), pal.skin, 0, 0, 0, { ...sOpt, castShadow: false });
+      const bareArm = makeClayPart(new THREE.CylinderGeometry(0.066, 0.054, 0.26, 8), pal.skin, 0, -0.125, 0, sOpt);
+      elbowPivot.add(elbowCap, bareArm);
+      wristLocalY = -0.255;
+    } else if (sleeveStyle === 'fitted_long') {
+      // 노아의 아내: 차분하게 맞춘 긴 린넨 소매 + 금빛 자수 커프스
+      const shCap = makeClayPart(new THREE.DodecahedronGeometry(0.086, 0), pal.shawl || shCol, 0, 0.0, 0, cOpt);
+      shCap.scale.set(0.92, 0.80, 0.90);
+      const upperSleeve = makeClayPart(new THREE.CylinderGeometry(0.078, 0.082, 0.24, 8), shCol, 0, -0.115, 0, cOpt);
+      upperPivot.add(shCap, upperSleeve);
+
+      const elbowCap = makeClayPart(new THREE.DodecahedronGeometry(0.068, 0), shCol, 0, 0, 0, { ...cOpt, castShadow: false });
+      const lowerSleeve = makeClayPart(new THREE.CylinderGeometry(0.080, 0.070, 0.23, 8), shCol, 0, -0.11, 0, cOpt);
+      const cuff = makeClayPart(new THREE.CylinderGeometry(0.073, 0.076, 0.042, 8), pal.shawl || '#6b3248', 0, -0.21, 0, { ...cOpt, castShadow: false });
+      const goldRim = makeClayPart(new THREE.TorusGeometry(0.074, 0.010, 5, 9), pal.trim || '#d4a24c', 0, -0.228, 0, { roughness: 0.55, metalness: 0.25, castShadow: false });
+      goldRim.rotation.x = Math.PI * 0.5;
+      const wristSkin = makeClayPart(new THREE.CylinderGeometry(0.052, 0.048, 0.048, 7), pal.skin, 0, -0.245, 0, { ...sOpt, castShadow: false });
+      elbowPivot.add(elbowCap, lowerSleeve, cuff, goldRim, wristSkin);
+      wristLocalY = -0.262;
+    } else {
+      // 세 며느리: 일하기 편한 3/4 테이퍼 작업 소매 + 배색 커프스 + 맨손목
+      const shCap = makeClayPart(new THREE.DodecahedronGeometry(0.084, 0), shCol, 0, 0.0, 0, cOpt);
+      shCap.scale.set(0.90, 0.80, 0.88);
+      const upperSleeve = makeClayPart(new THREE.CylinderGeometry(0.076, 0.086, 0.23, 8), shCol, 0, -0.11, 0, cOpt);
+      upperPivot.add(shCap, upperSleeve);
+
+      const elbowCap = makeClayPart(new THREE.DodecahedronGeometry(0.068, 0), shCol, 0, 0, 0, { ...cOpt, castShadow: false });
+      const lowerSleeve = makeClayPart(new THREE.CylinderGeometry(0.084, 0.076, 0.13, 8), shCol, 0, -0.06, 0, cOpt);
+      const cuff = makeClayPart(new THREE.CylinderGeometry(0.078, 0.082, 0.036, 8), cuffCol, 0, -0.13, 0, { ...cOpt, castShadow: false });
+      const bareWrist = makeClayPart(new THREE.CylinderGeometry(0.058, 0.048, 0.13, 7), pal.skin, 0, -0.195, 0, sOpt);
+      elbowPivot.add(elbowCap, lowerSleeve, cuff, bareWrist);
+      wristLocalY = -0.258;
+    }
+
+    const palm = makeClayPart(new THREE.CylinderGeometry(0.056, 0.050, 0.086, 6), pal.skin, 0, wristLocalY - 0.044, 0.010, sOpt);
+    palm.scale.set(0.86, 1.0, 1.02);
+    const fingersGeo = (typeof getZacchaeusFingersGeo === 'function')
+      ? getZacchaeusFingersGeo(isLeft)
+      : new THREE.BoxGeometry(0.048, 0.070, 0.070);
+    const fingers = makeClayPart(fingersGeo, pal.skin, 0, wristLocalY - 0.078, 0.012, sOpt);
+    const thumb = makeClayPart(new THREE.CylinderGeometry(0.017, 0.022, 0.062, 6), pal.skin, -side * 0.044, wristLocalY - 0.054, 0.046, { ...sOpt, castShadow: false });
+    thumb.rotation.x = 0.28;
+    thumb.rotation.z = side * 0.16;
+
+    const gripPoint = new THREE.Object3D();
+    gripPoint.name = 'gripPoint';
+    gripPoint.position.set(0, wristLocalY - 0.052, 0.014);
+
+    const wristParts = [palm, fingers, thumb, gripPoint];
+    if (typeof wrapWristPivot === 'function') {
+      elbowPivot.add(wrapWristPivot(wristLocalY, wristParts));
+    } else {
+      wristParts.forEach(wp => elbowPivot.add(wp));
+    }
+    upperPivot.add(elbowPivot);
+    armGrp.add(upperPivot);
+    return armGrp;
+  }
+
+  function createNoahFamilyLeg(isLeft, pal, footwearStyle) {
+    const legGrp = new THREE.Group();
+    legGrp.name = isLeft ? 'lLeg' : 'rLeg';
+    legGrp.position.set(isLeft ? -0.140 : 0.140, 0.72, 0);
+
+    const skinOpt = { roughness: 0.84, metalness: 0.02 };
+    const strapOpt = { roughness: 0.80, metalness: 0.05 };
+    const soleOpt = { roughness: 0.88, metalness: 0.04 };
+
+    const thigh = makeClayPart(new THREE.CylinderGeometry(0.076, 0.066, 0.34, 8), pal.skin, 0, -0.17, 0, skinOpt);
+    const kneePivot = new THREE.Group();
+    kneePivot.name = 'kneePivot';
+    kneePivot.position.set(0, -0.32, 0);
+
+    const kneeCap = makeClayPart(new THREE.DodecahedronGeometry(0.062, 0), pal.skin, 0, 0, 0.004, { ...skinOpt, castShadow: false });
+    kneeCap.scale.set(0.96, 0.90, 0.96);
+    const shin = makeClayPart(new THREE.CylinderGeometry(0.066, 0.058, 0.31, 8), pal.skin, 0, -0.135, 0, skinOpt);
+
+    let ankleParts = [];
+    if (footwearStyle === 'lace_boot') {
+      const bootCol = pal.boot || '#4f311d';
+      const soleCol = pal.bootSole || '#2f1c10';
+      const bootUpper = makeClayPart(new THREE.CylinderGeometry(0.074, 0.068, 0.19, 8), bootCol, 0, -0.205, 0, strapOpt);
+      const bootCuff = makeClayPart(new THREE.TorusGeometry(0.074, 0.015, 5, 10), pal.trim || '#d4a24c', 0, -0.115, 0, { roughness: 0.76, metalness: 0.08, castShadow: false });
+      bootCuff.rotation.x = Math.PI * 0.5;
+      const footGeo = (typeof getSoftSlipperUpperGeo === 'function')
+        ? getSoftSlipperUpperGeo()
+        : new THREE.BoxGeometry(0.14, 0.09, 0.25);
+      const soleGeo = (typeof getHeroSandalSoleGeo === 'function')
+        ? getHeroSandalSoleGeo()
+        : new THREE.BoxGeometry(0.15, 0.044, 0.28);
+      const foot = makeClayPart(footGeo, bootCol, 0, -0.312, 0.048, strapOpt);
+      const sole = makeClayPart(soleGeo, soleCol, 0, -0.378, 0.048, soleOpt);
+      kneePivot.add(bootUpper, bootCuff);
+      ankleParts = [foot, sole];
+    } else if (footwearStyle === 'woven_slipper') {
+      const shoeCol = pal.shoe || '#6e452a';
+      const soleCol = pal.shoeSole || '#432715';
+      const slipperGeo = (typeof getSoftSlipperUpperGeo === 'function')
+        ? getSoftSlipperUpperGeo()
+        : new THREE.BoxGeometry(0.13, 0.08, 0.24);
+      const soleGeo = (typeof getHeroSandalSoleGeo === 'function')
+        ? getHeroSandalSoleGeo()
+        : new THREE.BoxGeometry(0.14, 0.044, 0.26);
+      const slipper = makeClayPart(slipperGeo, shoeCol, 0, -0.312, 0.048, strapOpt);
+      const sole = makeClayPart(soleGeo, soleCol, 0, -0.378, 0.048, soleOpt);
+      const collar = makeClayPart(new THREE.TorusGeometry(0.062, 0.013, 5, 10), pal.trim || shoeCol, 0, -0.280, 0.006, { roughness: 0.78, metalness: 0.05, castShadow: false });
+      collar.rotation.x = Math.PI * 0.5;
+      ankleParts = [slipper, sole, collar];
+    } else {
+      const sandalCol = pal.sandal || '#5c381f';
+      const soleCol = pal.sandalSole || '#3a2212';
+      const footGeo = (typeof getZacchaeusFootGeo === 'function')
+        ? getZacchaeusFootGeo()
+        : new THREE.BoxGeometry(0.12, 0.08, 0.24);
+      const soleGeo = (typeof getZacchaeusSandalSoleGeo === 'function')
+        ? getZacchaeusSandalSoleGeo()
+        : new THREE.BoxGeometry(0.14, 0.044, 0.27);
+      const foot = makeClayPart(footGeo, pal.skin, 0, -0.312, 0.048, skinOpt);
+      const sole = makeClayPart(soleGeo, soleCol, 0, -0.378, 0.048, soleOpt);
+      const ankleWrap = makeClayPart(new THREE.TorusGeometry(0.065, 0.012, 5, 10), sandalCol, 0, -0.252, 0, { ...strapOpt, castShadow: false });
+      ankleWrap.rotation.x = Math.PI * 0.5;
+      ankleParts = [foot, sole, ankleWrap];
+      if (typeof getZacchaeusArchStrapGeo === 'function') {
+        const foreStrap = makeClayPart(getZacchaeusArchStrapGeo(0.082, 0.024, -0.022, 0.046, 0.015), sandalCol, 0, -0.332, 0.164, { ...strapOpt, castShadow: false });
+        foreStrap.rotation.x = 0.24;
+        const midStrap = makeClayPart(getZacchaeusArchStrapGeo(0.074, 0.044, -0.024, 0.048, 0.015), sandalCol, 0, -0.312, 0.068, { ...strapOpt, castShadow: false });
+        midStrap.rotation.x = 0.14;
+        ankleParts.push(foreStrap, midStrap);
+      }
+    }
+
+    if (typeof wrapAnklePivot === 'function') {
+      kneePivot.add(kneeCap, shin, wrapAnklePivot(ankleParts));
+    } else {
+      kneePivot.add(kneeCap, shin);
+      ankleParts.forEach(ap => kneePivot.add(ap));
+    }
+    legGrp.add(thigh, kneePivot);
+    return legGrp;
+  }
+
+  function createNoahFamilyHead(memberId, pal) {
+    const isFemale = (pal.gender === 'f');
+    const head = new THREE.Group();
+    head.name = 'headPivot';
+    head.position.set(0, isFemale ? 1.90 : 1.88, 0);
+
+    const hOpt = { roughness: 0.88, metalness: 0.02 };
+    const sOpt = { roughness: 0.84, metalness: 0.02, castShadow: false };
+
+    if (!isFemale && typeof getHeroBoyHeadGeo === 'function') {
+      const faceMesh = makeClayPart(getHeroBoyHeadGeo(), pal.skin, 0, 0, 0, { roughness: 0.84, metalness: 0.02 });
+      faceMesh.name = 'headBase';
+      const eyeOpt = { roughness: 0.48, metalness: 0.05, castShadow: false };
+      const eyeL = makeClayPart(getHeroEyeGeo(), pal.eye, -0.098, -0.024, 0.243, eyeOpt);
+      eyeL.rotation.y = -0.11;
+      const eyeR = makeClayPart(getHeroEyeGeo(), pal.eye, 0.098, -0.024, 0.243, eyeOpt);
+      eyeR.rotation.y = 0.11;
+      const browL = makeClayPart(getHeroBrowGeo(true), pal.brow, -0.102, 0.064, 0.244, { roughness: 0.86, metalness: 0.02, castShadow: false });
+      browL.rotation.y = -0.11;
+      const browR = makeClayPart(getHeroBrowGeo(false), pal.brow, 0.102, 0.064, 0.244, { roughness: 0.86, metalness: 0.02, castShadow: false });
+      browR.rotation.y = 0.11;
+      const nose = makeClayPart(getSculptedNoseGeo(false), pal.skin, 0, -0.062, 0.249, sOpt);
+      nose.scale.set(0.82, 0.70, 0.66);
+      const smile = makeClayPart(getHeroSmileGeo(), pal.mouth, 0, -0.132, 0.236, { roughness: 0.78, metalness: 0.02, castShadow: false });
+      smile.rotation.x = 0.26;
+      const earL = makeClayPart(getSculptedEarGeo(true), pal.skin, -0.282, -0.042, -0.018, sOpt);
+      const earR = makeClayPart(getSculptedEarGeo(false), pal.skin, 0.282, -0.042, -0.018, sOpt);
+      head.add(faceMesh, eyeL, eyeR, browL, browR, nose, smile, earL, earR);
+    } else if (typeof getSoftLowPolyHeadGeo === 'function' && typeof createSoftFacialFeaturesGroup === 'function') {
+      const faceMesh = makeClayPart(getSoftLowPolyHeadGeo(false, true), pal.skin, 0, 0, 0, { roughness: 0.84, metalness: 0.02 });
+      faceMesh.name = 'headBase';
+      const facialFeatures = createSoftFacialFeaturesGroup(pal.skin, pal.hair, true, false, pal.brow);
+      head.add(faceMesh, facialFeatures);
+      if (typeof getSculptedEarGeo === 'function' && memberId !== 'wife') {
+        head.add(
+          makeClayPart(getSculptedEarGeo(true), pal.skin, -0.234, -0.010, -0.012, sOpt),
+          makeClayPart(getSculptedEarGeo(false), pal.skin, 0.234, -0.010, -0.012, sOpt)
+        );
+      }
+    } else {
+      const faceMesh = makeClayPart(new THREE.IcosahedronGeometry(0.25, 1), pal.skin, 0, 0, 0, { roughness: 0.84, metalness: 0.02 });
+      faceMesh.name = 'headBase';
+      head.add(faceMesh);
+    }
+
+    const hairGrp = new THREE.Group();
+    if (memberId === 'wife') {
+      // 노아의 아내: 은빛 새치 섞인 다크 브라운 오픈-페이스 헤어 + 5:5 관자놀이 앞머리 + 낮은 쪽머리 + 청동 머리띠 + 반두건
+      const cap = makeClayPart(getNoahOpenFaceHairCapGeo('female_parted'), pal.hair, 0, 0, 0, hOpt);
+      const streakL = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), pal.hairStreak, -0.232, 0.095, 0.100, { ...hOpt, castShadow: false });
+      streakL.scale.set(0.54, 1.10, 0.78);
+      const streakR = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), pal.hairStreak, 0.232, 0.095, 0.100, { ...hOpt, castShadow: false });
+      streakR.scale.set(0.54, 1.10, 0.78);
+      const bangsL = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), pal.hair, -0.145, 0.200, 0.185, { ...hOpt, castShadow: false });
+      bangsL.scale.set(1.05, 0.48, 0.62);
+      bangsL.rotation.z = 0.45;
+      const bangsR = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), pal.hair, 0.145, 0.200, 0.185, { ...hOpt, castShadow: false });
+      bangsR.scale.set(1.05, 0.48, 0.62);
+      bangsR.rotation.z = -0.45;
+      const lowBun = makeClayPart(new THREE.IcosahedronGeometry(0.145, 0), pal.hair, 0, -0.105, -0.285, hOpt);
+      lowBun.scale.set(1.16, 0.92, 0.85);
+      const scarfBack = makeClayPart(new THREE.CylinderGeometry(0.282, 0.345, 0.30, 9, 1, false, Math.PI * 0.42, Math.PI * 1.16), pal.scarf, 0, 0.03, -0.055, hOpt);
+      scarfBack.scale.set(1.04, 1.0, 0.98);
+      const band = makeClayPart(new THREE.TorusGeometry(0.264, 0.018, 5, 16), pal.trim, 0, 0.172, -0.014, { roughness: 0.48, metalness: 0.28, castShadow: false });
+      band.rotation.x = Math.PI * 0.5 - 0.22;
+      band.scale.set(1.02, 0.98, 1.0);
+      hairGrp.add(cap, streakL, streakR, bangsL, bangsR, lowBun, scarfBack, band);
+    } else if (memberId === 'shem') {
+      // 큰아들 셈: 옆가르마 단정한 짧은 웨이브 오픈-페이스 헤어 + 구레나룻 + 깔끔한 사각 턱수염
+      const cap = makeClayPart(getNoahOpenFaceHairCapGeo('male_parted'), pal.hair, 0, 0, 0, hOpt);
+      const waveTop = makeClayPart(new THREE.DodecahedronGeometry(0.148, 0), pal.hair, -0.05, 0.305, 0.035, hOpt);
+      waveTop.scale.set(1.32, 0.50, 0.96);
+      waveTop.rotation.z = -0.12;
+      const waveR = makeClayPart(new THREE.DodecahedronGeometry(0.128, 0), pal.hair, 0.13, 0.285, 0.030, hOpt);
+      waveR.scale.set(1.08, 0.46, 0.88);
+      waveR.rotation.z = 0.18;
+      const backHair = makeClayPart(new THREE.CylinderGeometry(0.272, 0.262, 0.24, 8), pal.hair, 0, -0.02, -0.105, hOpt);
+      backHair.scale.set(1.02, 1.0, 0.78);
+      const beardCore = makeClayPart(new THREE.BoxGeometry(0.245, 0.175, 0.155), pal.beard, 0, -0.215, 0.175, hOpt);
+      const jawL = makeClayPart(new THREE.BoxGeometry(0.065, 0.185, 0.15), pal.beard, -0.165, -0.145, 0.125, { ...hOpt, castShadow: false });
+      const jawR = makeClayPart(new THREE.BoxGeometry(0.065, 0.185, 0.15), pal.beard, 0.165, -0.145, 0.125, { ...hOpt, castShadow: false });
+      const stache = makeClayPart(new THREE.BoxGeometry(0.205, 0.048, 0.068), pal.beard, 0, -0.095, 0.240, { ...hOpt, castShadow: false });
+      hairGrp.add(cap, waveTop, waveR, backHair, beardCore, jawL, jawR, stache);
+      addNoahMaleSideburns(hairGrp, pal.hair, hOpt);
+    } else if (memberId === 'ham') {
+      // 둘째 아들 함: 풍성한 곱슬머리(헤어라인·머리띠 위쪽 배치) + 붉은 테라코타 머리띠 + 구레나룻 + 콧수염·턱수염
+      const cap = makeClayPart(getNoahOpenFaceHairCapGeo('male_clean'), pal.hair, 0, 0, 0, hOpt);
+      const curlOffsets = [
+        [0, 0.325, 0.02], [-0.14, 0.295, 0.07], [0.14, 0.295, 0.07],
+        [-0.24, 0.235, -0.01], [0.24, 0.235, -0.01],
+        [-0.17, 0.24, -0.18], [0.17, 0.24, -0.18], [0, 0.27, -0.22],
+        [0, 0.09, -0.28], [-0.18, 0.07, -0.23], [0.18, 0.07, -0.23]
+      ];
+      curlOffsets.forEach(([cx, cy, cz], ci) => {
+        const curl = makeClayPart(new THREE.DodecahedronGeometry(ci < 3 ? 0.125 : 0.112, 0), pal.hair, cx, cy, cz, { ...hOpt, castShadow: ci < 5 });
+        curl.scale.set(1.08, 0.92, 1.05);
+        hairGrp.add(curl);
+      });
+      const band = makeClayPart(new THREE.TorusGeometry(0.312, 0.026, 6, 16), pal.headband, 0, 0.155, -0.014, { roughness: 0.86, metalness: 0.03, castShadow: false });
+      band.rotation.x = Math.PI * 0.5 - 0.12;
+      band.scale.set(1.03, 0.94, 1.0);
+      const knot = makeClayPart(new THREE.DodecahedronGeometry(0.048, 0), pal.headband, 0.04, 0.120, -0.320, { ...hOpt, castShadow: false });
+      const stacheL = makeClayPart(new THREE.BoxGeometry(0.11, 0.048, 0.072), pal.beard, -0.056, -0.095, 0.238, { ...hOpt, castShadow: false });
+      stacheL.rotation.z = 0.16;
+      const stacheR = makeClayPart(new THREE.BoxGeometry(0.11, 0.048, 0.072), pal.beard, 0.056, -0.095, 0.238, { ...hOpt, castShadow: false });
+      stacheR.rotation.z = -0.16;
+      const goatee = makeClayPart(new THREE.ConeGeometry(0.088, 0.165, 5), pal.beard, 0, -0.242, 0.182, hOpt);
+      goatee.rotation.x = Math.PI;
+      hairGrp.add(cap, band, knot, stacheL, stacheR, goatee);
+      addNoahMaleSideburns(hairGrp, pal.hair, hOpt);
+    } else if (memberId === 'japheth') {
+      // 막내아들 야벳: 자연스럽게 옆으로 넘긴 밤색 청년 숏컷 (중앙 돌기 없는 일반 스타일 + 구레나룻)
+      const cap = makeClayPart(getNoahOpenFaceHairCapGeo('male_parted'), pal.hair, 0, 0, 0, hOpt);
+      const topSweepL = makeClayPart(new THREE.DodecahedronGeometry(0.145, 0), pal.hair, -0.06, 0.308, 0.040, hOpt);
+      topSweepL.scale.set(1.28, 0.52, 0.96);
+      topSweepL.rotation.z = -0.14;
+      const topSweepR = makeClayPart(new THREE.DodecahedronGeometry(0.130, 0), pal.hair, 0.125, 0.288, 0.035, hOpt);
+      topSweepR.scale.set(1.06, 0.48, 0.90);
+      topSweepR.rotation.z = 0.18;
+      const tuftSideL = makeClayPart(new THREE.DodecahedronGeometry(0.110, 0), pal.hair, -0.215, 0.175, 0.095, { ...hOpt, castShadow: false });
+      tuftSideL.scale.set(0.82, 0.68, 0.95);
+      const tuftSideR = makeClayPart(new THREE.DodecahedronGeometry(0.110, 0), pal.hair, 0.215, 0.175, 0.095, { ...hOpt, castShadow: false });
+      tuftSideR.scale.set(0.82, 0.68, 0.95);
+      const backSweep = makeClayPart(new THREE.DodecahedronGeometry(0.22, 0), pal.hair, 0, 0.02, -0.195, hOpt);
+      backSweep.scale.set(1.08, 0.90, 0.82);
+      hairGrp.add(cap, topSweepL, topSweepR, tuftSideL, tuftSideR, backSweep);
+      addNoahMaleSideburns(hairGrp, pal.hair, hOpt);
+    } else if (memberId === 'dil_1') {
+      // 첫째 며느리: 5:5 가르마 오픈-페이스 헤어 + 양옆 땋은 양갈래 + 헤어라인 청록 구슬 직조 머리띠
+      const cap = makeClayPart(getNoahOpenFaceHairCapGeo('female_parted'), pal.hair, 0, 0, 0, hOpt);
+      const bangL = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), pal.hair, -0.145, 0.200, 0.185, { ...hOpt, castShadow: false });
+      bangL.scale.set(1.05, 0.48, 0.62);
+      bangL.rotation.z = 0.46;
+      const bangR = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), pal.hair, 0.145, 0.200, 0.185, { ...hOpt, castShadow: false });
+      bangR.scale.set(1.05, 0.48, 0.62);
+      bangR.rotation.z = -0.46;
+      [-1, 1].forEach(s => {
+        for (let bi = 0; bi < 4; bi++) {
+          const bead = makeClayPart(new THREE.DodecahedronGeometry(0.068 - bi * 0.008, 0), pal.hair, s * (0.242 - bi * 0.014), -0.02 - bi * 0.105, -0.01 + bi * 0.036, hOpt);
+          hairGrp.add(bead);
+        }
+        const tie = makeClayPart(new THREE.TorusGeometry(0.045, 0.013, 5, 8), pal.headband, s * 0.198, -0.34, 0.098, { ...hOpt, castShadow: false });
+        tie.rotation.x = Math.PI * 0.5;
+        hairGrp.add(tie);
+      });
+      const band = makeClayPart(new THREE.TorusGeometry(0.266, 0.019, 5, 16), pal.headband, 0, 0.172, -0.014, { ...hOpt, castShadow: false });
+      band.rotation.x = Math.PI * 0.5 - 0.22;
+      band.scale.set(1.02, 0.98, 1.0);
+      const gem = makeClayPart(new THREE.OctahedronGeometry(0.034, 0), pal.bead, 0, 0.228, 0.252, { roughness: 0.42, metalness: 0.22, castShadow: false });
+      hairGrp.add(cap, bangL, bangR, band, gem);
+    } else if (memberId === 'dil_2') {
+      // 둘째 며느리: 오픈-페이스 헤어 + 크림 리본으로 높게 묶은 올림머리(상투 번) + 옆머리
+      const cap = makeClayPart(getNoahOpenFaceHairCapGeo('female_parted'), pal.hair, 0, 0, 0, hOpt);
+      const topBun = makeClayPart(new THREE.IcosahedronGeometry(0.145, 0), pal.hair, 0, 0.362, -0.095, hOpt);
+      topBun.scale.set(1.08, 0.92, 1.04);
+      const ribbonRing = makeClayPart(new THREE.TorusGeometry(0.132, 0.024, 6, 12), pal.ribbon, 0, 0.300, -0.088, { ...hOpt, castShadow: false });
+      ribbonRing.rotation.x = Math.PI * 0.42;
+      const tailL = makeClayPart(new THREE.BoxGeometry(0.046, 0.17, 0.022), pal.ribbon, -0.055, 0.20, -0.225, { ...hOpt, castShadow: false });
+      tailL.rotation.set(0.28, 0, -0.22);
+      const tailR = makeClayPart(new THREE.BoxGeometry(0.046, 0.15, 0.022), pal.ribbon, 0.055, 0.21, -0.225, { ...hOpt, castShadow: false });
+      tailR.rotation.set(0.28, 0, 0.22);
+      const sideL = makeClayPart(new THREE.DodecahedronGeometry(0.082, 0), pal.hair, -0.225, 0.04, 0.095, { ...hOpt, castShadow: false });
+      sideL.scale.set(0.55, 1.35, 0.72);
+      const sideR = makeClayPart(new THREE.DodecahedronGeometry(0.082, 0), pal.hair, 0.225, 0.04, 0.095, { ...hOpt, castShadow: false });
+      sideR.scale.set(0.55, 1.35, 0.72);
+      hairGrp.add(cap, topBun, ribbonRing, tailL, tailR, sideL, sideR);
+    } else {
+      // 셋째 며느리: 오픈-페이스 5:5 관자놀이 앞머리 + 목덜미로 묶은 크림 반다나 두건
+      const cap = makeClayPart(getNoahOpenFaceHairCapGeo('female_parted'), pal.hair, 0, 0, 0, hOpt);
+      const bangL = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), pal.hair, -0.142, 0.198, 0.185, { ...hOpt, castShadow: false });
+      bangL.scale.set(1.05, 0.48, 0.62);
+      bangL.rotation.z = 0.42;
+      const bangR = makeClayPart(new THREE.DodecahedronGeometry(0.088, 0), pal.hair, 0.142, 0.198, 0.185, { ...hOpt, castShadow: false });
+      bangR.scale.set(1.05, 0.48, 0.62);
+      bangR.rotation.z = -0.42;
+      const backWave = makeClayPart(new THREE.DodecahedronGeometry(0.195, 0), pal.hair, 0, -0.125, -0.165, hOpt);
+      backWave.scale.set(1.18, 0.85, 0.82);
+      const kerchief = makeClayPart(getNoahOpenFaceHairCapGeo('female_kerchief'), pal.kerchief, 0, 0, 0, hOpt);
+      const kBand = makeClayPart(new THREE.TorusGeometry(0.272, 0.020, 5, 16), pal.trim, 0, 0.172, -0.016, { ...hOpt, castShadow: false });
+      kBand.rotation.x = Math.PI * 0.5 - 0.22;
+      kBand.scale.set(1.02, 0.98, 1.0);
+      const kKnot = makeClayPart(new THREE.DodecahedronGeometry(0.055, 0), pal.kerchief, 0, 0.02, -0.315, { ...hOpt, castShadow: false });
+      const kTail = makeClayPart(new THREE.BoxGeometry(0.085, 0.16, 0.028), pal.kerchief, 0, -0.09, -0.325, { ...hOpt, castShadow: false });
+      kTail.rotation.x = 0.25;
+      hairGrp.add(cap, bangL, bangR, backWave, kerchief, kBand, kKnot, kTail);
+    }
+
+    head.add(hairGrp);
+    return head;
+  }
+
+  function createNoahFamilyMemberMesh(memberId, idx = 0) {
+    const pal = NOAH_FAMILY_SPECS[memberId];
+    const hasRig = (
+      pal &&
+      typeof wrapUpperBodyWithTorsoPivot === 'function' &&
+      typeof collectCharacterJointRig === 'function' &&
+      typeof getAnatomicalUpperTorsoGeo === 'function' &&
+      typeof getPleatedAlineSkirtGeo === 'function'
+    );
+    if (!hasRig) {
+      return (typeof createLowPolyPersonMesh === 'function')
+        ? createLowPolyPersonMesh('villager', idx)
+        : new THREE.Group();
+    }
+
+    const cOpt = { roughness: 0.88, metalness: 0.02 };
+    const lOpt = { roughness: 0.80, metalness: 0.05 };
+    const isFemale = (pal.gender === 'f');
+
+    const gRoot = new THREE.Group();
+    const lLeg = createNoahFamilyLeg(true, pal, pal.footwearStyle);
+    const rLeg = createNoahFamilyLeg(false, pal, pal.footwearStyle);
+    const lArm = createNoahFamilyArtisanArm(true, pal, pal.sleeveStyle);
+    const rArm = createNoahFamilyArtisanArm(false, pal, pal.sleeveStyle);
+    const head = createNoahFamilyHead(memberId, pal);
+
+    const lowerGrp = new THREE.Group();
+    const upperNodes = [];
+
+    const bodiceBaseCol = isFemale ? pal.dress : pal.tunic;
+    const bodiceMesh = makeClayPart(getAnatomicalUpperTorsoGeo(), bodiceBaseCol, 0, 1.24, 0, cOpt);
+    if (pal.torsoWidth && pal.torsoWidth !== 1.0) {
+      bodiceMesh.scale.x = pal.torsoWidth;
+    }
+    const neck = makeClayPart(new THREE.CylinderGeometry(0.086, 0.106, 0.22, 9), pal.skin, 0, 1.60, 0, { roughness: 0.84, metalness: 0.02, castShadow: false });
+    upperNodes.push(bodiceMesh, neck);
+
+    if (memberId === 'wife') {
+      // 노아의 아내: 아이보리 린넨 원피스 + 무화과빛 랩 숄 + 테라코타 허리띠
+      const wifeHem = makeClayPart(new THREE.CylinderGeometry(0.36, 0.43, 0.16, 8), pal.dressHem, 0, 0.22, 0, cOpt);
+      wifeHem.scale.set(1.0, 1.0, 0.76);
+      lowerGrp.add(
+        makeClayPart(getPleatedAlineSkirtGeo(), pal.dress, 0, 0.58, 0, cOpt),
+        wifeHem
+      );
+      const shawl = makeClayPart(new THREE.CylinderGeometry(0.21, 0.36, 0.26, 9), pal.shawl, 0, 1.44, -0.02, cOpt);
+      shawl.scale.set(1.08, 1.0, 0.78);
+      const shawlDrape = makeClayPart(new THREE.BoxGeometry(0.24, 0.46, 0.08), pal.shawl, -0.10, 1.22, 0.175, cOpt);
+      shawlDrape.rotation.z = -0.26;
+      const goldTrim = makeClayPart(new THREE.BoxGeometry(0.26, 0.045, 0.09), pal.trim, -0.11, 1.01, 0.185, { roughness: 0.55, metalness: 0.25, castShadow: false });
+      goldTrim.rotation.z = -0.26;
+      const brooch = makeClayPart(new THREE.CylinderGeometry(0.048, 0.052, 0.032, 8), pal.trim, -0.12, 1.42, 0.205, { roughness: 0.45, metalness: 0.32, castShadow: false });
+      brooch.rotation.x = Math.PI * 0.5;
+      const belt = makeClayPart(new THREE.CylinderGeometry(0.252, 0.258, 0.105, 10), pal.belt, 0, 0.99, 0, cOpt);
+      belt.scale.set(1.05, 1.0, 0.76);
+      const beltTail = makeClayPart(new THREE.BoxGeometry(0.095, 0.34, 0.042), pal.beltSub, 0.12, 0.80, 0.20, { ...cOpt, castShadow: false });
+      beltTail.rotation.z = -0.10;
+      upperNodes.push(shawl, shawlDrape, goldTrim, brooch, belt, beltTail);
+    } else if (memberId === 'shem') {
+      // 큰아들 셈: 올리브 무릎 튜닉 + 가죽 목수 앞치마(가슴받이·공구 주머니·나무 못)
+      const hasShortSkirt = (typeof getHeroTunicSkirtGeo === 'function');
+      const skirtGeo = hasShortSkirt ? getHeroTunicSkirtGeo() : getPleatedAlineSkirtGeo();
+      const lowerApron = makeClayPart(new THREE.BoxGeometry(0.32, 0.46, 0.05), pal.apron, 0, 0.74, 0.268, lOpt);
+      lowerApron.rotation.x = -0.16;
+      lowerGrp.add(
+        makeClayPart(skirtGeo, pal.tunic, 0, hasShortSkirt ? 0 : 0.58, 0, cOpt),
+        lowerApron
+      );
+      const bib = makeClayPart(new THREE.BoxGeometry(0.30, 0.38, 0.055), pal.apron, 0, 1.24, 0.190, lOpt);
+      const strapL = makeClayPart(new THREE.BoxGeometry(0.055, 0.26, 0.30), pal.apronDark, -0.125, 1.38, 0.02, lOpt);
+      const strapR = makeClayPart(new THREE.BoxGeometry(0.055, 0.26, 0.30), pal.apronDark, 0.125, 1.38, 0.02, lOpt);
+      const belt = makeClayPart(new THREE.CylinderGeometry(0.262, 0.268, 0.105, 10), pal.belt, 0, 1.00, 0, lOpt);
+      belt.scale.set(1.06, 1.0, 0.78);
+      const buckle = makeClayPart(new THREE.BoxGeometry(0.11, 0.105, 0.048), pal.trim, 0, 1.00, 0.212, { roughness: 0.45, metalness: 0.35, castShadow: false });
+      const pocket = makeClayPart(new THREE.BoxGeometry(0.18, 0.14, 0.045), pal.apronDark, 0.05, 0.87, 0.278, { ...lOpt, castShadow: false });
+      pocket.rotation.x = -0.16;
+      const peg1 = makeClayPart(new THREE.CylinderGeometry(0.015, 0.015, 0.11, 5), '#d9a76a', 0.01, 0.96, 0.276, { ...cOpt, castShadow: false });
+      peg1.rotation.x = -0.16;
+      const peg2 = makeClayPart(new THREE.CylinderGeometry(0.015, 0.015, 0.13, 5), '#94a3b8', 0.08, 0.97, 0.276, { roughness: 0.55, metalness: 0.35, castShadow: false });
+      peg2.rotation.x = -0.16;
+      upperNodes.push(bib, strapL, strapR, belt, buckle, pocket, peg1, peg2);
+    } else if (memberId === 'ham') {
+      // 둘째 아들 함: 크림 속튜닉 + 민소매 황토 가죽 조끼 + 랩 킬트 + 청동 징 벨트
+      const hasShortSkirt = (typeof getHeroTunicSkirtGeo === 'function');
+      const skirtGeo = hasShortSkirt ? getHeroTunicSkirtGeo() : getPleatedAlineSkirtGeo();
+      const kiltHem = makeClayPart(new THREE.CylinderGeometry(0.32, 0.38, 0.12, 10), pal.kiltShade, 0, 0.48, 0, cOpt);
+      kiltHem.scale.set(1.0, 1.0, 0.81);
+      const kiltFlap = makeClayPart(new THREE.BoxGeometry(0.24, 0.54, 0.055), pal.kiltShade, 0.06, 0.72, 0.265, cOpt);
+      kiltFlap.rotation.x = -0.15;
+      lowerGrp.add(
+        makeClayPart(skirtGeo, pal.kilt, 0, hasShortSkirt ? 0 : 0.58, 0, cOpt),
+        kiltHem,
+        kiltFlap
+      );
+      const vestBack = makeClayPart(new THREE.BoxGeometry(0.50, 0.48, 0.14), pal.vest, 0, 1.24, -0.125, lOpt);
+      const vestFL = makeClayPart(new THREE.BoxGeometry(0.18, 0.46, 0.12), pal.vest, -0.17, 1.24, 0.145, lOpt);
+      const vestFR = makeClayPart(new THREE.BoxGeometry(0.18, 0.46, 0.12), pal.vest, 0.17, 1.24, 0.145, lOpt);
+      const trimL = makeClayPart(new THREE.BoxGeometry(0.036, 0.46, 0.135), pal.vestTrim, -0.085, 1.24, 0.150, { ...lOpt, castShadow: false });
+      const trimR = makeClayPart(new THREE.BoxGeometry(0.036, 0.46, 0.135), pal.vestTrim, 0.085, 1.24, 0.150, { ...lOpt, castShadow: false });
+      const belt = makeClayPart(new THREE.CylinderGeometry(0.270, 0.276, 0.12, 10), pal.belt, 0, 1.00, 0, lOpt);
+      belt.scale.set(1.08, 1.0, 0.80);
+      [-0.12, 0, 0.12].forEach(sx => {
+        upperNodes.push(makeClayPart(new THREE.OctahedronGeometry(0.032, 0), pal.trim, sx, 1.00, 0.224, { roughness: 0.42, metalness: 0.35, castShadow: false }));
+      });
+      upperNodes.push(vestBack, vestFL, vestFR, trimL, trimR, belt);
+    } else if (memberId === 'japheth') {
+      // 막내아들 야벳: 청남색 튜닉 + 사암색 V넥·밑단 띠 + 대각선 공구 가죽끈·파우치
+      const hasShortSkirt = (typeof getHeroTunicSkirtGeo === 'function');
+      const skirtGeo = hasShortSkirt ? getHeroTunicSkirtGeo() : getPleatedAlineSkirtGeo();
+      const tunicHem = makeClayPart(new THREE.CylinderGeometry(0.32, 0.36, 0.09, 10), pal.tunicShade, 0, 0.50, 0, cOpt);
+      tunicHem.scale.set(1.0, 1.0, 0.81);
+      const tunicAccent = makeClayPart(new THREE.CylinderGeometry(0.315, 0.335, 0.04, 10), pal.accent, 0, 0.56, 0, { roughness: 0.55, metalness: 0.22, castShadow: false });
+      tunicAccent.scale.set(1.0, 1.0, 0.81);
+      lowerGrp.add(
+        makeClayPart(skirtGeo, pal.tunic, 0, hasShortSkirt ? 0 : 0.58, 0, cOpt),
+        tunicHem,
+        tunicAccent
+      );
+      const vNeck = makeClayPart(new THREE.ConeGeometry(0.062, 0.15, 3), pal.skin, 0, 1.44, 0.142, { roughness: 0.84, metalness: 0.02, castShadow: false });
+      vNeck.rotation.x = Math.PI;
+      vNeck.scale.set(1.0, 1.0, 0.5);
+      const trimV = makeClayPart(new THREE.BoxGeometry(0.14, 0.04, 0.05), pal.trim, 0, 1.49, 0.145, { ...cOpt, castShadow: false });
+      const belt = makeClayPart(new THREE.CylinderGeometry(0.254, 0.260, 0.095, 10), pal.belt, 0, 1.00, 0, lOpt);
+      belt.scale.set(1.04, 1.0, 0.78);
+      const slingF = makeClayPart(new THREE.BoxGeometry(0.055, 0.62, 0.036), pal.strap, -0.02, 1.25, 0.185, lOpt);
+      slingF.rotation.z = -0.58;
+      const slingB = makeClayPart(new THREE.BoxGeometry(0.055, 0.62, 0.036), pal.strap, -0.02, 1.25, -0.185, lOpt);
+      slingB.rotation.z = -0.58;
+      const pouch = makeClayPart(new THREE.BoxGeometry(0.13, 0.19, 0.18), pal.pouch, 0.29, 0.90, 0.03, lOpt);
+      const pFlap = makeClayPart(new THREE.BoxGeometry(0.14, 0.08, 0.19), pal.pouchFlap, 0.295, 0.96, 0.03, { ...lOpt, castShadow: false });
+      const pStud = makeClayPart(new THREE.OctahedronGeometry(0.024, 0), pal.accent, 0.365, 0.92, 0.03, { roughness: 0.42, metalness: 0.32, castShadow: false });
+      upperNodes.push(vNeck, trimV, belt, slingF, slingB, pouch, pFlap, pStud);
+    } else if (memberId === 'dil_1') {
+      // 첫째 며느리: 샤프란 황토 드레스 + 아이보리 직조 앞치마 + 테라코타 허리띠
+      const apron = makeClayPart(new THREE.BoxGeometry(0.30, 0.62, 0.06), pal.apron, 0, 0.64, 0.272, cOpt);
+      apron.rotation.x = -0.17;
+      const apronTrim = makeClayPart(new THREE.BoxGeometry(0.32, 0.09, 0.068), pal.trim, 0, 0.36, 0.319, { ...cOpt, castShadow: false });
+      apronTrim.rotation.x = -0.17;
+      lowerGrp.add(
+        makeClayPart(getPleatedAlineSkirtGeo(), pal.dress, 0, 0.58, 0, cOpt),
+        apron,
+        apronTrim
+      );
+      const belt = makeClayPart(new THREE.CylinderGeometry(0.252, 0.258, 0.10, 10), pal.belt, 0, 0.99, 0, cOpt);
+      belt.scale.set(1.05, 1.0, 0.76);
+      const bow = makeClayPart(new THREE.DodecahedronGeometry(0.056, 0), pal.trim, -0.09, 0.99, 0.205, { ...cOpt, castShadow: false });
+      upperNodes.push(belt, bow);
+    } else if (memberId === 'dil_2') {
+      // 둘째 며느리: 세이지 그린 투피스 작업복 + 황토빛 X자 교차 작업 띠
+      const peplum = makeClayPart(new THREE.CylinderGeometry(0.26, 0.30, 0.12, 9), pal.dress, 0, 0.92, 0, cOpt);
+      peplum.scale.set(1.04, 1.0, 0.76);
+      lowerGrp.add(
+        makeClayPart(getPleatedAlineSkirtGeo(), pal.dressHem, 0, 0.58, 0, cOpt),
+        peplum
+      );
+      [1, -1].forEach(zS => {
+        const s1 = makeClayPart(new THREE.BoxGeometry(0.058, 0.56, 0.036), pal.sash, 0, 1.24, zS * 0.176, cOpt);
+        s1.rotation.z = zS * 0.48;
+        const s2 = makeClayPart(new THREE.BoxGeometry(0.058, 0.56, 0.036), pal.sash, 0, 1.24, zS * 0.180, cOpt);
+        s2.rotation.z = -zS * 0.48;
+        upperNodes.push(s1, s2);
+      });
+      const belt = makeClayPart(new THREE.CylinderGeometry(0.256, 0.262, 0.10, 10), pal.belt, 0, 0.99, 0, cOpt);
+      belt.scale.set(1.05, 1.0, 0.76);
+      const buckle = makeClayPart(new THREE.BoxGeometry(0.088, 0.088, 0.044), pal.trim, 0, 0.99, 0.202, { ...cOpt, castShadow: false });
+      upperNodes.push(belt, buckle);
+    } else {
+      // 셋째 며느리: 로즈 클레이 드레스 + 크림 어깨 케이플릿 + 청남색 포인트 띠
+      const dil3Hem = makeClayPart(new THREE.CylinderGeometry(0.36, 0.42, 0.12, 8), pal.cape, 0, 0.21, 0, cOpt);
+      dil3Hem.scale.set(1.0, 1.0, 0.76);
+      lowerGrp.add(
+        makeClayPart(getPleatedAlineSkirtGeo(), pal.dress, 0, 0.58, 0, cOpt),
+        dil3Hem
+      );
+      const capelet = makeClayPart(new THREE.CylinderGeometry(0.185, 0.36, 0.22, 9), pal.cape, 0, 1.44, -0.015, cOpt);
+      capelet.scale.set(1.06, 1.0, 0.80);
+      const capeStripe = makeClayPart(new THREE.CylinderGeometry(0.34, 0.368, 0.042, 9), pal.trim, 0, 1.35, -0.015, { ...cOpt, castShadow: false });
+      capeStripe.scale.set(1.06, 1.0, 0.80);
+      const belt = makeClayPart(new THREE.TorusGeometry(0.228, 0.028, 6, 12), pal.belt, 0, 0.99, 0, cOpt);
+      belt.rotation.x = Math.PI * 0.5;
+      belt.scale.set(1.12, 0.84, 1.0);
+      const knot = makeClayPart(new THREE.DodecahedronGeometry(0.046, 0), pal.trim, 0.08, 0.98, 0.202, { ...cOpt, castShadow: false });
+      upperNodes.push(capelet, capeStripe, belt, knot);
+    }
+
+    upperNodes.push(lArm, rArm, head);
+    gRoot.add(lLeg, rLeg, lowerGrp);
+    wrapUpperBodyWithTorsoPivot(gRoot, upperNodes);
+    gRoot.userData = collectCharacterJointRig(gRoot, {
+      walkPhase: idx * 0.9,
+      isNoahFamily: true,
+      familyId: memberId
+    });
+    gRoot.scale.setScalar(pal.scale || 1.0);
+    return gRoot;
   }
 
   // -----------------------------------------------------------------------
@@ -1056,6 +1858,205 @@ window.noahHiddenCutsceneActive = false;
 
   let streamRipples = [];
   let streamBoats = [];
+  let noahWaterDroplets = [];
+  let noahWaterRipples = [];
+  let noahWadeState = { inWater: false, stepTimer: 0, idleRippleTimer: 0, lastX: 0, lastZ: 0, initialized: false };
+
+  function playNoahWaterSfx(kind) {
+    const ctx = (typeof getAudioCtx === 'function') ? getAudioCtx() : null;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    try {
+      if (kind === 'water_splash' || kind === 'water_step') {
+        const isBig = (kind === 'water_splash');
+        const dur = isBig ? 0.28 : 0.13;
+        const bufSize = Math.max(64, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          const u = i / bufSize;
+          data[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI) * Math.pow(1 - u, 0.7);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(isBig ? 950 : 1150, now);
+        flt.frequency.exponentialRampToValueAtTime(isBig ? 420 : 620, now + dur);
+        flt.Q.value = isBig ? 0.9 : 1.4;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(isBig ? 0.16 : 0.055, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+        src.start(now); src.stop(now + dur + 0.02);
+        if (isBig) {
+          const bub = ctx.createOscillator();
+          const bg = ctx.createGain();
+          bub.type = 'sine';
+          bub.frequency.setValueAtTime(260, now + 0.02);
+          bub.frequency.exponentialRampToValueAtTime(620, now + 0.16);
+          bg.gain.setValueAtTime(0.001, now + 0.02);
+          bg.gain.linearRampToValueAtTime(0.055, now + 0.045);
+          bg.gain.exponentialRampToValueAtTime(0.0005, now + 0.18);
+          bub.connect(bg); bg.connect(ctx.destination);
+          bub.start(now + 0.02); bub.stop(now + 0.20);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function clearNoahWaterSplashEffects() {
+    for (let i = 0; i < noahWaterDroplets.length; i++) {
+      const d = noahWaterDroplets[i];
+      if (d && d.mesh) {
+        if (d.mesh.parent) d.mesh.parent.remove(d.mesh);
+        if (d.mesh.geometry) d.mesh.geometry.dispose();
+        if (d.mesh.material) d.mesh.material.dispose();
+      }
+    }
+    for (let i = 0; i < noahWaterRipples.length; i++) {
+      const r = noahWaterRipples[i];
+      if (r && r.mesh) {
+        if (r.mesh.parent) r.mesh.parent.remove(r.mesh);
+        if (r.mesh.geometry) r.mesh.geometry.dispose();
+      }
+      if (r && r.mat) r.mat.dispose();
+    }
+    noahWaterDroplets = [];
+    noahWaterRipples = [];
+    noahWadeState = { inWater: false, stepTimer: 0, idleRippleTimer: 0, lastX: 0, lastZ: 0, initialized: false };
+  }
+
+  function spawnNoahWaterSplash(wx, wz, waterY, intensity = 1.0) {
+    if (typeof worldGroup === 'undefined' || !worldGroup) return;
+    const dropCount = Math.max(4, Math.round(5 + 9 * intensity));
+    for (let i = 0; i < dropCount; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.7 + Math.random() * 1.8) * intensity;
+      const dMesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.065 + Math.random() * 0.055, 0),
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xe0f2fe : 0xbae6fd, transparent: true, opacity: 0.90 })
+      );
+      dMesh.position.set(wx + Math.cos(ang) * 0.14, waterY + 0.08, wz + Math.sin(ang) * 0.14);
+      dMesh.userData._noWallFade = true;
+      worldGroup.add(dMesh);
+      noahWaterDroplets.push({
+        mesh: dMesh,
+        vx: Math.cos(ang) * spd,
+        vy: (1.7 + Math.random() * 2.2) * intensity,
+        vz: Math.sin(ang) * spd,
+        life: 0.55 + Math.random() * 0.35,
+        waterY
+      });
+    }
+    const ringCount = intensity > 0.9 ? 2 : 1;
+    for (let r = 0; r < ringCount; r++) {
+      const rMat = new THREE.MeshBasicMaterial({
+        color: 0xe0f2fe, transparent: true, opacity: 0.76 - r * 0.16,
+        side: THREE.DoubleSide, depthWrite: false
+      });
+      const rMesh = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.31, 18), rMat);
+      rMesh.rotation.x = -Math.PI * 0.5;
+      rMesh.position.set(wx, waterY + 0.05, wz);
+      rMesh.userData._noWallFade = true;
+      worldGroup.add(rMesh);
+      noahWaterRipples.push({ mesh: rMesh, mat: rMat, age: -r * 0.14, maxAge: 0.78, maxScale: 3.0 + intensity * 2.4 });
+    }
+  }
+
+  function getNoahPlayerWaterSurfaceY(px, py, pz) {
+    let activeY = null;
+    if (px >= -122 && px <= 102) {
+      const streamDist = Math.abs(pz - getStreamCenterZ(px));
+      const hw = (px < -54) ? (4.55 + smoothstep(-120, -54, px) * 0.25) : 4.80;
+      if (streamDist < hw) {
+        const streamY = getStreamSurfaceY(px);
+        const groundH = getNoahHiddenGroundHeight(px, pz);
+        // 3 wooden footbridges have lowest platform topY = 0.34 vs streamY = -0.14 (+0.48m),
+        // so py <= streamY + 0.14 strictly excludes bridge walking & high jumps.
+        if (groundH <= streamY + 0.04 && py <= streamY + 0.14) {
+          activeY = streamY;
+        }
+      }
+    }
+    if (hiddenFloodWaterMesh && hiddenFloodWaterMesh.visible && hs && hs.playerChoice !== 'board') {
+      const floodY = (typeof hs.floodWaterY === 'number') ? hs.floodWaterY : -0.55;
+      if (py <= floodY + 0.08) {
+        activeY = (activeY === null) ? floodY : Math.max(activeY, floodY);
+      }
+    }
+    return activeY;
+  }
+
+  function updateNoahWaterInteraction(dt) {
+    for (let i = noahWaterDroplets.length - 1; i >= 0; i--) {
+      const d = noahWaterDroplets[i];
+      d.life -= dt;
+      d.vy -= 9.2 * dt;
+      d.mesh.position.x += d.vx * dt;
+      d.mesh.position.y += d.vy * dt;
+      d.mesh.position.z += d.vz * dt;
+      d.mesh.rotation.y += dt * 5;
+      if (d.life <= 0 || d.mesh.position.y < d.waterY - 0.08) {
+        if (d.mesh.parent) d.mesh.parent.remove(d.mesh);
+        if (d.mesh.geometry) d.mesh.geometry.dispose();
+        if (d.mesh.material) d.mesh.material.dispose();
+        noahWaterDroplets.splice(i, 1);
+      }
+    }
+    for (let i = noahWaterRipples.length - 1; i >= 0; i--) {
+      const r = noahWaterRipples[i];
+      r.age += dt;
+      if (r.age < 0) { r.mesh.visible = false; continue; }
+      r.mesh.visible = true;
+      const t = r.age / r.maxAge;
+      if (t >= 1) {
+        if (r.mesh.parent) r.mesh.parent.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        r.mat.dispose();
+        noahWaterRipples.splice(i, 1);
+      } else {
+        const sc = 0.7 + t * r.maxScale;
+        r.mesh.scale.set(sc, sc, 1);
+        r.mat.opacity = 0.72 * (1 - t);
+      }
+    }
+    if (typeof playerPos === 'undefined' || !playerPos) return;
+    if (!noahWadeState.initialized) {
+      noahWadeState.initialized = true;
+      noahWadeState.lastX = playerPos.x;
+      noahWadeState.lastZ = playerPos.z;
+    }
+    const skipDetect = Boolean(window.noahHiddenCutsceneActive || (typeof playerGroup !== 'undefined' && playerGroup && !playerGroup.visible));
+    const waterY = skipDetect ? null : getNoahPlayerWaterSurfaceY(playerPos.x, playerPos.y, playerPos.z);
+    if (waterY !== null) {
+      const moveDist = Math.hypot(playerPos.x - noahWadeState.lastX, playerPos.z - noahWadeState.lastZ);
+      if (!noahWadeState.inWater) {
+        noahWadeState.inWater = true;
+        noahWadeState.stepTimer = 0.14;
+        noahWadeState.idleRippleTimer = 0.7;
+        spawnNoahWaterSplash(playerPos.x, playerPos.z, waterY, 1.15);
+        playNoahWaterSfx('water_splash');
+      } else if (moveDist > 0.04) {
+        noahWadeState.stepTimer -= dt;
+        if (noahWadeState.stepTimer <= 0) {
+          noahWadeState.stepTimer = 0.18;
+          spawnNoahWaterSplash(playerPos.x, playerPos.z, waterY, 0.65);
+          playNoahWaterSfx('water_step');
+        }
+      } else {
+        noahWadeState.idleRippleTimer -= dt;
+        if (noahWadeState.idleRippleTimer <= 0) {
+          noahWadeState.idleRippleTimer = 0.90;
+          spawnNoahWaterSplash(playerPos.x, playerPos.z, waterY, 0.25);
+        }
+      }
+    } else {
+      noahWadeState.inWater = false;
+    }
+    noahWadeState.lastX = playerPos.x;
+    noahWadeState.lastZ = playerPos.z;
+  }
 
   function addReedBoatMesh(parent, x, y, z, rotY = 0, scale = 1.0) {
     const boat = new THREE.Group();
@@ -1941,6 +2942,11 @@ window.noahHiddenCutsceneActive = false;
   // -----------------------------------------------------------------------
   let arkBuildStages = [];
   let arkScaffoldGroup = null;
+  let arkScaffoldMidGroup = null;
+  let arkScaffoldTopGroup = null;
+  let arkAllScaffoldLadders = [];
+  let arkPhysicsRefs = null;
+  let arkUnlockedTierMask = { mid: false, top: false };
   let arkDeckRailingClosureGroup = null;
   let arkDeckPreStage3Gate = null;
   let arkLadderLabels = [];
@@ -2129,32 +3135,34 @@ window.noahHiddenCutsceneActive = false;
       }
       parentGrp.add(lGrp);
 
-      if (typeof window !== 'undefined') {
-        if (!Array.isArray(window.miracleClimbableLadders)) window.miracleClimbableLadders = [];
-        window.miracleClimbableLadders.push({
-          id: opts.id,
-          kind: 'ark_scaffold',
-          _arkScaffold: true,
-          tier: opts.tier || 'mid',
-          x: cx + wallLx + nx * 0.36,
-          z: cz + wallLz + nz * 0.36,
-          wallX: cx + wallLx,
-          wallZ: cz + wallLz,
-          normalX: nx,
-          normalZ: nz,
-          facingYaw: Math.atan2(-nx, -nz),
-          bottomY: baseY + localBottomY,
-          topY: baseY + localTopY,
-          dismountX: cx + wallLx - nx * 0.82,
-          dismountZ: cz + wallLz - nz * 0.82,
-          bottomExitX: cx + wallLx + nx * 0.74,
-          bottomExitZ: cz + wallLz + nz * 0.74,
-          halfWidth: opts.halfWidth || 0.78
-        });
-      }
+      arkAllScaffoldLadders.push({
+        id: opts.id,
+        kind: 'ark_scaffold',
+        _arkScaffold: true,
+        tier: opts.tier || 'mid',
+        x: cx + wallLx + nx * 0.36,
+        z: cz + wallLz + nz * 0.36,
+        wallX: cx + wallLx,
+        wallZ: cz + wallLz,
+        normalX: nx,
+        normalZ: nz,
+        facingYaw: Math.atan2(-nx, -nz),
+        bottomY: baseY + localBottomY,
+        topY: baseY + localTopY,
+        dismountX: cx + wallLx - nx * 0.82,
+        dismountZ: cz + wallLz - nz * 0.82,
+        bottomExitX: cx + wallLx + nx * 0.74,
+        bottomExitZ: cz + wallLz + nz * 0.74,
+        halfWidth: opts.halfWidth || 0.78
+      });
     };
 
     arkScaffoldGroup = new THREE.Group();
+    arkScaffoldMidGroup = new THREE.Group();
+    arkScaffoldTopGroup = new THREE.Group();
+    arkAllScaffoldLadders = [];
+    arkUnlockedTierMask = { mid: false, top: false };
+    arkScaffoldGroup.add(arkScaffoldMidGroup, arkScaffoldTopGroup);
     arkLadderLabels = [];
     const scaffoldSpecs = [
       { id: 'ark_scaf_l1', minX: -8.95, maxX: -4.6, topH: 3.10, ladX: -6.7,  minZ: 5.22, tier: 'mid' },
@@ -2166,11 +3174,12 @@ window.noahHiddenCutsceneActive = false;
       const spanW = sc.maxX - sc.minX;
       const midX = (sc.minX + sc.maxX) * 0.5;
       const isTopTier = sc.topH > 4.0;
+      const tierGrp = isTopTier ? arkScaffoldTopGroup : arkScaffoldMidGroup;
       const postH = isTopTier ? sc.topH : (sc.topH + 0.35);
       const innerPz = isTopTier ? 5.18 : 5.35;
       [sc.minX + 0.22, sc.maxX - 0.22].forEach(px => {
         [innerPz, 6.88].forEach(pz => {
-          const post = addCylinder(arkScaffoldGroup, 0.12, 0.14, postH, 6, scaffoldCol, px, postH * 0.5, pz, 0, 0, 0, { nonCached: true });
+          const post = addCylinder(tierGrp, 0.12, 0.14, postH, 6, scaffoldCol, px, postH * 0.5, pz, 0, 0, 0, { nonCached: true });
           post.userData._noWallFade = true;
         });
       });
@@ -2178,13 +3187,13 @@ window.noahHiddenCutsceneActive = false;
       const deckMidZ = isTopTier ? 6.00 : 6.12;
       const deckMesh = makeClayPart(new THREE.BoxGeometry(spanW + 0.16, 0.22, deckDepth), gopherWood, midX, sc.topH - 0.11, deckMidZ, { nonCached: true });
       deckMesh.userData._noWallFade = true;
-      arkScaffoldGroup.add(deckMesh);
+      tierGrp.add(deckMesh);
       if (isTopTier) {
         const midBrace = makeClayPart(new THREE.BoxGeometry(spanW, 0.16, 1.65), scaffoldCol, midX, 3.10, 6.12, { nonCached: true, castShadow: false });
         midBrace.userData._noWallFade = true;
-        arkScaffoldGroup.add(midBrace);
+        tierGrp.add(midBrace);
       }
-      addNoahHiddenArkLadder(arkScaffoldGroup, {
+      addNoahHiddenArkLadder(tierGrp, {
         id: sc.id + '_lad',
         localX: sc.ladX,
         localZ: 7.00,
@@ -2207,8 +3216,8 @@ window.noahHiddenCutsceneActive = false;
         label: createWorldLabelEl(ladLblTxt, ladLblCls)
       });
     });
-    // 2층 비계(3.10m)에서 방주 맨 위 비계(6.45m)로 바로 이어지는 좌·우 연결 사다리 2기
-    addNoahHiddenArkLadder(arkScaffoldGroup, {
+    // 2층 비계(3.10m)에서 방주 맨 위 비계(6.45m)로 바로 이어지는 좌·우 연결 사다리 2기 (마지막 단계 4/6부터 해금)
+    addNoahHiddenArkLadder(arkScaffoldTopGroup, {
       id: 'ark_scaf_l12_lad',
       localX: -9.04,
       localZ: 6.12,
@@ -2219,7 +3228,7 @@ window.noahHiddenCutsceneActive = false;
       halfWidth: 0.78,
       tier: 'top_conn'
     });
-    addNoahHiddenArkLadder(arkScaffoldGroup, {
+    addNoahHiddenArkLadder(arkScaffoldTopGroup, {
       id: 'ark_scaf_r12_lad',
       localX: 9.04,
       localZ: 6.12,
@@ -2411,6 +3420,9 @@ window.noahHiddenCutsceneActive = false;
     const cabinBand = makeClayPart(new THREE.BoxGeometry(21.45, 0.28, 5.92), pitchCol, 0, 6.62, -1.75, { nonCached: true });
     const cabinDoor = makeClayPart(new THREE.BoxGeometry(1.75, 1.88, 0.24), gopherDark, 0, 7.42, 1.14, { nonCached: true });
     stage4.add(cabinWall, cabinBand, cabinDoor);
+    // 2층 선실 앞 모서리 ↔ 측면 난간 사이를 잇는 황금 보조 난간 (선실 뒤/옆 빈 공간 침입 원천 차단)
+    addDeckRailSpan(-12.85, 1.15, -10.60, 1.15, 1, stage4);
+    addDeckRailSpan(10.60, 1.15, 12.85, 1.15, 1, stage4);
 
     // 2층 선실 수직 목조 기둥 + 상단 채광 띠("한 규빗 창") + 8개 창살 창문(앞 4 · 뒤 4)
     [-10.6, -5.8, -1.8, 1.8, 5.8, 10.6].forEach(cxPos => {
@@ -2533,62 +3545,169 @@ window.noahHiddenCutsceneActive = false;
     registerWallGroup(arkGrp);
 
     arkBuildStages = [stage0, stage1, stage2, stage3, stage4, stage5, stage6];
-    updateArkBuildVisuals(0, true);
 
     // 문 닫힌 뒤 진입 차단용 동적 콜라이더 (열려 있는 동안은 맵 밖 무효 영역)
     arkDoorClosedCollider = { minX: 9999, maxX: 9998, minZ: 9999, maxZ: 9998 };
     if (typeof colliders !== 'undefined') colliders.push(arkDoorClosedCollider);
 
-    // 높이 인식 분할 플랫폼 (1층 갑판 보행 + 경사로를 통해 입구 안쪽 깊은 홀까지 직접 걸어 입장 가능!)
+    // 단계 연동 동적 방주 물리 (보이는 구조물과 보행 가능 바닥 1:1 동기화 · 미완성 허공 보행 원천 차단)
+    arkPhysicsRefs = {
+      baseY,
+      cx,
+      cz,
+      // 영구 비보행 선체/후면 선실/선수·선미 테이퍼 차단벽 (점프 최고점 9.2m보다 훨씬 높은 18.0m)
+      rearHullL:        { minX: cx - 13.45, maxX: cx - 2.40, minZ: cz - 5.25, maxZ: cz + 1.22, topY: baseY + 18.0, wallOnly: true },
+      rearHullR:        { minX: cx + 2.40,  maxX: cx + 13.45, minZ: cz - 5.25, maxZ: cz + 1.22, topY: baseY + 18.0, wallOnly: true },
+      rearCenterWall:   { minX: cx - 2.55,  maxX: cx + 2.55, minZ: cz - 5.25, maxZ: cz - 3.25, topY: baseY + 18.0, wallOnly: true },
+      bowInnerL:        { minX: cx - 14.30, maxX: cx - 12.75, minZ: cz - 4.40, maxZ: cz + 5.15, topY: baseY + 18.0, wallOnly: true },
+      bowTipL:          { minX: cx - 16.00, maxX: cx - 14.20, minZ: cz - 2.40, maxZ: cz + 2.40, topY: baseY + 18.0, wallOnly: true },
+      sternInnerR:      { minX: cx + 12.75, maxX: cx + 14.30, minZ: cz - 4.40, maxZ: cz + 5.15, topY: baseY + 18.0, wallOnly: true },
+      sternTipR:        { minX: cx + 14.20, maxX: cx + 16.00, minZ: cz - 2.40, maxZ: cz + 2.40, topY: baseY + 18.0, wallOnly: true },
+      // 후면 중앙 입구 홀 상부 (stage3 이전 차단, 이후 아래층 통과 + 상부 천장 충돌)
+      rearCenterClosed:   { minX: cx - 2.55, maxX: cx + 2.55, minZ: cz - 3.35, maxZ: cz + 1.22, topY: baseY + 18.0, wallOnly: true },
+      rearCenterHallCeil: { minX: cx - 2.55, maxX: cx + 2.55, minZ: cz - 3.35, maxZ: cz + 1.22, topY: -999, passUnderY: baseY + 5.1, ceilingBottomY: baseY + 5.55 },
+      // 전면 미완성 선체 차단벽 (stage4 이전 좌/우 · stage3 이전 중앙 입구 차단)
+      frontHullSolidL:      { minX: cx - 12.75, maxX: cx - 2.40, minZ: cz + 1.22, maxZ: cz + 5.16, topY: baseY + 18.0, wallOnly: true },
+      frontHullSolidR:      { minX: cx + 2.40,  maxX: cx + 12.75, minZ: cz + 1.22, maxZ: cz + 5.16, topY: baseY + 18.0, wallOnly: true },
+      frontCenterClosed:    { minX: cx - 2.55,  maxX: cx + 2.55, minZ: cz + 1.22, maxZ: cz + 5.16, topY: baseY + 18.0, wallOnly: true },
+      frontCenterStage3Ceil:{ minX: cx - 2.55,  maxX: cx + 2.55, minZ: cz + 1.22, maxZ: cz + 5.16, topY: -999, passUnderY: baseY + 5.1, ceilingBottomY: baseY + 5.55 },
+      // 실제 보이는 1층 전면 전망 갑판만 보행 허용 (stage4 이상)
+      frontDeckL:            { minX: cx - 12.75, maxX: cx - 2.40, minZ: cz + 1.22, maxZ: cz + 5.12, topY: -999 },
+      frontDeckR:            { minX: cx + 2.40,  maxX: cx + 12.75, minZ: cz + 1.22, maxZ: cz + 5.12, topY: -999 },
+      frontDeckCenterBridge: { minX: cx - 2.55,  maxX: cx + 2.55, minZ: cz + 1.22, maxZ: cz + 5.12, topY: -999, passUnderY: baseY + 5.1, ceilingBottomY: baseY + 5.55 },
+      // 1층 전면 난간 차단벽 (아래층 통행 허용, 갑판 위에서만 월담 차단 · 비계 철거 시 양쪽 통로 폐쇄)
+      railOuterL: { minX: cx - 12.85, maxX: cx - 11.95, minZ: cz + 4.94, maxZ: cz + 5.14, topY: -999, wallOnly: true, passUnderY: baseY + 5.1 },
+      railCenter: { minX: cx - 9.55,  maxX: cx + 9.55,  minZ: cz + 4.94, maxZ: cz + 5.14, topY: -999, wallOnly: true, passUnderY: baseY + 5.1 },
+      railOuterR: { minX: cx + 11.95, maxX: cx + 12.85, minZ: cz + 4.94, maxZ: cz + 5.14, topY: -999, wallOnly: true, passUnderY: baseY + 5.1 },
+      railGapL:   { minX: cx - 11.95, maxX: cx - 9.55,  minZ: cz + 4.94, maxZ: cz + 5.14, topY: -999, wallOnly: true, passUnderY: baseY + 5.1 },
+      railGapR:   { minX: cx + 9.55,  maxX: cx + 11.95, minZ: cz + 4.94, maxZ: cz + 5.14, topY: -999, wallOnly: true, passUnderY: baseY + 5.1 },
+      // 단계형 경사로 & 입구 내부 홀 바닥 (stage3 이상에서만 활성)
+      ramp1:     { minX: cx - 2.35, maxX: cx + 2.35, minZ: cz + 8.8, maxZ: cz + 11.2, topY: -999 },
+      ramp2:     { minX: cx - 2.35, maxX: cx + 2.35, minZ: cz + 6.8, maxZ: cz + 8.8,  topY: -999 },
+      hallFloor: { minX: cx - 2.40, maxX: cx + 2.40, minZ: cz - 3.2, maxZ: cz + 6.8,  topY: -999 },
+      // 단계별 해금 공사 비계 발판 4기
+      scafMidL: { minX: cx - 8.95,  maxX: cx - 4.60, minZ: cz + 5.22, maxZ: cz + 7.05, topY: -999, _arkScaffold: true },
+      scafMidR: { minX: cx + 4.60,  maxX: cx + 8.95, minZ: cz + 5.22, maxZ: cz + 7.05, topY: -999, _arkScaffold: true },
+      scafTopL: { minX: cx - 12.60, maxX: cx - 9.00, minZ: cz + 5.00, maxZ: cz + 7.05, topY: -999, _arkScaffold: true },
+      scafTopR: { minX: cx + 9.00,  maxX: cx + 12.60, minZ: cz + 5.00, maxZ: cz + 7.05, topY: -999, _arkScaffold: true }
+    };
+    arkDeckPreStage3Gate = null;
     if (typeof platforms !== 'undefined') {
-      // 1층 좌·우·후면 갑판
-      platforms.push({ minX: cx - 13.6, maxX: cx - 2.35, minZ: cz - 5.2, maxZ: cz + 5.2, topY: baseY + 6.45 });
-      platforms.push({ minX: cx + 2.35, maxX: cx + 13.6, minZ: cz - 5.2, maxZ: cz + 5.2, topY: baseY + 6.45 });
-      platforms.push({ minX: cx - 2.50, maxX: cx + 2.50, minZ: cz - 5.2, maxZ: cz - 3.2, topY: baseY + 6.45 });
-      // 입구 복도 상부 갑판 브리지 (아래층 y < baseY+5.1일 때는 통과 가능해 방주 안쪽으로 진입!)
-      platforms.push({ minX: cx - 2.55, maxX: cx + 2.55, minZ: cz - 3.4, maxZ: cz + 5.2, topY: baseY + 6.45, passUnderY: baseY + 5.1, ceilingBottomY: baseY + 5.55 });
-      // 테이퍼드 선수/선미 갑판 연장부
-      platforms.push({ minX: cx - 15.6, maxX: cx - 13.4, minZ: cz - 3.6, maxZ: cz + 3.6, topY: baseY + 6.45 });
-      platforms.push({ minX: cx + 13.4, maxX: cx + 15.6, minZ: cz - 3.6, maxZ: cz + 3.6, topY: baseY + 6.45 });
-      // 2층 선실(후면 배치) — 1층 갑판 위에서 선실 내부·지붕 침범 차단
-      platforms.push({ minX: cx - 11.2, maxX: cx + 11.2, minZ: cz - 5.1, maxZ: cz + 1.22, topY: baseY + 11.2 });
-      // 단계형 경사로 & 입구 내부 홀 바닥 (직접 걸어서 방주 안쪽 깊은 홀까지 입장 가능)
-      platforms.push({ minX: cx - 2.35, maxX: cx + 2.35, minZ: cz + 8.8, maxZ: cz + 11.2, topY: baseY + 0.38 });
-      platforms.push({ minX: cx - 2.35, maxX: cx + 2.35, minZ: cz + 6.8, maxZ: cz + 8.8, topY: baseY + 0.72 });
-      platforms.push({ minX: cx - 2.40, maxX: cx + 2.40, minZ: cz - 3.2, maxZ: cz + 6.8, topY: baseY + 1.05 });
-      // 공사 비계 보행 발판 4기 + 갑판 완공 전 진입 안전턱 (완공 후 노아 보고 시 안전 철거)
-      platforms.push({ minX: cx - 8.95, maxX: cx - 4.6,  minZ: cz + 5.22, maxZ: cz + 7.05, topY: baseY + 3.10, _arkScaffold: true });
-      platforms.push({ minX: cx - 12.6, maxX: cx - 9.0,  minZ: cz + 5.00, maxZ: cz + 7.05, topY: baseY + 6.45, _arkScaffold: true });
-      platforms.push({ minX: cx + 4.6,  maxX: cx + 8.95, minZ: cz + 5.22, maxZ: cz + 7.05, topY: baseY + 3.10, _arkScaffold: true });
-      platforms.push({ minX: cx + 9.0,  maxX: cx + 12.6, minZ: cz + 5.00, maxZ: cz + 7.05, topY: baseY + 6.45, _arkScaffold: true });
-      arkDeckPreStage3Gate = { minX: cx - 12.8, maxX: cx + 12.8, minZ: cz + 4.92, maxZ: cz + 5.22, topY: baseY + 8.6, wallOnly: true, _arkScaffold: true };
-      platforms.push(arkDeckPreStage3Gate);
+      Object.keys(arkPhysicsRefs).forEach(k => {
+        const entry = arkPhysicsRefs[k];
+        if (entry && typeof entry === 'object' && 'minX' in entry) {
+          platforms.push(entry);
+        }
+      });
     }
+    updateArkBuildVisuals(0, true);
     return arkGrp;
   }
 
-  function dismantleArkScaffolding() {
-    if (hs) hs.scaffoldDismantled = true;
-    if (arkScaffoldGroup) {
-      arkScaffoldGroup.visible = false;
+  function syncArkBuildPhysics(deliveredCount, pushOutNewScaffolds = false) {
+    const r = arkPhysicsRefs;
+    const dismantled = Boolean(hs && hs.scaffoldDismantled);
+    const midActive = (!dismantled && deliveredCount >= 2);
+    const topActive = (!dismantled && deliveredCount >= 4);
+    const hasRamp = (deliveredCount >= 3);
+    const hasDeck = (deliveredCount >= 4);
+    const wasMid = Boolean(arkUnlockedTierMask && arkUnlockedTierMask.mid);
+    const wasTop = Boolean(arkUnlockedTierMask && arkUnlockedTierMask.top);
+    arkUnlockedTierMask = { mid: midActive, top: topActive };
+
+    if (arkScaffoldGroup) arkScaffoldGroup.visible = !dismantled;
+    if (arkScaffoldMidGroup) arkScaffoldMidGroup.visible = midActive;
+    if (arkScaffoldTopGroup) arkScaffoldTopGroup.visible = topActive;
+    if (arkDeckRailingClosureGroup) arkDeckRailingClosureGroup.visible = dismantled;
+
+    if (r) {
+      const bY = r.baseY;
+      const wallTop = bY + 18.0;
+      r.rearHullL.topY = wallTop;
+      r.rearHullR.topY = wallTop;
+      r.rearCenterWall.topY = wallTop;
+      r.bowInnerL.topY = wallTop;
+      r.bowTipL.topY = wallTop;
+      r.sternInnerR.topY = wallTop;
+      r.sternTipR.topY = wallTop;
+
+      r.rearCenterClosed.topY = hasRamp ? -999 : wallTop;
+      r.rearCenterHallCeil.topY = hasRamp ? wallTop : -999;
+
+      r.frontHullSolidL.topY = hasDeck ? -999 : wallTop;
+      r.frontHullSolidR.topY = hasDeck ? -999 : wallTop;
+      r.frontCenterClosed.topY = hasRamp ? -999 : wallTop;
+      r.frontCenterStage3Ceil.topY = (deliveredCount === 3) ? wallTop : -999;
+
+      r.frontDeckL.topY = hasDeck ? (bY + 6.45) : -999;
+      r.frontDeckR.topY = hasDeck ? (bY + 6.45) : -999;
+      r.frontDeckCenterBridge.topY = hasDeck ? (bY + 6.45) : -999;
+
+      r.railOuterL.topY = hasDeck ? wallTop : -999;
+      r.railCenter.topY = hasDeck ? wallTop : -999;
+      r.railOuterR.topY = hasDeck ? wallTop : -999;
+      r.railGapL.topY = dismantled ? wallTop : -999;
+      r.railGapR.topY = dismantled ? wallTop : -999;
+
+      r.ramp1.topY = hasRamp ? (bY + 0.38) : -999;
+      r.ramp2.topY = hasRamp ? (bY + 0.72) : -999;
+      r.hallFloor.topY = hasRamp ? (bY + 1.05) : -999;
+
+      if (r.scafMidL) r.scafMidL.topY = midActive ? (bY + 3.10) : -999;
+      if (r.scafMidR) r.scafMidR.topY = midActive ? (bY + 3.10) : -999;
+      if (r.scafTopL) r.scafTopL.topY = topActive ? (bY + 6.45) : -999;
+      if (r.scafTopR) r.scafTopR.topY = topActive ? (bY + 6.45) : -999;
     }
-    if (arkDeckRailingClosureGroup) {
-      arkDeckRailingClosureGroup.visible = true;
-    }
-    arkDeckPreStage3Gate = null;
-    arkLadderLabels.forEach(ll => {
-      if (ll && ll.label) ll.label.style.opacity = '0';
-    });
-    if (typeof window !== 'undefined' && Array.isArray(window.miracleClimbableLadders)) {
+
+    if (typeof window !== 'undefined') {
+      if (!Array.isArray(window.miracleClimbableLadders)) window.miracleClimbableLadders = [];
       for (let i = window.miracleClimbableLadders.length - 1; i >= 0; i--) {
         if (window.miracleClimbableLadders[i] && window.miracleClimbableLadders[i]._arkScaffold) {
           window.miracleClimbableLadders.splice(i, 1);
         }
       }
+      arkAllScaffoldLadders.forEach(lad => {
+        if (!lad) return;
+        const allow = (lad.tier === 'mid' && midActive) || ((lad.tier === 'top' || lad.tier === 'top_conn') && topActive);
+        if (allow) window.miracleClimbableLadders.push(lad);
+      });
+      if (window.__ep4LadderState && window.__ep4LadderState.ladder && window.__ep4LadderState.ladder._arkScaffold) {
+        if (!window.miracleClimbableLadders.includes(window.__ep4LadderState.ladder)) {
+          window.__ep4LadderState = null;
+        }
+      }
     }
-    if (typeof window !== 'undefined' && window.__ep4LadderState && window.__ep4LadderState.ladder && window.__ep4LadderState.ladder._arkScaffold) {
-      window.__ep4LadderState = null;
+
+    if (pushOutNewScaffolds && r && typeof playerPos !== 'undefined' && playerPos && playerPos.y < r.baseY + 2.0) {
+      const checkBoxes = [];
+      if (!wasMid && midActive) {
+        checkBoxes.push(r.scafMidL, r.scafMidR);
+      }
+      if (!wasTop && topActive) {
+        checkBoxes.push(r.scafTopL, r.scafTopR);
+      }
+      for (let i = 0; i < checkBoxes.length; i++) {
+        const b = checkBoxes[i];
+        if (!b) continue;
+        if (playerPos.x >= b.minX - 0.35 && playerPos.x <= b.maxX + 0.35 && playerPos.z >= b.minZ - 0.30 && playerPos.z <= b.maxZ + 0.25) {
+          playerPos.z = r.cz + 7.45;
+          playerPos.y = getNoahHiddenGroundHeight(playerPos.x, playerPos.z);
+          if (typeof playerGroup !== 'undefined' && playerGroup) {
+            playerGroup.position.copy(playerPos);
+          }
+          break;
+        }
+      }
     }
+  }
+
+  function dismantleArkScaffolding() {
+    if (hs) hs.scaffoldDismantled = true;
+    syncArkBuildPhysics(6, false);
+    arkDeckPreStage3Gate = null;
+    arkLadderLabels.forEach(ll => {
+      if (ll && ll.label) ll.label.style.opacity = '0';
+    });
     if (typeof platforms !== 'undefined' && Array.isArray(platforms)) {
       for (let i = platforms.length - 1; i >= 0; i--) {
         if (platforms[i] && platforms[i]._arkScaffold) {
@@ -2609,18 +3728,7 @@ window.noahHiddenCutsceneActive = false;
     for (let i = 1; i < arkBuildStages.length; i++) {
       arkBuildStages[i].visible = (deliveredCount >= i);
     }
-    if (arkDeckPreStage3Gate) {
-      const arkBaseY = getNoahHiddenGroundHeight(ARK_CENTER.x, ARK_CENTER.z);
-      arkDeckPreStage3Gate.topY = (deliveredCount >= 3 || (hs && hs.scaffoldDismantled))
-        ? -999
-        : (arkBaseY + 8.6);
-    }
-    if (arkDeckRailingClosureGroup) {
-      arkDeckRailingClosureGroup.visible = Boolean(hs && hs.scaffoldDismantled);
-    }
-    if (arkScaffoldGroup) {
-      arkScaffoldGroup.visible = !(hs && hs.scaffoldDismantled);
-    }
+    syncArkBuildPhysics(deliveredCount, !silent);
     if (!silent) {
       playSfx('rescue');
       const bx = fxPos ? fxPos.x : ARK_CENTER.x;
@@ -3490,6 +4598,11 @@ window.noahHiddenCutsceneActive = false;
     noahFollowRingMesh = null;
     noahFollowRingMat = null;
     arkScaffoldGroup = null;
+    arkScaffoldMidGroup = null;
+    arkScaffoldTopGroup = null;
+    arkAllScaffoldLadders = [];
+    arkPhysicsRefs = null;
+    arkUnlockedTierMask = { mid: false, top: false };
     arkDeckRailingClosureGroup = null;
     arkDeckPreStage3Gate = null;
     arkLadderLabels = [];
@@ -3504,6 +4617,7 @@ window.noahHiddenCutsceneActive = false;
     hiddenStreamWaterMesh = null;
     streamRipples = [];
     streamBoats = [];
+    clearNoahWaterSplashEffects();
     refreshPlayerCarryProp(null);
     hiddenBursts = [];
     forgeEmberMeshes = [];
@@ -3849,21 +4963,19 @@ window.noahHiddenCutsceneActive = false;
       return grp;
     }
 
-    // 노아의 가족 7명 (아내 + 셈·함·야벳 + 세 며느리) — 동물 이동로·경사로 입구와 최소 4m 이상 이격 배치 + 공동 건축 역할
+    // 노아의 가족 7명 (아내 + 셈·함·야벳 + 세 며느리) — 고대 노아 시대 장인 가족 전용 소프트 로우폴리 신규 모델
     const familySpecs = [
-      { id: 'wife', name: '노아의 아내', preset: 'female_0', role: 'brush', workPos: [-5.5, -24.5], buildPos: [-14.8, -35.2], buildLookAt: [-13.6, -35.2], readyPos: [-5.4, -26.4] },
-      { id: 'shem', name: '큰아들 셈', preset: 'peter', role: 'hammer', workPos: [-9.4, -28.2], buildPos: [-3.7, -31.9], buildLookAt: [-3.7, -33.2], readyPos: [-6.6, -25.0] },
-      { id: 'ham', name: '둘째 아들 함', preset: 'james', role: 'hammer', workPos: [9.4, -28.2], buildPos: [3.7, -31.9], buildLookAt: [3.7, -33.2], readyPos: [5.6, -29.2] },
-      { id: 'japheth', name: '막내아들 야벳', preset: 'john', role: 'saw', workPos: [15.8, -31.8], buildPos: [14.8, -35.2], buildLookAt: [13.6, -35.2], readyPos: [7.2, -28.8] },
-      { id: 'dil_1', name: '첫째 며느리', preset: 'female_1', role: 'hammer', workPos: [-5.8, -22.2], buildPos: [-13.8, -26.7], buildLookAt: [ARK_WORKBENCH.x, ARK_WORKBENCH.z], readyPos: [-7.4, -23.4] },
-      { id: 'dil_2', name: '둘째 며느리', preset: 'female_2', role: 'carry', workPos: [5.8, -22.2], carryA: [5.4, -26.0], carryB: [10.8, -27.8], readyPos: [8.6, -28.2] },
-      { id: 'dil_3', name: '셋째 며느리', preset: 'woman', role: 'carry', workPos: [-11.5, -23.5], carryA: [-11.0, -24.6], carryB: [-6.0, -27.6], readyPos: [-5.8, -22.4] }
+      { id: 'wife', name: '노아의 아내', role: 'brush', workPos: [-5.5, -24.5], buildPos: [-14.8, -35.2], buildLookAt: [-13.6, -35.2], readyPos: [-5.4, -26.4] },
+      { id: 'shem', name: '큰아들 셈', role: 'hammer', workPos: [-9.4, -28.2], buildPos: [-3.7, -31.9], buildLookAt: [-3.7, -33.2], readyPos: [-6.6, -25.0] },
+      { id: 'ham', name: '둘째 아들 함', role: 'hammer', workPos: [9.4, -28.2], buildPos: [3.7, -31.9], buildLookAt: [3.7, -33.2], readyPos: [5.6, -29.2] },
+      { id: 'japheth', name: '막내아들 야벳', role: 'saw', workPos: [15.8, -31.8], buildPos: [14.8, -35.2], buildLookAt: [13.6, -35.2], readyPos: [7.2, -28.8] },
+      { id: 'dil_1', name: '첫째 며느리', role: 'hammer', workPos: [-5.8, -22.2], buildPos: [-13.8, -26.7], buildLookAt: [ARK_WORKBENCH.x, ARK_WORKBENCH.z], readyPos: [-7.4, -23.4] },
+      { id: 'dil_2', name: '둘째 며느리', role: 'carry', workPos: [5.8, -22.2], carryA: [5.4, -26.0], carryB: [10.8, -27.8], readyPos: [8.6, -28.2] },
+      { id: 'dil_3', name: '셋째 며느리', role: 'carry', workPos: [-11.5, -23.5], carryA: [-11.0, -24.6], carryB: [-6.0, -27.6], readyPos: [-5.8, -22.4] }
     ];
     familySpecs.forEach((fm, idx) => {
       const fy = getNoahHiddenGroundHeight(fm.workPos[0], fm.workPos[1]);
-      const mesh = (typeof createLowPolyPersonMesh === 'function')
-        ? createLowPolyPersonMesh(fm.preset, idx + 1)
-        : new THREE.Group();
+      const mesh = createNoahFamilyMemberMesh(fm.id, idx + 1);
       mesh.position.set(fm.workPos[0], fy, fm.workPos[1]);
       mesh.rotation.set(0, Math.atan2(ARK_CENTER.x - fm.workPos[0], ARK_CENTER.z - fm.workPos[1]), 0);
       const toolMesh = createFamilyBuildToolMesh(fm.role);
@@ -5850,7 +6962,7 @@ window.noahHiddenCutsceneActive = false;
   function updateNoahHiddenStageFrame(dt, now) {
     if (!hs) return;
 
-    // 방주 1층 갑판 위 탐험 중 떨어짐 방지 안전 클램프
+    // 방주 1층 갑판 위 탐험 중 떨어짐 방지 안전 클램프 + 건설 중 미완성 공간·허공 진입 이중 차단 가드
     if (hs.phase === 'free_explore' && hs.playerChoice === 'board' && typeof playerPos !== 'undefined' && playerPos) {
       playerPos.x = Math.max(ARK_CENTER.x - 12.1, Math.min(ARK_CENTER.x + 12.1, playerPos.x));
       playerPos.z = Math.max(ARK_CENTER.z + 1.50, Math.min(ARK_CENTER.z + 4.55, playerPos.z));
@@ -5858,6 +6970,36 @@ window.noahHiddenCutsceneActive = false;
         playerPos.y = arkDeckWalkY;
         playerVelY = 0;
         isGrounded = true;
+      }
+    } else if (!window.__ep4LadderState && !window.noahHiddenCutsceneActive && typeof playerPos !== 'undefined' && playerPos) {
+      const guardBaseY = getNoahHiddenGroundHeight(ARK_CENTER.x, ARK_CENTER.z);
+      const guardDeliv = getTotalDelivered();
+      const inOpenHallAtStage3 = (
+        guardDeliv === 3 &&
+        Math.abs(playerPos.x - ARK_CENTER.x) <= 2.58 &&
+        playerPos.y <= guardBaseY + 4.1
+      );
+      if (
+        guardDeliv < 4 &&
+        !inOpenHallAtStage3 &&
+        playerPos.y > guardBaseY + 2.2 &&
+        playerPos.x > ARK_CENTER.x - 15.8 && playerPos.x < ARK_CENTER.x + 15.8 &&
+        playerPos.z > ARK_CENTER.z - 5.3 && playerPos.z < ARK_CENTER.z + 5.15
+      ) {
+        playerPos.z = ARK_CENTER.z + 5.65;
+        const supY = (typeof getSupportHeight === 'function')
+          ? getSupportHeight(playerPos.x, playerPos.z, playerPos.y)
+          : getNoahHiddenGroundHeight(playerPos.x, playerPos.z);
+        if (playerPos.y < supY) playerPos.y = supY;
+        playerVelY = Math.min(0, playerVelY);
+      } else if (
+        guardDeliv >= 4 &&
+        hs.phase !== 'free_explore' &&
+        playerPos.y >= guardBaseY + 5.2 &&
+        playerPos.z <= ARK_CENTER.z + 5.15
+      ) {
+        playerPos.x = Math.max(ARK_CENTER.x - 12.55, Math.min(ARK_CENTER.x + 12.55, playerPos.x));
+        playerPos.z = Math.max(ARK_CENTER.z + 1.38, playerPos.z);
       }
     }
 
@@ -5934,6 +7076,7 @@ window.noahHiddenCutsceneActive = false;
       sb.mesh.rotation.z = Math.sin(now * 0.0019 + sb.phase) * 0.045;
       sb.mesh.rotation.x = Math.cos(now * 0.0016 + sb.phase) * 0.025;
     });
+    updateNoahWaterInteraction(dt);
 
     // 벌목 나무 흔들림 복원 & 22초 재생성
     hiddenWoodNodes.forEach(nd => {
@@ -7140,6 +8283,11 @@ window.noahHiddenCutsceneActive = false;
     noahFollowRingMesh = null;
     noahFollowRingMat = null;
     arkScaffoldGroup = null;
+    arkScaffoldMidGroup = null;
+    arkScaffoldTopGroup = null;
+    arkAllScaffoldLadders = [];
+    arkPhysicsRefs = null;
+    arkUnlockedTierMask = { mid: false, top: false };
     arkDeckRailingClosureGroup = null;
     arkDeckPreStage3Gate = null;
     arkLadderLabels = [];
@@ -7156,6 +8304,7 @@ window.noahHiddenCutsceneActive = false;
     hiddenWoodNodes = [];
     streamRipples = [];
     streamBoats = [];
+    clearNoahWaterSplashEffects();
     currentMapRectBounds = null;
     if (typeof window !== 'undefined') {
       window.miracleClimbableLadders = [];
@@ -7179,6 +8328,9 @@ window.noahHiddenCutsceneActive = false;
     getPlayerMoveSpeed: function (_st, baseSpeed) {
       if (hs && hs.playerChoice !== 'board' && typeof playerPos !== 'undefined' && playerPos && hs.floodWaterY > playerPos.y + 0.12) {
         return baseSpeed * 0.68;
+      }
+      if (noahWadeState && noahWadeState.inWater) {
+        return baseSpeed * 0.84;
       }
       return baseSpeed;
     },
