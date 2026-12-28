@@ -7,7 +7,7 @@
 //   * PART 3. 불타는 떨기나무 (출애굽기 3:1~12) — 목자 모세 (양 인도·BGM 페이드아웃·빛과 음성 임재·신발 벗기)
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.3.6';
+window.__GAME_BUILD_VERSIONS__.ep2_exodus_hidden = '1.4.0';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.exodus = {
@@ -169,12 +169,50 @@ window.exodusHiddenCutsceneActive = false;
     div.className = `world-label px-2 py-0.5 rounded-full text-[11px] font-jua shadow-md whitespace-nowrap ${extraClass}`;
     div.innerHTML = html;
     div.style.opacity = '0';
+    div._baseLabelClass = div.className;
+    div._actionActive = false;
+    div._actionRunFn = null;
+    div.addEventListener('pointerdown', (e) => {
+      if (!div._actionActive || typeof div._actionRunFn !== 'function') return;
+      if (window.exodusHiddenCutsceneActive) return;
+      if (typeof isAnyOverlayModalBlockingControls === 'function' && isAnyOverlayModalBlockingControls()) return;
+      if (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active) return;
+      e.preventDefault();
+      e.stopPropagation();
+      div._actionRunFn();
+    });
     cont.appendChild(div);
     return div;
   }
 
+  function setWorldLabelActionState(lbl, active, inactiveHtml, inactiveCls, activeHtml, activeCls, runFn) {
+    if (!lbl) return;
+    const want = Boolean(active);
+    lbl._actionRunFn = want ? runFn : null;
+    if (lbl._actionActive === want && lbl._lastActionHtml === (want ? activeHtml : inactiveHtml)) return;
+    lbl._actionActive = want;
+    lbl._lastActionHtml = want ? activeHtml : inactiveHtml;
+    const baseCls = 'world-label px-2 py-0.5 rounded-full font-jua whitespace-nowrap transition-transform';
+    if (want) {
+      lbl.className = `${baseCls} text-xs shadow-xl scale-110 ring-2 ring-white animate-pulse ${activeCls}`;
+      lbl.innerHTML = activeHtml;
+      lbl.style.pointerEvents = 'auto';
+      lbl.style.cursor = 'pointer';
+    } else {
+      lbl.className = `${baseCls} text-[11px] shadow-md ${inactiveCls}`;
+      lbl.innerHTML = inactiveHtml;
+      lbl.style.pointerEvents = 'none';
+      lbl.style.cursor = '';
+    }
+  }
+
   function hideWorldLabel(el) {
-    if (el) el.style.opacity = '0';
+    if (!el) return;
+    el.style.opacity = '0';
+    el.style.pointerEvents = 'none';
+    el.style.cursor = '';
+    el._actionActive = false;
+    el._actionRunFn = null;
   }
 
   function setBlackFadeOverlay(opacity, icon = '', title = '', sub = '') {
@@ -204,12 +242,78 @@ window.exodusHiddenCutsceneActive = false;
     }, durationMs);
   }
 
-  function hideContextActionButton() {
-    const btn = document.getElementById('context-action-btn');
+  function ensureExodusActionBanner() {
+    let btn = document.getElementById('exodus-action-banner');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'exodus-action-banner';
+      btn.type = 'button';
+      btn.className = 'hidden fixed left-1/2 -translate-x-1/2 z-[26] pointer-events-auto ingame-touch mc-btn px-4 py-2 rounded-2xl border-2 border-white/95 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex flex-col items-center justify-center gap-0.5 transition-transform active:scale-95';
+      btn.style.maxWidth = 'min(72vw, 310px)';
+      btn.innerHTML = '<span id="exodus-action-banner-sub" class="text-[10px] sm:text-[11px] font-bold opacity-90 leading-none pointer-events-none"></span><span id="exodus-action-banner-main" class="font-jua text-sm sm:text-base leading-tight whitespace-nowrap pointer-events-none"></span>';
+      btn.addEventListener('pointerdown', (e) => {
+        if (window.exodusHiddenCutsceneActive) return;
+        if (typeof isAnyOverlayModalBlockingControls === 'function' && isAnyOverlayModalBlockingControls()) return;
+        if (typeof miracleDialogState !== 'undefined' && miracleDialogState && miracleDialogState.active) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof triggerContextAction === 'function') triggerContextAction();
+      });
+      document.body.appendChild(btn);
+    }
+    return btn;
+  }
+
+  function hideExodusActionBanner() {
+    const btn = document.getElementById('exodus-action-banner');
     if (btn) btn.classList.add('hidden');
   }
 
+  function showExodusActionBanner(subTag, mainLabel, targetObj, runFn, theme = 'amber') {
+    if (typeof targetObject !== 'undefined') {
+      targetObject = Object.assign({ type: 'exodus_hidden', triggered: false, _runAction: runFn }, targetObj || {});
+    }
+    const ctxBtn = document.getElementById('context-action-btn');
+    if (ctxBtn) ctxBtn.classList.add('hidden');
+    const btn = ensureExodusActionBanner();
+    if (!btn) return;
+    const subEl = document.getElementById('exodus-action-banner-sub');
+    const mainEl = document.getElementById('exodus-action-banner-main');
+    if (subEl) subEl.textContent = subTag || '';
+    if (mainEl) mainEl.textContent = mainLabel || '';
+    btn.classList.remove(
+      'hidden',
+      'bg-amber-400', 'text-slate-950', 'ring-amber-200',
+      'bg-emerald-400', 'ring-emerald-200',
+      'bg-sky-400', 'ring-sky-200',
+      'ring-4', 'animate-pulse'
+    );
+    if (theme === 'emerald') {
+      btn.classList.add('bg-emerald-400', 'text-slate-950', 'ring-4', 'ring-emerald-200', 'animate-pulse');
+    } else if (theme === 'sky') {
+      btn.classList.add('bg-sky-400', 'text-slate-950', 'ring-4', 'ring-sky-200', 'animate-pulse');
+    } else {
+      btn.classList.add('bg-amber-400', 'text-slate-950', 'ring-4', 'ring-amber-200', 'animate-pulse');
+    }
+    const camBar = document.getElementById('cam-bottom-bar');
+    if (camBar && camBar.style.display !== 'none') {
+      const rect = camBar.getBoundingClientRect();
+      if (rect.height > 0) {
+        btn.style.bottom = `${Math.max(66, Math.round(window.innerHeight - rect.top + 10))}px`;
+        return;
+      }
+    }
+    btn.style.bottom = 'max(4.15rem, calc(env(safe-area-inset-bottom, 0px) + 3.85rem))';
+  }
+
+  function hideContextActionButton() {
+    const btn = document.getElementById('context-action-btn');
+    if (btn) btn.classList.add('hidden');
+    hideExodusActionBanner();
+  }
+
   function showContextActionButton(label, targetObj, runFn, accentClass = 'bg-emerald-400') {
+    hideExodusActionBanner();
     if (typeof targetObject !== 'undefined') {
       targetObject = Object.assign({ type: 'exodus_hidden', triggered: false, _runAction: runFn }, targetObj || {});
     }
@@ -668,6 +772,7 @@ window.exodusHiddenCutsceneActive = false;
   let partEscapeArchPos = { x: 0, z: P2_ESCAPE_ARCH_Z };
   let partEscapeArchLabel = null;
   const _tmpArchVec = new THREE.Vector3();
+  const _tmpSnagLabelVec = new THREE.Vector3();
   let partBeaconGrp = null;
   let partBurningBush = null;
   let partDroppedSandals = null;
@@ -1291,17 +1396,18 @@ window.exodusHiddenCutsceneActive = false;
     head.name = 'headPivot';
     head.position.set(0, 1.88, 0);
     addStandardFaceToHead(head, pal.skin, pal.eye, pal.brow, pal.mouth, false);
-    // 이집트 왕자 흑발 + 금색/청색 네메스 머리띠
-    const hairCap = makeClayPart(new THREE.IcosahedronGeometry(0.288, 1), pal.hair, 0, 0.10, -0.03);
-    hairCap.scale.set(1.05, 0.84, 1.06);
-    const hairBack = makeClayPart(new THREE.CylinderGeometry(0.26, 0.29, 0.34, 8), pal.hair, 0, -0.06, -0.09);
-    hairBack.scale.set(1.04, 1.0, 0.78);
-    const bandGold = makeClayPart(new THREE.TorusGeometry(0.292, 0.032, 6, 14), pal.gold, 0, 0.135, -0.01, { castShadow: false });
-    bandGold.rotation.x = Math.PI * 0.5;
-    const bandLapis = makeClayPart(new THREE.TorusGeometry(0.298, 0.015, 6, 14), pal.lapis, 0, 0.135, -0.01, { castShadow: false });
-    bandLapis.rotation.x = Math.PI * 0.5;
-    const royalGem = makeClayPart(new THREE.OctahedronGeometry(0.048, 0), pal.gold, 0, 0.165, 0.285, { castShadow: false });
-    head.add(hairCap, hairBack, bandGold, bandLapis, royalGem);
+    // 이집트 왕자 단정한 2단 가발 + 금색/청금석 디아뎀 (이마 뭉침·관통 ZERO!)
+    const hairCap = makeClayPart(getEgyptianHeadwearCapGeo('duplex_wig'), pal.hair, 0, 0, 0);
+    const hairBack = makeClayPart(new THREE.CylinderGeometry(0.24, 0.30, 0.34, 8), pal.hair, 0, -0.08, -0.14);
+    hairBack.scale.set(1.04, 1.0, 0.54);
+    const sideLockL = makeClayPart(new THREE.BoxGeometry(0.10, 0.30, 0.16), pal.hair, -0.258, -0.08, -0.05);
+    sideLockL.rotation.z = -0.12;
+    const sideLockR = makeClayPart(new THREE.BoxGeometry(0.10, 0.30, 0.16), pal.hair, 0.258, -0.08, -0.05);
+    sideLockR.rotation.z = 0.12;
+    addFittedHeadband(head, 0.168, 0.326, 0.322, 0.026, pal.gold, -0.007);
+    addFittedHeadband(head, 0.168, 0.334, 0.330, 0.013, pal.lapis, -0.007);
+    const royalGem = makeClayPart(new THREE.OctahedronGeometry(0.048, 0), pal.gold, 0, 0.192, 0.328, { castShadow: false });
+    head.add(hairCap, hairBack, sideLockL, sideLockR, royalGem);
 
     gRoot.add(lLeg, rLeg, hipPivot);
     wrapUpperBodyWithTorsoPivot(gRoot, [waistTuck, bodice, neck, collarGold, collarLapis, collarRed, belt, lArm, rArm, head]);
@@ -1900,6 +2006,127 @@ window.exodusHiddenCutsceneActive = false;
     return grp;
   }
 
+  const _egyptHeadwearCapCache = {};
+  function getEgyptianHeadwearCapGeo(variant = 'royal_wig') {
+    if (_egyptHeadwearCapCache[variant]) return _egyptHeadwearCapCache[variant];
+    const isNemes = (variant === 'nemes');
+    const isNubian = (variant === 'nubian_short');
+    const isBob = (variant === 'bob_wig');
+    const isDuplex = (variant === 'duplex_wig');
+    const cols = 16;
+    const rows = 6;
+    const outerRings = [];
+    const innerRings = [];
+    const apexOut = isNemes
+      ? [0, 0.370, -0.012]
+      : (isNubian ? [0, 0.354, -0.010] : [0, 0.364, -0.012]);
+    const apexIn = [0, 0.256, -0.008];
+
+    for (let r = 1; r <= rows; r++) {
+      const oRow = [];
+      const iRow = [];
+      const vFrac = r / rows;
+      for (let c = 0; c < cols; c++) {
+        const phi = (c / cols) * Math.PI * 2;
+        const sinP = Math.sin(phi);
+        const cosP = Math.cos(phi);
+        const frontMask = Math.pow(Math.max(0, cosP), 1.35);
+        const backMask = Math.max(0, -cosP);
+        const sideMask = Math.max(0, 1 - frontMask - backMask);
+        const earZone = Math.exp(-Math.pow((cosP + 0.05) / 0.28, 2)) * Math.pow(Math.abs(sinP), 2.5);
+        const cornerBulge = Math.max(0, cosP) * Math.pow(Math.sin(phi * 2), 2) * 0.022;
+
+        let thetaMax;
+        if (isNemes) {
+          thetaMax = 0.94 * frontMask + 2.26 * backMask + 1.72 * sideMask;
+        } else if (isNubian) {
+          thetaMax = 1.02 * frontMask + 2.12 * backMask + 1.56 * sideMask - earZone * 0.24;
+        } else if (isBob) {
+          thetaMax = 1.05 * frontMask + 2.22 * backMask + 1.82 * sideMask;
+        } else if (isDuplex) {
+          thetaMax = 1.04 * frontMask + 2.18 * backMask + 1.66 * sideMask;
+        } else {
+          // royal_wig
+          thetaMax = 1.04 * frontMask + 2.24 * backMask + 1.76 * sideMask;
+        }
+
+        const theta = vFrac * thetaMax;
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+
+        let ridge = 0;
+        if (isNubian) {
+          ridge = 0.006 * Math.sin(vFrac * Math.PI * 5) + 0.004 * Math.cos(phi * 8);
+        } else if (!isNemes) {
+          ridge = 0.006 * Math.cos(phi * 10) * (1 - frontMask * 0.45);
+        }
+        const backVol = backMask * Math.sin(vFrac * Math.PI) * (isNemes ? 0.040 : (isNubian ? 0.032 : 0.048));
+        const thick = (isNubian ? 0.030 : 0.036) * (0.82 + 0.24 * Math.sin(vFrac * Math.PI)) + ridge;
+        const browLift = Math.sin(vFrac * Math.PI) * (0.018 * frontMask + 0.012 * sideMask);
+
+        const rx = (isNemes ? 0.306 : (isNubian ? 0.304 : 0.310)) + thick + cornerBulge;
+        const ry = (isNemes ? 0.318 : (isNubian ? 0.312 : 0.314)) + thick * 0.86;
+        const rz = (isNemes ? 0.298 : (isNubian ? 0.296 : 0.300)) + thick + backVol + cornerBulge;
+        const zOff = -0.007;
+
+        let ox = sinP * sinT * (rx + browLift);
+        const oy = cosT * ry + 0.018;
+        let oz = cosP * sinT * (rz + browLift) + zOff;
+
+        if (r === rows && backMask > 0.25) {
+          ox *= isBob ? 0.94 : 0.90;
+          oz += 0.016 * backMask;
+        }
+        const inScale = (r === rows) ? 0.82 : 0.84;
+        oRow.push([ox, oy, oz]);
+        iRow.push([ox * inScale, (oy - 0.018) * 0.88 + 0.018, oz * inScale]);
+      }
+      outerRings.push(oRow);
+      innerRings.push(iRow);
+    }
+
+    const v = [];
+    const pushTri = (a, b, c) => {
+      v.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    };
+    const pushQuad = (a, b, c, d) => {
+      pushTri(a, b, c);
+      pushTri(a, c, d);
+    };
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      pushTri(apexOut, outerRings[0][c], outerRings[0][cn]);
+      pushTri(apexIn, innerRings[0][cn], innerRings[0][c]);
+    }
+    for (let r = 0; r < rows - 1; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cn = (c + 1) % cols;
+        pushQuad(outerRings[r][c], outerRings[r + 1][c], outerRings[r + 1][cn], outerRings[r][cn]);
+        pushQuad(innerRings[r][c], innerRings[r][cn], innerRings[r + 1][cn], innerRings[r + 1][c]);
+      }
+    }
+    const lastR = rows - 1;
+    for (let c = 0; c < cols; c++) {
+      const cn = (c + 1) % cols;
+      pushQuad(outerRings[lastR][c], innerRings[lastR][c], innerRings[lastR][cn], outerRings[lastR][cn]);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    geo.userData = Object.assign(geo.userData || {}, { _cached: true });
+    _egyptHeadwearCapCache[variant] = geo;
+    return geo;
+  }
+
+  function addFittedHeadband(head, y, radiusX, radiusZ, tubeR, colorHex, zOff = -0.007) {
+    const band = makeClayPart(new THREE.TorusGeometry(radiusX, tubeR, 6, 18), colorHex, 0, y, zOff, { castShadow: false });
+    band.rotation.x = Math.PI * 0.5;
+    band.scale.set(1.0, radiusZ / Math.max(0.01, radiusX), 1.0);
+    head.add(band);
+    return band;
+  }
+
   function createLowPolyPersonVariant(opts) {
     if (!hasEp4TurnaroundRig()) {
       return (typeof createLowPolyPersonMesh === 'function')
@@ -1971,53 +2198,133 @@ window.exodusHiddenCutsceneActive = false;
     }
 
     if (opts.headStyle === 'princess') {
-      // 이집트 공주 헤어: 일자 앞머리 + 양옆 땋은 옆머리(황금 머리끈) + 뒷머리 커튼 (턱 앞 돌출 ZERO!)
-      const cap = makeClayPart(new THREE.IcosahedronGeometry(0.285, 1), '#1c1917', 0, 0.125, -0.03);
-      cap.scale.set(1.06, 0.78, 1.04);
-      const bangs = makeClayPart(new THREE.BoxGeometry(0.36, 0.085, 0.08), '#1c1917', 0, 0.155, 0.225, { castShadow: false });
-      const backHair = makeClayPart(new THREE.BoxGeometry(0.48, 0.52, 0.14), '#1c1917', 0, -0.10, -0.21);
-      const lockL = makeClayPart(new THREE.CylinderGeometry(0.082, 0.095, 0.48, 7), '#1c1917', -0.265, -0.12, -0.05);
-      const lockR = makeClayPart(new THREE.CylinderGeometry(0.082, 0.095, 0.48, 7), '#1c1917', 0.265, -0.12, -0.05);
-      const beadL = makeClayPart(new THREE.TorusGeometry(0.092, 0.018, 5, 10), '#facc15', -0.265, -0.28, -0.05, { castShadow: false });
-      beadL.rotation.x = Math.PI * 0.5;
-      const beadR = makeClayPart(new THREE.TorusGeometry(0.092, 0.018, 5, 10), '#facc15', 0.265, -0.28, -0.05, { castShadow: false });
-      beadR.rotation.x = Math.PI * 0.5;
-      // 황금 우라에우스 왕관 띠 & 청록 연꽃 보석 장식관
-      const crown = makeClayPart(new THREE.TorusGeometry(0.296, 0.028, 6, 16), '#facc15', 0, 0.155, -0.01, { castShadow: false });
-      crown.rotation.x = Math.PI * 0.5;
-      const lotusGem = makeClayPart(new THREE.ConeGeometry(0.056, 0.14, 5), '#06b6d4', 0, 0.24, 0.255, { castShadow: false });
-      const fanCrest = makeClayPart(new THREE.BoxGeometry(0.14, 0.06, 0.03), '#facc15', 0, 0.20, 0.258, { castShadow: false });
-      head.add(cap, bangs, backHair, lockL, lockR, beadL, beadR, crown, lotusGem, fanCrest);
+      // 이집트 공주: 신왕국 삼분 땋은 무거운 가발(Tripartite Wig) + 황금 세셋 디아뎀 + 우라에우스/연꽃 장식 + 황금 귀걸이
+      const cap = makeClayPart(getEgyptianHeadwearCapGeo('royal_wig'), '#181412', 0, 0, 0);
+      const backHair = makeClayPart(new THREE.CylinderGeometry(0.24, 0.34, 0.56, 8), '#181412', 0, -0.14, -0.22);
+      backHair.scale.set(1.06, 1.0, 0.34);
+      const lockL = makeClayPart(new THREE.CylinderGeometry(0.072, 0.102, 0.52, 8), '#181412', -0.268, -0.15, -0.02);
+      const lockR = makeClayPart(new THREE.CylinderGeometry(0.072, 0.102, 0.52, 8), '#181412', 0.268, -0.15, -0.02);
+      const beadL1 = makeClayPart(new THREE.TorusGeometry(0.088, 0.016, 5, 10), '#facc15', -0.268, -0.14, -0.02, { castShadow: false });
+      beadL1.rotation.x = Math.PI * 0.5;
+      const beadR1 = makeClayPart(new THREE.TorusGeometry(0.088, 0.016, 5, 10), '#facc15', 0.268, -0.14, -0.02, { castShadow: false });
+      beadR1.rotation.x = Math.PI * 0.5;
+      const beadL2 = makeClayPart(new THREE.TorusGeometry(0.098, 0.016, 5, 10), '#06b6d4', -0.268, -0.32, -0.02, { castShadow: false });
+      beadL2.rotation.x = Math.PI * 0.5;
+      const beadR2 = makeClayPart(new THREE.TorusGeometry(0.098, 0.016, 5, 10), '#06b6d4', 0.268, -0.32, -0.02, { castShadow: false });
+      beadR2.rotation.x = Math.PI * 0.5;
+      const earRingL = makeClayPart(new THREE.TorusGeometry(0.048, 0.012, 5, 12), '#facc15', -0.288, -0.075, -0.02, { castShadow: false });
+      earRingL.rotation.y = Math.PI * 0.5;
+      const earRingR = makeClayPart(new THREE.TorusGeometry(0.048, 0.012, 5, 12), '#facc15', 0.288, -0.075, -0.02, { castShadow: false });
+      earRingR.rotation.y = Math.PI * 0.5;
+      addFittedHeadband(head, 0.175, 0.330, 0.326, 0.024, '#facc15', -0.007);
+      const lotusGem = makeClayPart(new THREE.ConeGeometry(0.056, 0.14, 5), '#06b6d4', 0, 0.26, 0.295, { castShadow: false });
+      const fanCrest = makeClayPart(new THREE.BoxGeometry(0.14, 0.055, 0.032), '#facc15', 0, 0.215, 0.300, { castShadow: false });
+      const uraeusStem = makeClayPart(new THREE.CylinderGeometry(0.016, 0.022, 0.09, 6), '#facc15', 0, 0.24, 0.312, { castShadow: false });
+      head.add(cap, backHair, lockL, lockR, beadL1, beadR1, beadL2, beadR2, earRingL, earRingR, lotusGem, fanCrest, uraeusStem);
     } else if (opts.headStyle === 'maid') {
-      // 시녀 전용 깔끔한 검은 이집트 단발 (턱 앞 돌출 ZERO!)
-      const cap = makeClayPart(new THREE.IcosahedronGeometry(0.284, 1), '#1c1917', 0, 0.115, -0.03);
-      cap.scale.set(1.05, 0.80, 1.04);
-      const backHair = makeClayPart(new THREE.BoxGeometry(0.46, 0.46, 0.13), '#1c1917', 0, -0.09, -0.20);
-      const lockL = makeClayPart(new THREE.CylinderGeometry(0.072, 0.084, 0.40, 7), '#1c1917', -0.255, -0.10, -0.06);
-      const lockR = makeClayPart(new THREE.CylinderGeometry(0.072, 0.084, 0.40, 7), '#1c1917', 0.255, -0.10, -0.06);
-      const band = makeClayPart(new THREE.TorusGeometry(0.292, 0.022, 6, 14), '#38bdf8', 0, 0.14, -0.01, { castShadow: false });
-      band.rotation.x = Math.PI * 0.5;
-      head.add(cap, backHair, lockL, lockR, band);
+      // 시녀 1번: 신왕국 사다리꼴 단발 가발(Enveloping Bob Wig) + 청록 리본 & 연꽃 봉오리 장식
+      const cap = makeClayPart(getEgyptianHeadwearCapGeo('bob_wig'), '#1c1917', 0, 0, 0);
+      const backHair = makeClayPart(new THREE.CylinderGeometry(0.23, 0.33, 0.44, 8), '#1c1917', 0, -0.10, -0.21);
+      backHair.scale.set(1.04, 1.0, 0.34);
+      const panelL = makeClayPart(new THREE.BoxGeometry(0.11, 0.38, 0.20), '#1c1917', -0.255, -0.10, -0.06);
+      panelL.rotation.z = -0.14;
+      const panelR = makeClayPart(new THREE.BoxGeometry(0.11, 0.38, 0.20), '#1c1917', 0.255, -0.10, -0.06);
+      panelR.rotation.z = 0.14;
+      addFittedHeadband(head, 0.172, 0.328, 0.324, 0.020, '#38bdf8', -0.007);
+      const lotusBud = makeClayPart(new THREE.ConeGeometry(0.036, 0.09, 5), '#fef9c3', 0.14, 0.195, 0.285, { castShadow: false });
+      lotusBud.rotation.set(0.35, 0, -0.28);
+      const budBase = makeClayPart(new THREE.CylinderGeometry(0.022, 0.016, 0.03, 6), '#facc15', 0.132, 0.165, 0.278, { castShadow: false });
+      head.add(cap, backHair, panelL, panelR, lotusBud, budBase);
+    } else if (opts.headStyle === 'maid_braid') {
+      // 시녀 2번: 층진 땋은 중단발 가발 + 황금·상아색 머리띠 & 뒤 리본
+      const cap = makeClayPart(getEgyptianHeadwearCapGeo('royal_wig'), '#241c18', 0, 0, 0);
+      const backHair = makeClayPart(new THREE.CylinderGeometry(0.22, 0.30, 0.48, 8), '#241c18', 0, -0.12, -0.21);
+      backHair.scale.set(1.02, 1.0, 0.34);
+      const braidL = makeClayPart(new THREE.CylinderGeometry(0.062, 0.078, 0.44, 7), '#241c18', -0.256, -0.13, -0.04);
+      const braidR = makeClayPart(new THREE.CylinderGeometry(0.062, 0.078, 0.44, 7), '#241c18', 0.256, -0.13, -0.04);
+      const tieL = makeClayPart(new THREE.TorusGeometry(0.074, 0.014, 5, 10), '#facc15', -0.256, -0.28, -0.04, { castShadow: false });
+      tieL.rotation.x = Math.PI * 0.5;
+      const tieR = makeClayPart(new THREE.TorusGeometry(0.074, 0.014, 5, 10), '#fef3c7', 0.256, -0.28, -0.04, { castShadow: false });
+      tieR.rotation.x = Math.PI * 0.5;
+      addFittedHeadband(head, 0.172, 0.328, 0.324, 0.018, '#facc15', -0.007);
+      addFittedHeadband(head, 0.188, 0.324, 0.320, 0.012, '#38bdf8', -0.007);
+      const tailL = makeClayPart(new THREE.BoxGeometry(0.036, 0.22, 0.018), '#38bdf8', -0.04, 0.06, -0.32, { castShadow: false });
+      tailL.rotation.z = 0.16;
+      const tailR = makeClayPart(new THREE.BoxGeometry(0.036, 0.22, 0.018), '#facc15', 0.04, 0.06, -0.32, { castShadow: false });
+      tailR.rotation.z = -0.16;
+      head.add(cap, backHair, braidL, braidR, tieL, tieR, tailL, tailR);
+    } else if (opts.headStyle === 'official') {
+      // 왕궁 서기관/고관: 2단 층진 이중 가발(Duplex Shoulder Wig) + 청금석·황금 서클릿
+      const cap = makeClayPart(getEgyptianHeadwearCapGeo('duplex_wig'), '#1b1715', 0, 0, 0);
+      const backDrape = makeClayPart(new THREE.CylinderGeometry(0.24, 0.32, 0.42, 8), '#1b1715', 0, -0.10, -0.21);
+      backDrape.scale.set(1.06, 1.0, 0.36);
+      const lapL = makeClayPart(new THREE.BoxGeometry(0.125, 0.36, 0.20), '#1b1715', -0.258, -0.11, -0.05);
+      lapL.rotation.z = -0.18;
+      const lapR = makeClayPart(new THREE.BoxGeometry(0.125, 0.36, 0.20), '#1b1715', 0.258, -0.11, -0.05);
+      lapR.rotation.z = 0.18;
+      const upperFlareL = makeClayPart(new THREE.BoxGeometry(0.10, 0.20, 0.22), '#26201d', -0.272, 0.01, -0.06);
+      upperFlareL.rotation.z = -0.10;
+      const upperFlareR = makeClayPart(new THREE.BoxGeometry(0.10, 0.20, 0.22), '#26201d', 0.272, 0.01, -0.06);
+      upperFlareR.rotation.z = 0.10;
+      addFittedHeadband(head, 0.172, 0.326, 0.322, 0.018, '#0284c7', -0.007);
+      addFittedHeadband(head, 0.186, 0.322, 0.318, 0.012, '#facc15', -0.007);
+      head.add(cap, backDrape, lapL, lapR, upperFlareL, upperFlareR);
+    } else if (opts.headStyle === 'shaven_royal') {
+      // 왕실 타조 깃털 시종 좌측: 고증 삭발 두상 + 황금·청록 왕실 머리띠 & 목 뒤 리본
+      addFittedHeadband(head, 0.155, 0.295, 0.268, 0.019, '#facc15', -0.004);
+      addFittedHeadband(head, 0.155, 0.300, 0.273, 0.009, '#06b6d4', -0.004);
+      const ribbonL = makeClayPart(new THREE.BoxGeometry(0.036, 0.26, 0.018), '#facc15', -0.036, 0.03, -0.255, { castShadow: false });
+      ribbonL.rotation.z = 0.14;
+      const ribbonR = makeClayPart(new THREE.BoxGeometry(0.036, 0.26, 0.018), '#06b6d4', 0.036, 0.03, -0.255, { castShadow: false });
+      ribbonR.rotation.z = -0.14;
+      head.add(ribbonL, ribbonR);
+    } else if (opts.headStyle === 'nubian_wig') {
+      // 왕실 타조 깃털 시종 우측: 짧은 누비안 곱슬 가발(Short Nubian Round Wig) + 황금·진홍 머리띠
+      const cap = makeClayPart(getEgyptianHeadwearCapGeo('nubian_short'), '#181513', 0, 0, 0);
+      const napeRoll = makeClayPart(new THREE.BoxGeometry(0.36, 0.18, 0.14), '#181513', 0, -0.06, -0.22);
+      addFittedHeadband(head, 0.168, 0.322, 0.318, 0.017, '#facc15', -0.007);
+      addFittedHeadband(head, 0.182, 0.318, 0.314, 0.010, '#dc2626', -0.007);
+      head.add(cap, napeRoll);
+    } else if (opts.headStyle === 'shaven') {
+      // 정원 관리인: 깔끔한 삭발 두상 + 실용적인 베이지/갈색 세마포 머리띠 & 매듭
+      addFittedHeadband(head, 0.152, 0.295, 0.268, 0.020, '#d6c3a5', -0.004);
+      addFittedHeadband(head, 0.152, 0.300, 0.273, 0.009, '#92400e', -0.004);
+      const knot = makeClayPart(new THREE.DodecahedronGeometry(0.042, 0), '#d6c3a5', 0, 0.14, -0.262, { castShadow: false });
+      const tail = makeClayPart(new THREE.BoxGeometry(0.055, 0.18, 0.022), '#c8b291', 0.02, 0.05, -0.270, { castShadow: false });
+      tail.rotation.z = -0.18;
+      head.add(knot, tail);
     } else if (opts.headStyle === 'pharaoh') {
-      // 바로 왕 전용 청색·황금 네메스 두건 + 이중관(Pschent)
-      const cap = makeClayPart(new THREE.IcosahedronGeometry(0.296, 1), '#0284c7', 0, 0.125, -0.03);
-      cap.scale.set(1.08, 0.82, 1.04);
-      const backCloth = makeClayPart(new THREE.BoxGeometry(0.54, 0.54, 0.16), '#0284c7', 0, -0.08, -0.20);
-      const lappetL = makeClayPart(new THREE.BoxGeometry(0.11, 0.42, 0.14), '#facc15', -0.26, -0.14, 0.02);
-      const lappetR = makeClayPart(new THREE.BoxGeometry(0.11, 0.42, 0.14), '#facc15', 0.26, -0.14, 0.02);
-      const band = makeClayPart(new THREE.TorusGeometry(0.302, 0.030, 6, 14), '#facc15', 0, 0.15, -0.01, { castShadow: false });
-      band.rotation.x = Math.PI * 0.5;
-      const whiteCrown = makeClayPart(new THREE.CylinderGeometry(0.11, 0.20, 0.42, 8), '#f8fafc', 0, 0.34, -0.01, { castShadow: false });
-      const redTrim = makeClayPart(new THREE.CylinderGeometry(0.22, 0.24, 0.12, 8), '#dc2626', 0, 0.20, -0.01, { castShadow: false });
-      head.add(cap, backCloth, lappetL, lappetR, band, redTrim, whiteCrown);
+      // 바로 왕: 청색·황금 부채꼴 네메스(Nemes) 두건 + 우라에우스 코브라 + 이중관(Pschent)
+      const cap = makeClayPart(getEgyptianHeadwearCapGeo('nemes'), '#0284c7', 0, 0, 0);
+      const backCloth = makeClayPart(new THREE.CylinderGeometry(0.28, 0.24, 0.50, 8), '#0284c7', 0, -0.09, -0.22);
+      backCloth.scale.set(1.12, 1.0, 0.34);
+      const wingL = makeClayPart(new THREE.BoxGeometry(0.16, 0.36, 0.18), '#0284c7', -0.31, 0.02, -0.07);
+      wingL.rotation.z = -0.28;
+      const wingR = makeClayPart(new THREE.BoxGeometry(0.16, 0.36, 0.18), '#0284c7', 0.31, 0.02, -0.07);
+      wingR.rotation.z = 0.28;
+      const wingStripeL = makeClayPart(new THREE.BoxGeometry(0.17, 0.042, 0.19), '#facc15', -0.31, 0.04, -0.07, { castShadow: false });
+      wingStripeL.rotation.z = -0.28;
+      const wingStripeR = makeClayPart(new THREE.BoxGeometry(0.17, 0.042, 0.19), '#facc15', 0.31, 0.04, -0.07, { castShadow: false });
+      wingStripeR.rotation.z = 0.28;
+      const lappetL = makeClayPart(new THREE.BoxGeometry(0.11, 0.42, 0.13), '#facc15', -0.255, -0.15, 0.03);
+      const lappetR = makeClayPart(new THREE.BoxGeometry(0.11, 0.42, 0.13), '#facc15', 0.255, -0.15, 0.03);
+      const lappetBandL = makeClayPart(new THREE.BoxGeometry(0.118, 0.06, 0.138), '#0284c7', -0.255, -0.20, 0.03, { castShadow: false });
+      const lappetBandR = makeClayPart(new THREE.BoxGeometry(0.118, 0.06, 0.138), '#0284c7', 0.255, -0.20, 0.03, { castShadow: false });
+      addFittedHeadband(head, 0.188, 0.332, 0.326, 0.026, '#facc15', -0.007);
+      const uraeus = makeClayPart(new THREE.CylinderGeometry(0.024, 0.036, 0.12, 6), '#facc15', 0, 0.23, 0.310, { castShadow: false });
+      const uraeusHood = makeClayPart(new THREE.BoxGeometry(0.074, 0.056, 0.026), '#facc15', 0, 0.27, 0.312, { castShadow: false });
+      const whiteCrown = makeClayPart(new THREE.CylinderGeometry(0.11, 0.20, 0.42, 8), '#f8fafc', 0, 0.38, -0.01, { castShadow: false });
+      const redTrim = makeClayPart(new THREE.CylinderGeometry(0.22, 0.24, 0.12, 8), '#dc2626', 0, 0.24, -0.01, { castShadow: false });
+      head.add(cap, backCloth, wingL, wingR, wingStripeL, wingStripeR, lappetL, lappetR, lappetBandL, lappetBandR, uraeus, uraeusHood, redTrim, whiteCrown);
     } else if (opts.headStyle === 'guard') {
-      const cloth = makeClayPart(new THREE.CylinderGeometry(0.27, 0.36, 0.46, 8), opts.headcloth || '#f8fafc', 0, -0.01, -0.08);
-      cloth.scale.set(1.08, 1.0, 0.76);
-      const cap = makeClayPart(new THREE.IcosahedronGeometry(0.292, 1), opts.headcloth || '#f8fafc', 0, 0.13, -0.02);
-      cap.scale.set(1.06, 0.80, 1.04);
-      const band = makeClayPart(new THREE.TorusGeometry(0.298, 0.026, 6, 12), '#1d4ed8', 0, 0.14, -0.01, { castShadow: false });
-      band.rotation.x = Math.PI * 0.5;
-      head.add(cloth, cap, band);
+      // 경비병·감독관: 단정한 카트(Khat) 전사 두건 + 전사 머리띠
+      const hcColor = opts.headcloth || '#f8fafc';
+      const cap = makeClayPart(getEgyptianHeadwearCapGeo('nemes'), hcColor, 0, 0, 0);
+      const backCloth = makeClayPart(new THREE.CylinderGeometry(0.25, 0.33, 0.44, 8), hcColor, 0, -0.05, -0.17);
+      backCloth.scale.set(1.04, 1.0, 0.56);
+      const bandColor = (opts.expression === 'angry') ? '#b91c1c' : '#1d4ed8';
+      addFittedHeadband(head, 0.184, 0.330, 0.324, 0.024, bandColor, -0.007);
+      head.add(cap, backCloth);
       const rGrip = rArm.getObjectByName('gripPoint');
       if (rGrip && !opts.withRod) {
         const spear = new THREE.Group();
@@ -2028,16 +2335,15 @@ window.exodusHiddenCutsceneActive = false;
         rGrip.add(spear);
       }
     } else if (opts.headStyle === 'hebrew') {
-      const hc = makeClayPart(new THREE.IcosahedronGeometry(0.295, 1), opts.headcloth || '#d6c3a5', 0, 0.10, -0.03);
-      hc.scale.set(1.04, 0.82, 1.05);
-      const band = makeClayPart(new THREE.TorusGeometry(0.295, 0.022, 5, 10), '#78563a', 0, 0.13, -0.01, { castShadow: false });
-      band.rotation.x = Math.PI * 0.5;
+      const hc = makeClayPart(getEgyptianHeadwearCapGeo('nemes'), opts.headcloth || '#d6c3a5', 0, 0, 0);
+      const hcBack = makeClayPart(new THREE.CylinderGeometry(0.24, 0.30, 0.38, 8), opts.headcloth || '#d6c3a5', 0, -0.05, -0.18);
+      hcBack.scale.set(1.02, 1.0, 0.48);
+      addFittedHeadband(head, 0.184, 0.328, 0.322, 0.022, '#78563a', -0.007);
       const beard = makeClayPart(new THREE.DodecahedronGeometry(0.17, 0), opts.hair || '#3f2e1f', 0, -0.20, 0.14);
       beard.scale.set(1.0, 0.95, 0.65);
-      head.add(hc, band, beard);
+      head.add(hc, hcBack, beard);
     } else {
-      const hairCap = makeClayPart(new THREE.IcosahedronGeometry(0.285, 1), opts.hair || '#292524', 0, 0.11, -0.03);
-      hairCap.scale.set(1.04, 0.82, 1.04);
+      const hairCap = makeClayPart(getEgyptianHeadwearCapGeo('nubian_short'), opts.hair || '#292524', 0, 0, 0);
       head.add(hairCap);
     }
 
@@ -2049,27 +2355,318 @@ window.exodusHiddenCutsceneActive = false;
     return g;
   }
 
-  function createTallReedCluster(x, z, scale = 1.0) {
+  function mergeNonIndexedGeometries(geos) {
+    if (!geos || geos.length === 0) return null;
+    const normalized = [];
+    let totalVerts = 0;
+    for (let i = 0; i < geos.length; i++) {
+      const src = geos[i];
+      if (!src) continue;
+      const g = src.index ? src.toNonIndexed() : src;
+      const pos = g.attributes && g.attributes.position;
+      if (pos && pos.count > 0) {
+        normalized.push({ g, src, count: pos.count, arr: pos.array });
+        totalVerts += pos.count;
+      } else {
+        if (g !== src) g.dispose();
+        src.dispose();
+      }
+    }
+    if (totalVerts === 0) return null;
+    const out = new Float32Array(totalVerts * 3);
+    let offset = 0;
+    for (let i = 0; i < normalized.length; i++) {
+      const item = normalized[i];
+      out.set(item.arr, offset);
+      offset += item.count * 3;
+      if (item.g !== item.src) item.g.dispose();
+      item.src.dispose();
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(out, 3));
+    merged.computeVertexNormals();
+    return merged;
+  }
+
+  function createTallReedCluster(x, z, scale = 1.0, opts = {}) {
     const grp = new THREE.Group();
     const y = getExodusHiddenGroundHeight(x, z);
-    const stalkCount = 9;
-    for (let i = 0; i < stalkCount; i++) {
-      const ang = (i / stalkCount) * Math.PI * 2 + (i % 2) * 0.3;
-      const rad = 0.25 + (i % 3) * 0.28;
+    const enableFade = Boolean(opts && opts.enableFade);
+    let seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453);
+    const nextRand = () => {
+      seed = (seed * 9301 + 49297) % 233280;
+      return seed / 233280;
+    };
+
+    const stalkDarkGeos = [];
+    const stalkLightGeos = [];
+    const cattailGeos = [];
+    const papyrusGeos = [];
+
+    const m4 = new THREE.Matrix4();
+    const quat = new THREE.Quaternion();
+    const euler = new THREE.Euler();
+    const pos = new THREE.Vector3();
+    const scl = new THREE.Vector3(1, 1, 1);
+
+    // 하단 저층 수풀 덩어리 3개 (바닥 빈틈 차단)
+    for (let t = 0; t < 3; t++) {
+      const ang = (t / 3) * Math.PI * 2 + nextRand() * 0.65;
+      const rad = (0.25 + nextRand() * 0.70) * scale;
+      const tr = (0.42 + nextRand() * 0.14) * scale;
+      const tuft = new THREE.IcosahedronGeometry(tr, 0);
+      euler.set(0, nextRand() * Math.PI, 0);
+      quat.setFromEuler(euler);
+      pos.set(Math.cos(ang) * rad, 0.26 * scale, Math.sin(ang) * rad);
+      scl.set(1.18, 0.56, 1.18);
+      m4.compose(pos, quat, scl);
+      tuft.applyMatrix4(m4);
+      stalkLightGeos.push(tuft);
+    }
+
+    // 짙은 녹색 줄기 10가닥 + 부들(cattail) 이삭 10개
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2 + nextRand() * 0.42;
+      const rad = (0.15 + nextRand() * 1.35) * scale;
       const sx = Math.cos(ang) * rad;
       const sz = Math.sin(ang) * rad;
-      const h = (1.9 + (i % 4) * 0.38) * scale;
-      const leanX = Math.sin(ang) * 0.14;
-      const leanZ = Math.cos(ang) * 0.12;
-      addCylinder(grp, 0.035, 0.055, h, 5, i % 2 === 0 ? '#4d7c0f' : '#65a30d', sx, h * 0.5, sz, leanX, 0, leanZ, { castShadow: false });
-      const head = makeClayPart(new THREE.CylinderGeometry(0.068, 0.062, 0.36 * scale, 6), '#78350f', sx - leanZ * 0.15, h * 0.88, sz + leanX * 0.15, { castShadow: false });
-      head.rotation.set(leanX, 0, leanZ);
-      grp.add(head);
+      const h = (2.0 + nextRand() * 1.1) * scale;
+      const leanMag = 0.08 + nextRand() * 0.16;
+      const leanX = Math.sin(ang) * leanMag;
+      const leanZ = -Math.cos(ang) * leanMag;
+      const stalk = new THREE.CylinderGeometry(0.030 * scale, 0.056 * scale, h, 5);
+      euler.set(leanX, ang, leanZ);
+      quat.setFromEuler(euler);
+      pos.set(sx, h * 0.48, sz);
+      scl.set(1, 1, 1);
+      m4.compose(pos, quat, scl);
+      stalk.applyMatrix4(m4);
+      stalkDarkGeos.push(stalk);
+
+      const headOff = new THREE.Vector3(0, h * 0.39, 0).applyQuaternion(quat);
+      const headGeo = new THREE.CylinderGeometry(0.068 * scale, 0.064 * scale, 0.38 * scale, 6);
+      pos.set(sx + headOff.x, h * 0.48 + headOff.y, sz + headOff.z);
+      m4.compose(pos, quat, scl);
+      headGeo.applyMatrix4(m4);
+      cattailGeos.push(headGeo);
     }
+
+    // 밝은 올리브 줄기 10가닥 + 최상단 파피루스 우산형 깃털 이삭 7개
+    for (let i = 0; i < 10; i++) {
+      const ang = ((i + 0.5) / 10) * Math.PI * 2 + nextRand() * 0.45;
+      const rad = (0.20 + nextRand() * 1.30) * scale;
+      const sx = Math.cos(ang) * rad;
+      const sz = Math.sin(ang) * rad;
+      const h = (1.8 + nextRand() * 1.05) * scale;
+      const leanMag = 0.09 + nextRand() * 0.15;
+      const leanX = Math.sin(ang) * leanMag;
+      const leanZ = -Math.cos(ang) * leanMag;
+      const stalk = new THREE.CylinderGeometry(0.028 * scale, 0.050 * scale, h, 5);
+      euler.set(leanX, ang, leanZ);
+      quat.setFromEuler(euler);
+      pos.set(sx, h * 0.48, sz);
+      scl.set(1, 1, 1);
+      m4.compose(pos, quat, scl);
+      stalk.applyMatrix4(m4);
+      stalkLightGeos.push(stalk);
+
+      if (i < 7) {
+        const topVec = new THREE.Vector3(0, h * 0.50, 0).applyQuaternion(quat);
+        const tx = sx + topVec.x;
+        const ty = h * 0.48 + topVec.y;
+        const tz = sz + topVec.z;
+        const crown = new THREE.DodecahedronGeometry(0.08 * scale, 0);
+        m4.compose(new THREE.Vector3(tx, ty, tz), new THREE.Quaternion(), scl);
+        crown.applyMatrix4(m4);
+        papyrusGeos.push(crown);
+        for (let b = 0; b < 5; b++) {
+          const bAng = (b / 5) * Math.PI * 2 + nextRand() * 0.3;
+          const bract = new THREE.BoxGeometry(0.035 * scale, 0.32 * scale, 0.024 * scale);
+          const bractQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.78, bAng, 0, 'YXZ'));
+          const off = new THREE.Vector3(0, 0.15 * scale, 0).applyQuaternion(bractQ);
+          m4.compose(new THREE.Vector3(tx + off.x, ty + off.y, tz + off.z), bractQ, scl);
+          bract.applyMatrix4(m4);
+          papyrusGeos.push(bract);
+        }
+      }
+    }
+
+    // 활처럼 휘어지는 넓은 갈대 잎사귀 18장
+    for (let l = 0; l < 18; l++) {
+      const ang = (l / 18) * Math.PI * 2 + nextRand() * 0.35;
+      const rad = (0.18 + nextRand() * 1.25) * scale;
+      const bladeH = (0.78 + nextRand() * 0.65) * scale;
+      const baseH = (0.40 + nextRand() * 1.05) * scale;
+      const tilt = 0.35 + nextRand() * 0.47;
+      const blade = new THREE.BoxGeometry(0.10 * scale, bladeH, 0.024 * scale);
+      const bladeQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, ang, 0, 'YXZ'));
+      pos.set(Math.cos(ang) * rad, baseH, Math.sin(ang) * rad);
+      scl.set(1, 1, 1);
+      m4.compose(pos, bladeQ, scl);
+      blade.applyMatrix4(m4);
+      stalkLightGeos.push(blade);
+    }
+
+    const buckets = [
+      { geos: stalkDarkGeos, color: '#3f6212' },
+      { geos: stalkLightGeos, color: '#65a30d' },
+      { geos: cattailGeos, color: '#713f12' },
+      { geos: papyrusGeos, color: '#84cc16' }
+    ];
+    const foliageMats = [];
+    for (let b = 0; b < buckets.length; b++) {
+      const merged = mergeNonIndexedGeometries(buckets[b].geos);
+      if (!merged) continue;
+      const mat = makeMatteMat(buckets[b].color, { nonCached: true });
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      mesh.userData._noWallFade = true;
+      grp.add(mesh);
+      if (enableFade) foliageMats.push(mat);
+    }
+
     grp.position.set(x, y, z);
     grp.userData._noWallFade = true;
     worldGroup.add(grp);
-    return grp;
+    return {
+      grp,
+      foliageMats,
+      visualRadius: 1.78 * scale,
+      baseY: y,
+      topY: y + 3.15 * scale
+    };
+  }
+
+  function createPart1ActionSpotMarker(wx, wz, baseColorHex) {
+    const grp = new THREE.Group();
+    const wy = getPart1Height(wx, wz);
+    const slopeZ = Math.atan2(getPart1Height(wx + 1.2, wz) - getPart1Height(wx - 1.2, wz), 2.4);
+
+    const ringPivot = new THREE.Group();
+    ringPivot.position.y = 0.16;
+    ringPivot.rotation.z = slopeZ;
+
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: baseColorHex, transparent: true, opacity: 0.86, side: THREE.DoubleSide, depthWrite: false
+    });
+    const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.32, 24), ringMat);
+    ringMesh.rotation.x = -Math.PI * 0.5;
+    ringMesh.userData._noWallFade = true;
+
+    const discMat = new THREE.MeshBasicMaterial({
+      color: baseColorHex, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false
+    });
+    const discMesh = new THREE.Mesh(new THREE.CircleGeometry(0.90, 20), discMat);
+    discMesh.rotation.x = -Math.PI * 0.5;
+    discMesh.userData._noWallFade = true;
+    ringPivot.add(ringMesh, discMesh);
+
+    const arrowGrp = new THREE.Group();
+    arrowGrp.position.y = 2.05;
+    const arrowMat = makeMatteMat(baseColorHex, { nonCached: true, emissive: baseColorHex, emissiveIntensity: 0.35 });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.58, 4), arrowMat);
+    cone.rotation.x = Math.PI;
+    cone.castShadow = false;
+    cone.userData._noWallFade = true;
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 6, 14), arrowMat);
+    halo.rotation.x = Math.PI * 0.5;
+    halo.position.y = 0.36;
+    halo.castShadow = false;
+    halo.userData._noWallFade = true;
+    arrowGrp.add(cone, halo);
+
+    grp.add(ringPivot, arrowGrp);
+    grp.position.set(wx, wy, wz);
+    grp.userData._noWallFade = true;
+    worldGroup.add(grp);
+    return { grp, ringPivot, ringMat, discMat, arrowGrp, arrowMat, baseColor: baseColorHex };
+  }
+
+  function updatePart1ActionSpotMarker(marker, now, visible, active) {
+    if (!marker || !marker.grp) return;
+    marker.grp.visible = Boolean(visible);
+    if (!visible) return;
+    const pulse = active
+      ? (1.14 + Math.sin(now * 0.009) * 0.10)
+      : (1.0 + Math.sin(now * 0.0042) * 0.08);
+    marker.ringPivot.scale.set(pulse, 1, pulse);
+    const colHex = active
+      ? (marker.baseColor === 0xfbbf24 ? 0xfef08a : 0x4ade80)
+      : marker.baseColor;
+    marker.ringMat.color.setHex(colHex);
+    marker.ringMat.opacity = active ? 0.96 : 0.72;
+    marker.discMat.color.setHex(colHex);
+    marker.discMat.opacity = active ? 0.34 : 0.16;
+    marker.arrowMat.color.setHex(colHex);
+    marker.arrowMat.emissive.setHex(colHex);
+    marker.arrowMat.emissiveIntensity = active ? 0.65 : 0.30;
+    marker.arrowGrp.position.y = (active ? 2.15 : 2.05) + Math.sin(now * (active ? 0.0095 : 0.0048)) * (active ? 0.24 : 0.16);
+    marker.arrowGrp.rotation.y = now * (active ? 0.0032 : 0.0016);
+    const aScale = active ? 1.18 : 1.0;
+    marker.arrowGrp.scale.setScalar(aScale);
+  }
+
+  function updatePart1ReedOcclusionFade(dt, forceOpaque = false) {
+    if (!partReeds || partReeds.length === 0) return;
+    const hasCam = (typeof camera !== 'undefined' && camera && camera.position);
+    const hasPlayer = (typeof playerPos !== 'undefined' && playerPos);
+    const cam = hasCam ? camera.position : null;
+    const px = hasPlayer ? playerPos.x : 0;
+    const py = hasPlayer ? (playerPos.y + (hs && hs.p1Crouching ? 0.62 : 0.95)) : 0.8;
+    const pz = hasPlayer ? playerPos.z : 0;
+    const dxCP = hasCam ? (px - cam.x) : 0;
+    const dzCP = hasCam ? (pz - cam.z) : 0;
+    const lenSqXZ = dxCP * dxCP + dzCP * dzCP;
+    const lerpAlpha = Math.min(1, Math.max(0.05, dt * 10));
+
+    for (let i = 0; i < partReeds.length; i++) {
+      const rd = partReeds[i];
+      if (!rd || !rd.foliageMats || rd.foliageMats.length === 0) continue;
+      let targetOp = 1.0;
+      if (!forceOpaque && hasPlayer) {
+        const distP = Math.hypot(rd.x - px, rd.z - pz);
+        if (distP < 2.25) {
+          targetOp = Math.min(targetOp, distP < 1.35 ? 0.30 : 0.36);
+        }
+        if (hasCam && lenSqXZ > 0.04) {
+          const tRaw = ((rd.x - cam.x) * dxCP + (rd.z - cam.z) * dzCP) / lenSqXZ;
+          if (tRaw >= 0.06 && tRaw <= 1.06) {
+            const tClamped = Math.min(1, Math.max(0, tRaw));
+            const closestX = cam.x + dxCP * tClamped;
+            const closestZ = cam.z + dzCP * tClamped;
+            const perpDist = Math.hypot(rd.x - closestX, rd.z - closestZ);
+            const rayY = cam.y + (py - cam.y) * tClamped;
+            const occR = (rd.visualR || 1.75) + 0.45;
+            if (perpDist < occR && rayY <= (rd.topY || 3.2) + 0.55 && rayY >= (rd.baseY || 0) - 0.8) {
+              targetOp = Math.min(targetOp, perpDist < occR * 0.55 ? 0.25 : 0.34);
+            }
+          }
+        }
+      }
+      const prevOp = (typeof rd.curOpacity === 'number') ? rd.curOpacity : 1.0;
+      let nextOp = prevOp + (targetOp - prevOp) * lerpAlpha;
+      if (targetOp >= 0.99 && nextOp > 0.985) nextOp = 1.0;
+      if (Math.abs(nextOp - prevOp) < 0.002 && targetOp === nextOp) continue;
+      rd.curOpacity = nextOp;
+      const wantTrans = nextOp < 0.985;
+      const wantDepth = nextOp > 0.90;
+      for (let m = 0; m < rd.foliageMats.length; m++) {
+        const mat = rd.foliageMats[m];
+        if (!mat) continue;
+        let dirty = false;
+        if (mat.transparent !== wantTrans) {
+          mat.transparent = wantTrans;
+          dirty = true;
+        }
+        if (mat.depthWrite !== wantDepth) {
+          mat.depthWrite = wantDepth;
+          dirty = true;
+        }
+        mat.opacity = nextOp;
+        if (dirty) mat.needsUpdate = true;
+      }
+    }
   }
 
   function createLowPolyPalmMesh(x, z, scale = 1.0, registerCol = true) {
@@ -3257,6 +3854,7 @@ window.exodusHiddenCutsceneActive = false;
     hs.p1Crouching = false;
     hs.p1CrouchBlend = 0;
     hs.p1SafeSpot = { x: P1_START_POS.x, z: P1_START_POS.z };
+    hs.p1ActiveActionKey = '';
     hs.p1SpotCooldown = 1.2;
     if (typeof playerLimbs !== 'undefined' && playerLimbs) {
       resetNaturalMosesBend(typeof playerGroup !== 'undefined' ? playerGroup : null, playerLimbs);
@@ -3354,6 +3952,7 @@ window.exodusHiddenCutsceneActive = false;
     hs.p1Crouching = false;
     hs.p1CrouchBlend = 0;
     hs.p1SafeSpot = { x: P1_START_POS.x, z: P1_START_POS.z };
+    hs.p1ActiveActionKey = '';
     hs.p1SpotCooldown = 0;
     hs.p1CaughtResetting = false;
     hs.bgmVolumeScale = 1.0;
@@ -3461,15 +4060,19 @@ window.exodusHiddenCutsceneActive = false;
     ];
     reedCoords.forEach(([rx, rz], idx) => {
       const sc = 0.96 + (idx % 3) * 0.08;
-      createTallReedCluster(rx, rz, sc);
-      partReeds.push({ x: rx, z: rz, r: 2.65 });
+      const reedObj = createTallReedCluster(rx, rz, sc, { enableFade: true });
+      partReeds.push({
+        x: rx, z: rz, r: 2.65,
+        baseY: reedObj.baseY, topY: reedObj.topY, visualR: reedObj.visualRadius,
+        mesh: reedObj.grp, foliageMats: reedObj.foliageMats, curOpacity: 1.0
+      });
     });
     // 강 서쪽 건너편 장식 갈대 무리 (은신 판정 제외 · 풍성한 나일강 습지 경관)
     [
       [-15.6, 26.0], [-16.2, 19.5], [-15.2, 13.0], [-16.4, 6.5], [-15.4, 0.5],
       [-16.2, -5.5], [-15.2, -12.0], [-16.4, -18.5], [-15.5, -24.0], [-16.0, -30.5]
     ].forEach(([wx, wz], idx) => {
-      createTallReedCluster(wx, wz, 0.92 + (idx % 3) * 0.12);
+      createTallReedCluster(wx, wz, 0.92 + (idx % 3) * 0.12, { enableFade: false });
     });
 
     // 5) 하류 바로의 딸 대리석 목욕 계단 & 이집트 천막 정자 (platforms 등록으로 잠김 방지!)
@@ -3508,13 +4111,14 @@ window.exodusHiddenCutsceneActive = false;
       mesh: basketMesh,
       x: -2.4,
       z: P1_BASKET_START_Z,
+      spotMarker: createPart1ActionSpotMarker(1.8, P1_BASKET_START_Z, 0xfbbf24),
       label: createWorldLabelEl('🧺 아기 모세의 갈대상자', 'bg-amber-400 text-slate-950 border border-amber-700')
     };
 
     // 7) 물길 장애물 (갈대 엉킴 / 떠내려온 나뭇가지 2곳)
     const snagSpecs = [
-      { id: 'snag1', z: 10.0, bx: -2.4, bankX: 1.4, name: '엉킨 갈대 더미 치우기', icon: '🌿' },
-      { id: 'snag2', z: -6.0, bx: -2.4, bankX: 1.4, name: '떠내려온 통나무 치우기', icon: '🪵' }
+      { id: 'snag1', z: 10.0, bx: -2.4, bankX: 1.4, name: '엉킨 갈대 치우기', shortName: '엉킨 갈대 더미', icon: '🌿' },
+      { id: 'snag2', z: -6.0, bx: -2.4, bankX: 1.4, name: '통나무 치우기', shortName: '떠내려온 통나무', icon: '🪵' }
     ];
     snagSpecs.forEach(sp => {
       const grp = new THREE.Group();
@@ -3529,24 +4133,20 @@ window.exodusHiddenCutsceneActive = false;
         log.rotation.z = Math.PI * 0.5;
         grp.add(log);
       }
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.85, 1.15, 16),
-        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI * 0.5;
-      ring.position.set(sp.bankX - sp.bx, 0.22, 0);
-      grp.add(ring);
       grp.position.set(sp.bx, -0.02, sp.z);
       worldGroup.add(grp);
       partSnags.push({
         id: sp.id,
         z: sp.z,
         x: sp.bankX,
+        bx: sp.bx,
         name: sp.name,
+        shortName: sp.shortName,
         icon: sp.icon,
         mesh: grp,
+        spotMarker: createPart1ActionSpotMarker(sp.bankX, sp.z, 0x34d399),
         cleared: false,
-        label: createWorldLabelEl(`${sp.icon} ${sp.name}`, 'bg-emerald-950/90 text-emerald-100 border border-emerald-400')
+        label: createWorldLabelEl(`${sp.icon} ${sp.shortName}`, 'bg-emerald-950/90 text-emerald-100 border border-emerald-400')
       });
     });
 
@@ -3566,10 +4166,14 @@ window.exodusHiddenCutsceneActive = false;
       label: createWorldLabelEl('👑 바로의 딸 (공주)', 'bg-sky-900/90 text-amber-200 border border-amber-300')
     };
 
-    [[5.2, -26.5], [5.2, -23.5]].forEach(([mx, mz]) => {
+    [[5.2, -26.5], [5.2, -23.5]].forEach(([mx, mz], idx) => {
       const maid = createLowPolyPersonVariant({
-        robe: '#e0f2fe', belt: '#0284c7', skin: '#ecc29d', hair: '#1c1917',
-        mouth: '#d97777', headStyle: 'maid', isFemale: true, scale: 0.94
+        robe: idx === 0 ? '#e0f2fe' : '#fef9c3',
+        belt: idx === 0 ? '#0284c7' : '#ca8a04',
+        skin: '#ecc29d', hair: '#1c1917',
+        mouth: '#d97777',
+        headStyle: idx === 0 ? 'maid' : 'maid_braid',
+        isFemale: true, scale: 0.94
       });
       maid.position.set(mx, pavTopY, mz);
       maid.rotation.set(0, -Math.PI * 0.5, 0);
@@ -3953,9 +4557,12 @@ window.exodusHiddenCutsceneActive = false;
     worldGroup.add(pharaohMesh);
     partDayOnlyObjs.push(pharaohMesh);
 
-    [[-2.0, -47.8], [2.0, -47.8]].forEach(([fx, fz]) => {
+    [[-2.0, -47.8], [2.0, -47.8]].forEach(([fx, fz], idx) => {
       const fanM = createLowPolyPersonVariant({
-        robe: '#fef3c7', belt: '#0284c7', skin: '#c68d5e', hair: '#1c1917', scale: 0.96
+        robe: '#fef3c7', belt: '#0284c7', skin: '#c68d5e', hair: '#1c1917',
+        headStyle: idx === 0 ? 'shaven_royal' : 'nubian_wig',
+        usekhGold: idx === 0 ? '#06b6d4' : '#facc15',
+        scale: 0.96
       });
       fanM.position.set(fx, 0.72, fz);
       const shaft = makeClayPart(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 5), '#eab308', 0.25, 1.4, 0.25, { castShadow: false });
@@ -4161,6 +4768,7 @@ window.exodusHiddenCutsceneActive = false;
         id: 'scribe', x: -5.5, z: -31.5, yaw: Math.PI * 0.5,
         label: '📜 왕궁 서기관',
         robe: '#fef3c7', belt: '#0284c7', skin: '#e5b288', hair: '#1e1b18',
+        headStyle: 'official', usekhGold: '#eab308',
         dialogTitle: '📜 왕궁 서기관',
         dialogText: '모세 왕자님, 오늘도 학문을 훌륭히 익히셨군요. 왕궁 안은 평안하지만… 정문 밖 히브리 백성들이 무거운 벽돌 일을 하고 있답니다.'
       },
@@ -4168,13 +4776,15 @@ window.exodusHiddenCutsceneActive = false;
         id: 'gardener', x: -14.5, z: 4.0, yaw: Math.PI * 0.5,
         label: '🌴 정원 관리인',
         robe: '#e2e8f0', belt: '#b45309', skin: '#d9a476', hair: '#292524',
+        headStyle: 'shaven',
         dialogTitle: '🌴 정원 관리인',
         dialogText: '공주님께서 강가에서 왕자님을 데려오신 날이 아직도 선하답니다. 저 큰 파일론 정문 너머로 나가면 동족들이 일하는 모습을 보실 수 있을 거예요.'
       }
     ];
     palaceSpecs.forEach(sp => {
       const m = createLowPolyPersonVariant({
-        robe: sp.robe, belt: sp.belt, skin: sp.skin, hair: sp.hair, scale: 0.98
+        robe: sp.robe, belt: sp.belt, skin: sp.skin, hair: sp.hair,
+        headStyle: sp.headStyle, usekhGold: sp.usekhGold, scale: 0.98
       });
       m.position.set(sp.x, getPart2Height(sp.x, sp.z), sp.z);
       m.rotation.set(0, sp.yaw, 0);
@@ -4740,6 +5350,11 @@ window.exodusHiddenCutsceneActive = false;
     hideContextActionButton();
     updateExodusCrouchButtonUI();
     if (partBasketObj && partBasketObj.label) hideWorldLabel(partBasketObj.label);
+    if (partBasketObj && partBasketObj.spotMarker) updatePart1ActionSpotMarker(partBasketObj.spotMarker, 0, false, false);
+    partSnags.forEach(sn => {
+      if (sn.spotMarker) updatePart1ActionSpotMarker(sn.spotMarker, 0, false, false);
+      if (sn.label) hideWorldLabel(sn.label);
+    });
     if (partPrincessObj && partPrincessObj.label) hideWorldLabel(partPrincessObj.label);
     if (typeof setInGameHudControlsVisible === 'function') setInGameHudControlsVisible(false);
 
@@ -6487,6 +7102,7 @@ window.exodusHiddenCutsceneActive = false;
         rp.mesh.position.z = rp.z;
       });
       updateMiriamWaterInteraction(dt);
+      updatePart1ReedOcclusionFade(dt, true);
       const pavTopY = getPart1PavilionTopY();
       const stepY = pavTopY * 0.52;
       const pu = (partPrincessObj && partPrincessObj.mesh) ? partPrincessObj.mesh.userData : null;
@@ -6653,6 +7269,7 @@ window.exodusHiddenCutsceneActive = false;
         rp.mesh.position.z = rp.z;
       });
       updateMiriamWaterInteraction(dt);
+      updatePart1ReedOcclusionFade(dt, false);
       if (partBasketObj && partBasketObj.mesh && hs.phase !== 'p1_princess_cutscene') {
         partBasketObj.mesh.position.y = -0.04 + Math.sin(now * 0.0028) * 0.05;
         partBasketObj.mesh.rotation.z = Math.sin(now * 0.0021) * 0.06;
@@ -6733,31 +7350,68 @@ window.exodusHiddenCutsceneActive = false;
         }
       }
 
+      let nextActionKey = '';
       if (hs.phase === 'p1_find_basket') {
         const dB = Math.hypot(playerPos.x - 2.0, playerPos.z - 22.0);
-        if (dB < 4.5) {
+        const basketReady = (dB < 4.5);
+        const runBasketAction = () => {
+          openExodusDialogWithVoice({
+            speaker: '👧 어린 미리암',
+            profileKey: 'miriam',
+            category: 'story',
+            badgeLabel: '출애굽기 2:3~4 · 하나님의 보호',
+            badgeCls: 'bg-amber-200 text-amber-950',
+            voiceKey: 'ep2h_p1_start',
+            text: '하나님께서 아기 동생을 지켜 주시길 기도해요! 갈대밭에 들어가 [숙이기]를 하며 경비병을 피하고, 물길의 장애물을 치워 공주님의 물가까지 안전하게 인도해요.',
+            btnText: '갈대상자 지켜보기 ▶',
+            hideCancel: true,
+            onConfirm: () => {
+              hs.phase = 'p1_escort_basket';
+              hs.p1BasketPaused = false;
+              hs.p1ActiveActionKey = '';
+              updateExodusHiddenHudUI();
+              if (typeof showToast === 'function') showToast('🌿 갈대밭에서 [숙이기]로 숨으며 장애물 2곳을 치워 주세요!');
+            }
+          });
+        };
+        if (partBasketObj && partBasketObj.spotMarker) {
+          updatePart1ActionSpotMarker(partBasketObj.spotMarker, now, true, basketReady);
+        }
+        if (partBasketObj && partBasketObj.label) {
+          setWorldLabelActionState(
+            partBasketObj.label,
+            basketReady,
+            '🧺 아기 모세의 갈대상자',
+            'bg-amber-400 text-slate-950 border border-amber-700',
+            '✨ 🧺 갈대상자 살펴보기 ▶',
+            'bg-amber-300 text-slate-950 border-2 border-white',
+            runBasketAction
+          );
+        }
+        partSnags.forEach(sn => {
+          if (sn.spotMarker) updatePart1ActionSpotMarker(sn.spotMarker, now, false, false);
+          if (sn.label) hideWorldLabel(sn.label);
+        });
+        if (basketReady) {
           shownPrompt = true;
-          showContextActionButton('🧺 갈대상자 살펴보기', { x: -2.4, z: 22.0 }, () => {
-            openExodusDialogWithVoice({
-              speaker: '👧 어린 미리암',
-              profileKey: 'miriam',
-              category: 'story',
-              badgeLabel: '출애굽기 2:3~4 · 하나님의 보호',
-              badgeCls: 'bg-amber-200 text-amber-950',
-              voiceKey: 'ep2h_p1_start',
-              text: '하나님께서 아기 동생을 지켜 주시길 기도해요! 갈대밭에 들어가 [숙이기] 버튼을 눌러 숨으며 경비병을 피하고, 물길의 장애물을 치워 공주님의 물가까지 안전하게 인도해요.',
-              btnText: '갈대상자 지켜보기 ▶',
-              hideCancel: true,
-              onConfirm: () => {
-                hs.phase = 'p1_escort_basket';
-                hs.p1BasketPaused = false;
-                updateExodusHiddenHudUI();
-                if (typeof showToast === 'function') showToast('🌿 갈대밭에서 [숙이기] 버튼을 눌러 숨으며 장애물 2곳을 치워 주세요!');
-              }
-            });
-          }, 'bg-amber-400');
+          nextActionKey = 'basket';
+          showExodusActionBanner('✨ 아기 모세의 갈대상자', '🧺 갈대상자 살펴보기 ▶', { x: -2.4, z: 22.0 }, runBasketAction, 'amber');
         }
       } else if (hs.phase === 'p1_escort_basket') {
+        if (partBasketObj && partBasketObj.spotMarker) {
+          updatePart1ActionSpotMarker(partBasketObj.spotMarker, now, false, false);
+        }
+        if (partBasketObj && partBasketObj.label) {
+          setWorldLabelActionState(
+            partBasketObj.label,
+            false,
+            '🧺 아기 모세의 갈대상자',
+            'bg-amber-400 text-slate-950 border border-amber-700',
+            '🧺 아기 모세의 갈대상자',
+            'bg-amber-400 text-slate-950 border border-amber-700',
+            null
+          );
+        }
         // 갈대상자 천천히 하류 이동 (장애물에서 일시 정지)
         const blockingSnag = partSnags.find(s => !s.cleared && hs.p1BasketZ <= s.z + 2.2);
         if (!blockingSnag && hs.p1BasketZ > -24.0) {
@@ -6766,29 +7420,56 @@ window.exodusHiddenCutsceneActive = false;
           partBasketObj.mesh.position.z = hs.p1BasketZ;
         }
         partSnags.forEach(sn => {
-          if (sn.label && typeof updateWorldLabelPos === 'function') {
-            const ds = Math.hypot(playerPos.x - sn.x, playerPos.z - sn.z);
-            updateWorldLabelPos(sn.label, sn.mesh.position, !sn.cleared && ds < 26, 1.4, 8);
+          const ds = Math.hypot(playerPos.x - sn.x, playerPos.z - sn.z);
+          const snagReady = !sn.cleared && !shownPrompt && (ds < 3.8);
+          const runSnagAction = () => {
+            sn.cleared = true;
+            sn.mesh.visible = false;
+            if (sn.spotMarker) updatePart1ActionSpotMarker(sn.spotMarker, now, false, false);
+            if (sn.label) hideWorldLabel(sn.label);
+            hs.p1ClearedSnags.add(sn.id);
+            hs.p1ActiveActionKey = '';
+            playSfx('rescue');
+            spawnSparkleBurst(sn.x - 1.5, 0.5, sn.z, '#fde047', 10);
+            if (typeof showToast === 'function') showToast(`✨ ${sn.name} 완료! 갈대상자가 다시 흘러가요!`);
+            updateExodusHiddenHudUI();
+          };
+          if (sn.spotMarker) {
+            updatePart1ActionSpotMarker(sn.spotMarker, now, !sn.cleared, snagReady);
           }
-          if (!sn.cleared && !shownPrompt && Math.hypot(playerPos.x - sn.x, playerPos.z - sn.z) < 3.8) {
+          if (sn.label && typeof updateWorldLabelPos === 'function') {
+            setWorldLabelActionState(
+              sn.label,
+              snagReady,
+              `${sn.icon} ${sn.shortName || sn.name}`,
+              'bg-emerald-950/90 text-emerald-100 border border-emerald-400',
+              `✨ ${sn.icon} ${sn.name} ▶`,
+              'bg-emerald-400 text-slate-950 border-2 border-white',
+              runSnagAction
+            );
+            _tmpSnagLabelVec.set((sn.x + (sn.bx !== undefined ? sn.bx : -2.4)) * 0.5, getPart1Height(sn.x, sn.z), sn.z);
+            updateWorldLabelPos(sn.label, _tmpSnagLabelVec, !sn.cleared && ds < 26, 1.45, 8);
+          }
+          if (snagReady) {
             shownPrompt = true;
-            showContextActionButton(`${sn.icon} 물길 열기`, { x: sn.x, z: sn.z }, () => {
-              sn.cleared = true;
-              sn.mesh.visible = false;
-              if (sn.label) hideWorldLabel(sn.label);
-              hs.p1ClearedSnags.add(sn.id);
-              playSfx('rescue');
-              spawnSparkleBurst(sn.x - 1.5, 0.5, sn.z, '#fde047', 10);
-              if (typeof showToast === 'function') showToast(`✨ ${sn.name} 완료! 갈대상자가 다시 흘러가요!`);
-              updateExodusHiddenHudUI();
-            }, 'bg-emerald-400');
+            nextActionKey = sn.id;
+            showExodusActionBanner('🌊 물길이 막혀 있어요', `${sn.icon} ${sn.name} ▶`, { x: sn.x, z: sn.z }, runSnagAction, 'emerald');
           }
         });
         if (hs.p1BasketZ <= -23.9 && hs.p1ClearedSnags.size >= 2) {
           startPart1EndingCutscene();
           return;
         }
+      } else {
+        if (partBasketObj && partBasketObj.spotMarker) updatePart1ActionSpotMarker(partBasketObj.spotMarker, now, false, false);
+        partSnags.forEach(sn => {
+          if (sn.spotMarker) updatePart1ActionSpotMarker(sn.spotMarker, now, false, false);
+        });
       }
+      if (nextActionKey && nextActionKey !== hs.p1ActiveActionKey) {
+        playSfx('switch');
+      }
+      hs.p1ActiveActionKey = nextActionKey;
     }
 
     // ==================== PART 2 UPDATE ====================
@@ -7608,6 +8289,7 @@ window.exodusHiddenCutsceneActive = false;
       p1CrouchBlend: 0,
       p1SafeSpot: { x: P1_START_POS.x, z: P1_START_POS.z },
       p1SpotCooldown: 0,
+      p1ActiveActionKey: '',
       p1CaughtResetting: false,
       p1CutsceneStep: 0,
       p1CutsceneTimer: 0,

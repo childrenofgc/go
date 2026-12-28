@@ -1377,7 +1377,8 @@
     body.overlay-modal-open #action-zone *,
     body.overlay-modal-open #david-stealth-cue,
     body.overlay-modal-open #david-freeze-banner,
-    body.overlay-modal-open #david-hidden-hud {
+    body.overlay-modal-open #david-hidden-hud,
+    body.overlay-modal-open #exodus-action-banner {
       visibility: hidden !important;
       pointer-events: none !important;
     }
@@ -5374,7 +5375,7 @@
                   onclick="if(typeof openGameChangelogModal==='function') openGameChangelogModal();"
                   title="버전 정보 보기"
                   class="absolute left-0 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-amber-900/10 hover:bg-amber-900/20 text-amber-900/80 hover:text-amber-950 font-jua text-[10px] sm:text-[11px] leading-none transition-colors cursor-pointer">
-            v1.3.6
+            v1.4.0
           </button>
           <p class="opening-footer font-jua text-amber-900/75 tracking-wide">
             광릉내 재림교회 어린이부
@@ -5860,7 +5861,7 @@
   </div>
 
   <!-- =================================================================== -->
-  <!-- [공통] 게임 버전 정보 모달 (v1.3.6) -->
+  <!-- [공통] 게임 버전 정보 모달 (v1.4.0) -->
   <!-- =================================================================== -->
   <div id="changelog-modal"
        onclick="if(event.target===this && typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
@@ -5869,7 +5870,7 @@
       <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-amber-100 to-amber-50 border-b border-amber-300/80 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="font-jua text-lg sm:text-xl text-amber-950 leading-tight">📜 버전 정보</h2>
-          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v1.3.6</span>
+          <span id="changelog-modal-ver-badge" class="px-2.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-jua text-xs border border-amber-600/40">v1.4.0</span>
         </div>
         <button type="button" onclick="if(typeof closeGameChangelogModal==='function') closeGameChangelogModal();"
                 class="mc-btn-slim px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-xs sm:text-sm">
@@ -5882,10 +5883,24 @@
           <div class="rounded-2xl bg-emerald-50/90 border-2 border-emerald-400 p-4 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
-                <span class="font-jua text-emerald-950 text-base">[v1.3.6]</span>
+                <span class="font-jua text-emerald-950 text-base">[v1.4.0]</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold text-[10px]">최신</span>
               </div>
-              <span class="text-[11px] font-bold text-emerald-800">2026-12-27</span>
+              <span class="text-[11px] font-bold text-emerald-800">2026-12-28</span>
+            </div>
+            <p class="font-bold text-slate-800 text-sm">🌿 에피소드 2 숨겨진 스테이지 갈대밭 · 안내 표시 · 이집트 인물 헤어 개편</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
+              <li>미리암 미션의 갈대 수풀을 저층 덤불, 넓은 갈대 잎, 부들·파피루스 이삭이 어우러진 풍성한 숲으로 업그레이드하고, 카메라가 미리암을 가릴 때 갈대가 부드럽게 반투명해지도록 개선했어요.</li>
+              <li>갈대상자와 물길 장애물 강둑에 맥동하는 발판 링·하향 화살표 표시, 직접 선택할 수 있는 동적 말풍선, 화면 하단 중앙 액션 배너를 추가해 다음 행동을 한눈에 알아볼 수 있어요.</li>
+              <li>이마 가운데 머리카락이 뭉치던 현상을 고치고, 공주·시녀·왕궁 서기관·타조 깃털 시종·정원 관리인·바로 왕·경비병·왕자 모세의 머리스타일을 고대 이집트 신왕국 스타일로 다양하게 새롭게 꾸몄어요.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-white/90 border border-amber-300 p-3 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-jua text-amber-950 text-base">[v1.3.6]</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600">2026-12-27</span>
             </div>
             <p class="font-bold text-slate-800 text-sm">🌊 마을 개울 · 나일강 · 엘라 시냇물 첨벙 물효과 추가</p>
             <ul class="list-disc pl-5 space-y-1 text-slate-700 text-xs">
@@ -6078,10 +6093,10 @@
     </div>
   </div>
 
-<!-- 게임 스크립트 로드 (v1.3.6 캐시 강제 갱신 및 16개 전 모듈 일관성 자동 검증 적용) -->
+<!-- 게임 스크립트 로드 (v1.4.0 캐시 강제 갱신 및 16개 전 모듈 일관성 자동 검증 적용) -->
   <script>
-    window.GAME_VERSION = '1.3.6';
-    window.GAME_BUILD_DATE = '2026-12-27';
+    window.GAME_VERSION = '1.4.0';
+    window.GAME_BUILD_DATE = '2026-12-28';
     function openGameChangelogModal() {
       const m = document.getElementById('changelog-modal');
       if (m) m.classList.remove('hidden');
@@ -6104,26 +6119,26 @@
       if (badge) badge.textContent = verLabel;
     })();
   </script>
-  <script src="game_catalog.js?v=1.3.6"></script>
-  <script src="core.js?v=1.3.6"></script>
-  <script src="ep1_noah.js?v=1.3.6"></script>
-  <script src="ep2_exodus.js?v=1.3.6"></script>
-  <script src="ep3_david_base.js?v=1.3.6"></script>
-  <script src="ep3_david_st1_2.js?v=1.3.6"></script>
-  <script src="ep3_david_st3_end.js?v=1.3.6"></script>
-  <script src="ep4_miracle_base.js?v=1.3.6"></script>
-  <script src="ep4_miracle_assets.js?v=1.3.6"></script>
-  <script src="ep4_miracle_world.js?v=1.3.6"></script>
-  <script src="ep4_miracle_stages.js?v=1.3.6"></script>
-  <script src="ep4_multiplayer.js?v=1.3.6"></script>
-  <script src="ep4_mp_village.js?v=1.3.6"></script>
-  <script src="ep1_noah_hidden.js?v=1.3.6"></script>
-  <script src="ep2_exodus_hidden.js?v=1.3.6"></script>
-  <script src="ep3_david_hidden.js?v=1.3.6"></script>
+  <script src="game_catalog.js?v=1.4.0"></script>
+  <script src="core.js?v=1.4.0"></script>
+  <script src="ep1_noah.js?v=1.4.0"></script>
+  <script src="ep2_exodus.js?v=1.4.0"></script>
+  <script src="ep3_david_base.js?v=1.4.0"></script>
+  <script src="ep3_david_st1_2.js?v=1.4.0"></script>
+  <script src="ep3_david_st3_end.js?v=1.4.0"></script>
+  <script src="ep4_miracle_base.js?v=1.4.0"></script>
+  <script src="ep4_miracle_assets.js?v=1.4.0"></script>
+  <script src="ep4_miracle_world.js?v=1.4.0"></script>
+  <script src="ep4_miracle_stages.js?v=1.4.0"></script>
+  <script src="ep4_multiplayer.js?v=1.4.0"></script>
+  <script src="ep4_mp_village.js?v=1.4.0"></script>
+  <script src="ep1_noah_hidden.js?v=1.4.0"></script>
+  <script src="ep2_exodus_hidden.js?v=1.4.0"></script>
+  <script src="ep3_david_hidden.js?v=1.4.0"></script>
   <script>
     // GitHub Pages CDN·브라우저 부분 캐시로 신·구버전 스크립트가 뒤섞여 로드되는 현상을 자동 감지해 1회 강제 새로고침
     (function verifyScriptBuildConsistency() {
-      const EXPECTED = window.GAME_VERSION || '1.3.6';
+      const EXPECTED = window.GAME_VERSION || '1.4.0';
       const vers = window.__GAME_BUILD_VERSIONS__ || {};
       const keys = [
         'catalog', 'core', 'ep1_noah', 'ep1_noah_hidden', 'ep2_exodus', 'ep2_exodus_hidden', 'ep3_base', 'ep3_st1_2', 'ep3_st3_end', 'ep3_david_hidden',

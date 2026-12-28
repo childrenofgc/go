@@ -12,7 +12,7 @@
 //   6) 탈출 & 선포 (escape_cave → proclaim_cutscene → free_explore): 동굴 탈출 · 옷자락 공개 · 결백 선포
 // =========================================================================
 window.__GAME_BUILD_VERSIONS__ = window.__GAME_BUILD_VERSIONS__ || {};
-window.__GAME_BUILD_VERSIONS__.ep3_david_hidden = '1.3.6';
+window.__GAME_BUILD_VERSIONS__.ep3_david_hidden = '1.4.0';
 
 window.HIDDEN_STAGE_META = window.HIDDEN_STAGE_META || {};
 window.HIDDEN_STAGE_META.david = {
@@ -7126,7 +7126,7 @@ window.davidHiddenCutsceneActive = false;
     if (_dvBgm.audios[key]) return _dvBgm.audios[key];
     const spec = DAVID_HIDDEN_BGM_TRACKS[key];
     if (!spec) return null;
-    const bgmVer = (window.__GAME_BUILD_VERSIONS__ && window.__GAME_BUILD_VERSIONS__.ep3_david_hidden) || '1.3.6';
+    const bgmVer = (window.__GAME_BUILD_VERSIONS__ && window.__GAME_BUILD_VERSIONS__.ep3_david_hidden) || '1.4.0';
     const rawCandidates = (typeof window.pickOptimalBgmSources === 'function')
       ? window.pickOptimalBgmSources(spec.basePath)
       : [spec.basePath + '.ogg', spec.basePath + '.mp3'];
